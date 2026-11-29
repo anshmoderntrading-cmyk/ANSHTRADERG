@@ -186,6 +186,32 @@ tbody tr:hover{background:var(--panel2)}
 tr.me td{background:rgba(79,124,255,.12)}
 .mm-out .kpi .val{font-size:20px}
 
+/* dashboard v2 */
+.dg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.dg .s2{grid-column:span 2}
+.kpi .lbl{display:flex;align-items:center;gap:8px}
+.kic{margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:var(--panel2)}
+.kic svg{width:15px;height:15px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.sm{width:28px;height:28px;border-radius:9px}.ib.sm svg{width:14px;height:14px}
+.kpi .val small{font-size:14px;font-weight:500;color:var(--mute)}
+.kpi .val.big{font-size:46px;margin-top:10px}
+.hero-k{background:radial-gradient(500px 200px at 0% 0%,rgba(79,124,255,.16),transparent 70%),var(--panel)}
+.score-w{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center}
+.score-l{display:grid;gap:9px;font-size:12px}
+.score-l div{display:grid;grid-template-columns:84px 1fr 28px;gap:8px;align-items:center}
+.score-l span{color:var(--mute)}
+.sbar{height:7px;border-radius:9px;background:var(--panel2);overflow:hidden}.sbar i{display:block;height:100%;border-radius:9px}
+.hmw{overflow-x:auto;padding-bottom:4px}.hmw svg text{fill:var(--mute);font:10px var(--f-body)}
+.hmw rect{transition:opacity .15s}.hmw rect:hover{opacity:.7}
+i.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 1px;vertical-align:-1px}
+i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{background:var(--win)}i.lg.w2{background:var(--win);opacity:.45}
+.ins{display:grid;gap:10px}
+.ins>div{padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);border-left:4px solid var(--blue)}
+.ins>div.in-good{border-left-color:var(--win)}.ins>div.in-bad{border-left-color:var(--loss)}
+.ins b{font-size:13.5px}.ins p{color:var(--mute);font-size:13px;margin-top:3px}
+@media (max-width:1100px){.dg{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:820px){.score-w{grid-template-columns:1fr}.kpi .val.big{font-size:36px}}
+
 /* landing page */
 #landHost{min-height:100vh;overflow-x:clip}
 .ln-nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -381,6 +407,11 @@ const ICONS = {
   money: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
   leaderboard: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  coach: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',
 };
@@ -629,7 +660,7 @@ function groupBy(tr, keyFn) {
 }
 
 /* ================= UI shell ================= */
-const VIEWS = { dashboard: 'Dashboard', trades: 'Trade History', calendar: 'Calendar', reports: 'Reports', money: 'Money Management', leaderboard: 'Leaderboard', rules: 'Rules', settings: 'Settings' };
+const VIEWS = { dashboard: 'Dashboard', trades: 'Trade History', calendar: 'Calendar', reports: 'Reports', coach: 'Smart Coach', money: 'Money Management', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings' };
 let VIEW = 'dashboard';
 function shell() {
   const who = MODE === 'cloud'
@@ -672,10 +703,10 @@ function render() {
   if (!MODE) return;
   document.documentElement.dataset.theme = DB.settings.theme;
   shell();
-  const sub = { dashboard: 'Namaste, ' + esc(DB.settings.name) + ' 👋', trades: 'Saare trades, filter aur edit', calendar: 'Har din ka result aur notes', reports: 'Aapka edge kahan hai', money: 'Kitna lagayein, kab rukein', leaderboard: 'Top traders (ROI%)', rules: 'Discipline = consistency', settings: 'Account, backup, limits aur lists' }[VIEW];
-  $('#title').innerHTML = VIEWS[VIEW] + `<small>${sub}</small>`;
+  const sub = { dashboard: 'Namaste, ' + esc(DB.settings.name) + ' 👋', trades: 'Saare trades, filter aur edit', calendar: 'Har din ka result aur notes', reports: 'Aapka edge kahan hai', coach: 'Aapke data se seekh', share: 'Result ka image banayein', money: 'Kitna lagayein, kab rukein', leaderboard: 'Top traders (ROI%)', rules: 'Discipline = consistency', settings: 'Account, backup, limits aur lists' }[VIEW];
+  $('#title').innerHTML = VIEW === 'dashboard' ? `${greet()}, <span class="grad">${esc(DB.settings.name)}</span><small>Aapki trading performance ek nazar mein</small>` : VIEWS[VIEW] + `<small>${sub}</small>`;
   hideTip();
-  ({ dashboard, trades: tradesView, calendar: calendarView, reports, money: moneyView, leaderboard: leaderboardView, rules: rulesView, settings: settingsView })[VIEW]();
+  ({ dashboard, trades: tradesView, calendar: calendarView, reports, coach: coachView, share: shareView, money: moneyView, leaderboard: leaderboardView, rules: rulesView, settings: settingsView })[VIEW]();
 }
 
 /* ================= toast & tooltip ================= */
@@ -782,46 +813,149 @@ function limitBanner(today) {
   if (today.curT === 'loss' && today.curS >= 3) out.push(['bad', `⚠️ Lagatar ${today.curS} loss. Break lein — revenge trade mat karein.`]);
   return out.map(([c, m]) => `<div class="banner ${c}">${m}</div>`).join('');
 }
+const DAYMS = 864e5;
+const sod = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const clamp = (v) => Math.max(0, Math.min(100, Math.round(v)));
+function byDayMap(tr) { const m = {}; for (const t of tr) (m[dayKey(t.ts)] = m[dayKey(t.ts)] || []).push(t); return m; }
+
+// Trade Score: six 0-100 habits that matter in binary options
+function tradeScore(allTr, from, to) {
+  const tr = allTr.filter((t) => t.ts >= from && t.ts < to);
+  if (tr.length < 5) return null;
+  const s = stats(tr), be = isFinite(s.avgPay) ? 100 / (1 + s.avgPay / 100) : 54;
+  const days = Object.entries(byDayMap(tr));
+  const green = days.filter(([, v]) => stats(v).net > 0).length;
+  const ruleIds = DB.rules.map((r) => r.id);
+  const disc = ruleIds.length ? (days.reduce((a, [k]) => a + (DB.checks[k] || []).filter((id) => ruleIds.includes(id)).length / ruleIds.length, 0) / days.length) * 100 : null;
+  let afterLoss = 0, revenge = 0, bigger = 0;
+  for (const [, v] of days) {
+    v.sort((a, b) => a.ts - b.ts);
+    for (let i = 1; i < v.length; i++) {
+      const p = v[i - 1], c = v[i];
+      if (p.result !== 'loss') continue;
+      afterLoss++;
+      const up = c.amount > p.amount * 1.3, quick = c.ts - p.ts < 3 * 60e3;
+      if (up) bigger++;
+      if (up || quick) revenge++;
+    }
+  }
+  const amts = tr.map((t) => +t.amount), mean = amts.reduce((a, b) => a + b, 0) / amts.length;
+  const cv = mean ? Math.sqrt(amts.reduce((a, b) => a + (b - mean) ** 2, 0) / amts.length) / mean : 0;
+  const cap = DB.settings.maxTrades > 0 ? DB.settings.maxTrades : 10;
+  const over = days.filter(([, v]) => v.length > cap).length;
+  const axes = [
+    ['Win rate', clamp(50 + (s.wr - be) * 3.3), `${pct(s.wr)} (break-even ${pct(be)})`],
+    ['Consistency', clamp((green / days.length) * 100), `${green}/${days.length} din green`],
+    ['Discipline', disc === null ? 50 : clamp(disc), disc === null ? 'Koi rule nahi bana' : `Rules ${num(disc, 0)}% follow kiye`],
+    ['Risk control', clamp(100 - cv * 120 - (afterLoss ? (bigger / afterLoss) * 150 : 0)), `${bigger} baar loss ke baad amount badhaya`],
+    ['Recovery', afterLoss ? clamp(100 - (revenge / afterLoss) * 100) : 100, afterLoss ? `${revenge}/${afterLoss} loss ke baad jaldi ya bada trade` : 'Loss ke baad trade nahi'],
+    ['Overtrading', clamp(100 - (over / days.length) * 100), `${over}/${days.length} din ${cap} se zyada trades`],
+  ];
+  return { score: Math.round(axes.reduce((a, x) => a + x[1], 0) / axes.length), axes, n: tr.length };
+}
+function radar(host, axes) {
+  const W = 380, H = 250, cx = W / 2, cy = 126, R = 88, n = axes.length;
+  const P = (i, r) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+  const ring = (f) => axes.map((_, i) => P(i, R * f).map((v) => v.toFixed(1)).join(',')).join(' ');
+  const poly = axes.map((x, i) => P(i, (R * x[1]) / 100).map((v) => v.toFixed(1)).join(',')).join(' ');
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trade score radar" style="max-width:380px;margin:0 auto">
+    ${[0.25, 0.5, 0.75, 1].map((f) => `<polygon points="${ring(f)}" fill="none" class="gl"/>`).join('')}
+    ${axes.map((_, i) => { const [x, y] = P(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" class="gl"/>`; }).join('')}
+    <polygon points="${poly}" fill="var(--blue)" fill-opacity=".28" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round"/>
+    ${axes.map((x, i) => { const [px, py] = P(i, (R * x[1]) / 100), [lx, ly] = P(i, R + 20); return `<g data-tip="${esc(`<b>${x[0]}: ${x[1]}/100</b><br>${x[2]}`)}"><circle cx="${px}" cy="${py}" r="9" fill="transparent"/><circle cx="${px}" cy="${py}" r="4.5" fill="var(--blue)" stroke="var(--panel)" stroke-width="2"/><text x="${lx}" y="${ly + 4}" text-anchor="${Math.abs(lx - cx) < 5 ? 'middle' : lx > cx ? 'start' : 'end'}" style="font:600 11px var(--f-body);fill:var(--mute)">${x[0]}</text></g>`; }).join('')}
+  </svg>`;
+}
+// GitHub-style activity: one dot per day for the last 53 weeks
+function activityMap(host, tr) {
+  const m = byDayMap(tr), nets = {};
+  for (const [k, v] of Object.entries(m)) nets[k] = stats(v);
+  const maxAbs = Math.max(1, ...Object.values(nets).map((s) => Math.abs(s.net)));
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - 52 * 7);
+  const C = 13, G = 3, L = 30, T = 18, cols = 53;
+  let cells = '', months = '', lastM = -1, lastLbl = -9;
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < 7; r++) {
+      const d = new Date(start); d.setDate(start.getDate() + c * 7 + r);
+      if (d > today) continue;
+      if (r === 0 && d.getMonth() !== lastM) { lastM = d.getMonth(); if (c < cols - 2 && c - lastLbl >= 3 && (c > 0 || start.getDate() < 20)) lastLbl = c, months += `<text x="${L + c * (C + G)}" y="11">${MON[lastM]}</text>`; }
+      const k = dayKey(d.getTime()), s = nets[k];
+      const fill = s ? (s.net > 0 ? 'var(--win)' : s.net < 0 ? 'var(--loss)' : 'var(--mute)') : 'var(--panel2)';
+      const op = s && s.net ? (0.35 + 0.65 * Math.min(1, Math.abs(s.net) / maxAbs)).toFixed(2) : 1;
+      cells += `<rect x="${L + c * (C + G)}" y="${T + r * (C + G)}" width="${C}" height="${C}" rx="3.5" fill="${fill}" fill-opacity="${op}" ${s ? `data-tip="${esc(tipHtml(d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(), s))}"` : `stroke="var(--line)"`}/>`;
+    }
+  }
+  const W = L + cols * (C + G), H = T + 7 * (C + G);
+  host.innerHTML = `<div class="hmw"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Trading activity">${months}
+    ${['Mon', 'Wed', 'Fri'].map((d, i) => `<text x="0" y="${T + (i * 2) * (C + G) + 10}">${d}</text>`).join('')}${cells}</svg></div>`;
+  const w = $('.hmw', host); w.scrollLeft = w.scrollWidth;
+}
+function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
 function dashboard() {
-  const tr = all(), s = stats(tr);
+  const tr = all(), s = stats(tr), st = DB.settings, now = Date.now();
   const tk = todayKey(), td = tr.filter((t) => dayKey(t.ts) === tk), ts = stats(td);
-  const bal = (+DB.settings.startBalance || 0) + s.net;
-  const st = DB.settings;
+  const bal = (+st.startBalance || 0) + s.net;
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+  const mt = tr.filter((t) => t.ts >= m0.getTime()), ms = stats(mt);
+  const big = tr.reduce((b, t) => (!b || t.pnl > b.pnl ? t : b), null);
+  const dayNets = Object.entries(byDayMap(tr)).map(([k, v]) => [k, stats(v).net]);
+  const bestDay = dayNets.reduce((b, x) => (!b || x[1] > b[1] ? x : b), null);
+  const sc = tradeScore(tr, now - 30 * DAYMS, now + DAYMS), prev = tradeScore(tr, now - 60 * DAYMS, now - 30 * DAYMS);
+  const trend = !sc || !prev ? ['', ''] : sc.score - prev.score >= 3 ? ['Improving', 'win'] : prev.score - sc.score >= 3 ? ['Declining', 'loss'] : ['Stable', 'muted'];
+  const ins = coachInsights(tr).slice(0, 3);
+  const fmtDay = (k) => { const d = new Date(k + 'T12:00'); return d.getDate() + ' ' + MON[d.getMonth()]; };
+  const ic = (k) => `<span class="kic">${svg(k)}</span>`;
   $('#view').innerHTML = `${limitBanner(ts)}
-  <div class="grid g4">
-    <div class="panel kpi"><div class="lbl">Balance</div><div class="val">${cur()}${num(bal, 2)}</div><div class="sub">Start ${cur()}${num(st.startBalance, 0)} · ROI <span class="${cls(s.net)}">${pct(s.roi)}</span></div></div>
-    <div class="panel kpi"><div class="lbl">Net P&amp;L</div><div class="val ${cls(s.net)}">${money(s.net)}</div><div class="sub">Aaj: <b class="${cls(ts.net)}">${money(ts.net)}</b> · ${ts.n} trades</div></div>
-    <div class="panel kpi"><div class="lbl">Win rate</div><div class="val">${pct(s.wr)}</div><div class="sub"><span class="win">${s.w} W</span> · <span class="loss">${s.l} L</span>${s.d ? ' · ' + s.d + ' D' : ''} · ${s.n} total</div></div>
-    <div class="panel kpi"><div class="lbl">Profit factor</div><div class="val">${isFinite(s.pf) ? num(s.pf, 2) : s.n ? '∞' : '—'}</div><div class="sub">Max drawdown <span class="loss">${s.dd ? '−' + cur() + num(s.dd, 2) : '—'}</span></div></div>
+  <div class="dg">
+    <div class="panel kpi s2 hero-k"><div class="lbl">Today ${ic('pulse')}<button class="ib sm" data-share="today" title="Share card" aria-label="Share today">${svg('share')}</button></div>
+      <div class="val big ${cls(ts.net)}">${money(ts.net)}</div>
+      <div class="sub">${new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })} · ${ts.n} trades${ts.n ? ` · <span class="win">${ts.w}W</span> / <span class="loss">${ts.l}L</span> · win rate ${pct(ts.wr)}` : ' — aaj ka pehla trade add karein'}</div></div>
+    <div class="panel kpi"><div class="lbl">Current balance ${ic('wallet')}</div><div class="val">${cur()}${num(bal, 2)}</div><div class="sub">Start ${cur()}${num(st.startBalance, 0)} · ROI <span class="${cls(s.net)}">${pct(s.roi)}</span></div></div>
+    <div class="panel kpi"><div class="lbl">Total P&amp;L ${ic('trades')}</div><div class="val ${cls(s.net)}">${money(s.net)}</div><div class="sub">${s.n} trades · ${pct(s.wr)} win rate · PF ${isFinite(s.pf) ? num(s.pf, 2) : s.n ? '∞' : '—'}</div></div>
+    <div class="panel kpi"><div class="lbl">Streak ${ic('flame')}</div><div class="val ${s.curT === 'win' ? 'win' : s.curT === 'loss' ? 'loss' : ''}">${s.curS || 0} <small>${s.curT === 'win' ? 'wins' : s.curT === 'loss' ? 'losses' : ''}</small></div><div class="sub">Best ${s.bw} W · Worst ${s.bl} L</div></div>
+    <div class="panel kpi"><div class="lbl">Is mahine (${MON[m0.getMonth()]}) ${ic('calendar')}<button class="ib sm" data-share="month" title="Share card" aria-label="Share month">${svg('share')}</button></div><div class="val ${cls(ms.net)}">${money(ms.net)}</div><div class="sub">${ms.n} trades is mahine · ${pct(ms.wr)}</div></div>
+    <div class="panel kpi"><div class="lbl">Biggest win ${ic('trades')}</div><div class="val win">${big && big.pnl > 0 ? money(big.pnl) : '—'}</div><div class="sub">${big && big.pnl > 0 ? esc(big.asset) + ' · ' + fmtDate(big.ts) : 'Abhi koi win nahi'}</div></div>
+    <div class="panel kpi"><div class="lbl">Best day ${ic('leaderboard')}</div><div class="val" style="color:var(--warn)">${bestDay && bestDay[1] > 0 ? money(bestDay[1]) : '—'}</div><div class="sub">${bestDay && bestDay[1] > 0 ? fmtDay(bestDay[0]) : 'Abhi koi green din nahi'}</div></div>
   </div>
   <div class="grid g21 mt">
-    <div class="panel"><h3>Equity curve <span class="note">Cumulative P&amp;L · hover karein</span></h3><div class="chart" id="eq"></div></div>
+    <div class="panel"><h3><span>Trade Score <span class="note" style="display:block;font-weight:400">Pichhle 30 din ki trading habits</span></span>
+      ${sc ? `<span style="text-align:right"><b class="mono" style="font-size:30px;color:${sc.score >= 70 ? 'var(--win)' : sc.score >= 45 ? 'var(--warn)' : 'var(--loss)'}">${sc.score}</b><span class="note ${trend[1]}" style="display:block">${trend[0]}</span></span>` : ''}</h3>
+      ${sc ? `<div class="score-w"><div id="rdr"></div><div class="score-l">${sc.axes.map((x) => `<div><span>${x[0]}</span><div class="sbar"><i style="width:${x[1]}%;background:${x[1] >= 70 ? 'var(--win)' : x[1] >= 45 ? 'var(--warn)' : 'var(--loss)'}"></i></div><b class="mono">${x[1]}</b></div>`).join('')}</div></div>`
+        : '<p class="empty">Trade Score ke liye pichhle 30 din mein kam se kam 5 trades chahiye.</p>'}
+    </div>
     <div class="panel quick" id="quick"></div>
   </div>
   <div class="grid g21 mt">
+    <div class="panel"><h3>Equity curve <span class="note">Cumulative P&amp;L · hover karein</span></h3><div class="chart" id="eq"></div></div>
+    <div class="panel"><h3>🧠 Smart Coach <button class="btn sm" data-v2="coach">Sab dekhein →</button></h3>${insightList(ins, true)}</div>
+  </div>
+  <div class="panel mt"><h3><span>Trading activity <span class="note" style="display:block;font-weight:400">${tr.filter((t) => t.ts > now - 365 * DAYMS).length} trades pichhle 12 mahine mein</span></span><span class="note">Loss <i class="lg l"></i><i class="lg l2"></i> · <i class="lg w2"></i><i class="lg w"></i> Profit</span></h3><div id="act"></div></div>
+  <div class="grid g21 mt">
     <div class="panel"><h3>Last 14 days <span class="note">Daily P&amp;L</span></h3><div class="chart" id="d14"></div></div>
-    <div class="panel"><h3>Streaks & stats</h3>
+    <div class="panel"><h3>Quick stats</h3>
       <table><tbody>
-        <tr><td class="muted">Current streak</td><td class="r"><b class="${s.curT || 'draw'}">${s.curS ? s.curS + ' ' + (s.curT === 'win' ? 'Win' : 'Loss') : '—'}</b></td></tr>
-        <tr><td class="muted">Best win streak</td><td class="r win"><b>${s.bw}</b></td></tr>
-        <tr><td class="muted">Worst loss streak</td><td class="r loss"><b>${s.bl}</b></td></tr>
         <tr><td class="muted">Avg trade amount</td><td class="r mono">${cur()}${num(s.avgAmt, 0)}</td></tr>
         <tr><td class="muted">Avg payout (wins)</td><td class="r mono">${pct(s.avgPay)}</td></tr>
         <tr><td class="muted">Break-even win rate</td><td class="r mono">${isFinite(s.avgPay) ? pct(100 / (1 + s.avgPay / 100)) : '—'}</td></tr>
+        <tr><td class="muted">Max drawdown</td><td class="r mono loss">${s.dd ? '−' + cur() + num(s.dd, 2) : '—'}</td></tr>
         <tr><td class="muted">Total invested</td><td class="r mono">${cur()}${num(s.inv, 0)}</td></tr>
+        <tr><td class="muted">Trading days</td><td class="r mono">${dayNets.length} (<span class="win">${dayNets.filter((x) => x[1] > 0).length} green</span>)</td></tr>
       </tbody></table>
     </div>
   </div>
   <div class="panel mt"><h3>Recent trades <button class="btn sm" data-v2="trades">Sab dekhein →</button></h3>${tradeTable(tr.slice(-8).reverse(), true)}</div>`;
   $$('[data-v2]').forEach((b) => (b.onclick = () => go(b.dataset.v2)));
+  $$('[data-share]').forEach((b) => (b.onclick = () => { SHARE.period = b.dataset.share; go('share'); }));
   wireTable();
   quickPanel();
+  if (sc) radar($('#rdr'), sc.axes);
+  activityMap($('#act'), tr);
   let run = 0;
   const pts = [{ v: 0, label: 'Start', tip: '<b>Start</b>' }].concat(tr.map((t, i) => {
     run += t.pnl;
     return { v: run, label: fmtDate(t.ts).split(' ').slice(0, 2).join(' '), tip: `<div style="font-weight:600">#${i + 1} · ${esc(t.asset)} · ${fmtDate(t.ts)}</div>Trade: <b class="${cls(t.pnl)}">${money(t.pnl)}</b><br>Total: <b class="${cls(run)}">${money(run)}</b>` };
   }));
-  lineChart($('#eq'), pts, innerWidth > 1100 ? 330 : 230);
+  lineChart($('#eq'), pts, 260);
   const days = [];
   for (let i = 13; i >= 0; i--) {
     const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i);
@@ -830,6 +964,154 @@ function dashboard() {
   }
   barChart($('#d14'), days);
 }
+
+/* ================= smart coach ================= */
+// Rule-based coach: plain statistics on the user's own trades, no paid AI needed.
+function coachInsights(tr) {
+  const out = [], s = stats(tr);
+  if (tr.length < 10) return out;
+  const be = isFinite(s.avgPay) ? 100 / (1 + s.avgPay / 100) : 54;
+  const push = (kind, impact, title, text) => out.push({ kind, impact, title, text });
+  const wrOf = (list) => stats(list).wr;
+  // time of day
+  const hours = groupBy(tr, (t) => new Date(t.ts).getHours()).filter((r) => r.n >= 5);
+  const worstH = hours.slice().sort((a, b) => a.wr - b.wr)[0], bestH = hours.slice().sort((a, b) => b.wr - a.wr)[0];
+  if (worstH && worstH.wr < be - 8) push('bad', -worstH.net + worstH.n, `${pad(worstH.key)}:00–${pad((worstH.key + 1) % 24)}:00 aapka kamzor time hai`, `Is ghante ${worstH.n} trades mein win rate sirf ${pct(worstH.wr)} aur P&L ${money(worstH.net)}. Is waqt trade band karke dekhein.`);
+  if (bestH && bestH !== worstH && bestH.wr > be + 5) push('good', bestH.net, `${pad(bestH.key)}:00–${pad((bestH.key + 1) % 24)}:00 aapka best time hai`, `${bestH.n} trades, win rate ${pct(bestH.wr)}, P&L ${money(bestH.net)}. Zyada focus isi time par rakhein.`);
+  // revenge: trades within 3 minutes after a loss, same day
+  const sorted = tr.slice().sort((a, b) => a.ts - b.ts), rev = [], afterLoss2 = [], bigger = [];
+  for (let i = 1; i < sorted.length; i++) {
+    const p = sorted[i - 1], c = sorted[i];
+    if (dayKey(p.ts) !== dayKey(c.ts) || p.result !== 'loss') continue;
+    if (c.ts - p.ts < 3 * 60e3) rev.push(c);
+    if (c.amount > p.amount * 1.3) bigger.push(c);
+    if (i >= 2 && sorted[i - 2].result === 'loss' && dayKey(sorted[i - 2].ts) === dayKey(c.ts)) afterLoss2.push(c);
+  }
+  if (rev.length >= 5 && wrOf(rev) < s.wr - 5) push('bad', -stats(rev).net + rev.length, 'Loss ke turant baad trade = nuksaan', `Loss ke 3 minute ke andar liye gaye ${rev.length} trades ka win rate ${pct(wrOf(rev))} hai (aapka normal ${pct(s.wr)}). Har loss ke baad 5 minute ka break rakhein.`);
+  if (bigger.length >= 3) push(stats(bigger).net < 0 ? 'bad' : 'tip', Math.abs(stats(bigger).net) + bigger.length * 10, 'Martingale pattern mila', `${bigger.length} baar loss ke baad amount badhaya gaya — un trades ka P&L ${money(stats(bigger).net)}. Ek bura streak poora account uda sakta hai; fixed amount rakhein.`);
+  if (afterLoss2.length >= 5 && wrOf(afterLoss2) < s.wr - 5) push('bad', -stats(afterLoss2).net, '2 loss ke baad performance girti hai', `Lagatar 2 loss ke baad agle trade ka win rate ${pct(wrOf(afterLoss2))} hai. "2 loss = 15 minute break" rule banayein.`);
+  // overtrading: trades after the 8th of the day
+  const late = [];
+  for (const v of Object.values(byDayMap(tr))) v.sort((a, b) => a.ts - b.ts).slice(8).forEach((t) => late.push(t));
+  if (late.length >= 8 && wrOf(late) < s.wr - 5) push('bad', -stats(late).net + late.length, 'Zyada trades = kam accuracy', `Din ke 8ve trade ke baad win rate ${pct(wrOf(late))} reh jaata hai (${late.length} trades, ${money(stats(late).net)}). Din mein 8 trades ki limit rakhein.`);
+  // assets
+  const assets = groupBy(tr, (t) => t.asset).filter((r) => r.n >= 6);
+  const wA = assets.slice().sort((a, b) => a.net - b.net)[0], bA = assets.slice().sort((a, b) => b.net - a.net)[0];
+  if (wA && wA.net < 0 && wA.wr < be) push('bad', -wA.net, `${wA.key} se door rahein`, `${wA.n} trades, win rate ${pct(wA.wr)}, P&L ${money(wA.net)}.`);
+  if (bA && bA.net > 0 && bA !== wA) push('good', bA.net, `${bA.key} aapka strong asset hai`, `${bA.n} trades, win rate ${pct(bA.wr)}, P&L ${money(bA.net)}.`);
+  // expiry
+  const ex = groupBy(tr, (t) => t.expiry).filter((r) => r.n >= 6);
+  const wE = ex.slice().sort((a, b) => a.wr - b.wr)[0], bE = ex.slice().sort((a, b) => b.wr - a.wr)[0];
+  if (wE && bE && wE !== bE && bE.wr - wE.wr >= 10) push('tip', Math.abs(wE.net) + 1, `${bE.key} expiry ${wE.key} se behtar hai`, `${bE.key}: ${pct(bE.wr)} win rate · ${wE.key}: ${pct(wE.wr)}. Kamzor expiry kam karein.`);
+  // direction bias
+  const up = tr.filter((t) => t.dir === 'UP'), dn = tr.filter((t) => t.dir === 'DOWN');
+  if (up.length >= 8 && dn.length >= 8 && Math.abs(wrOf(up) - wrOf(dn)) >= 10) { const g = wrOf(up) > wrOf(dn); push('tip', Math.abs(stats(g ? dn : up).net) + 1, `${g ? 'UP (Call)' : 'DOWN (Put)'} trades mein aap behtar ho`, `UP win rate ${pct(wrOf(up))} · DOWN ${pct(wrOf(dn))}. Kamzor direction par sirf strong signal mein entry lein.`); }
+  // OTC vs real market
+  const otc = tr.filter((t) => /otc/i.test(t.asset)), real = tr.filter((t) => !/otc/i.test(t.asset));
+  if (otc.length >= 8 && real.length >= 8 && Math.abs(wrOf(otc) - wrOf(real)) >= 8) { const g = wrOf(otc) > wrOf(real); push('tip', Math.abs(stats(g ? real : otc).net) + 1, `${g ? 'OTC' : 'Real market'} pairs aapke liye behtar`, `OTC win rate ${pct(wrOf(otc))} · Real market ${pct(wrOf(real))}.`); }
+  // low payout
+  const low = tr.filter((t) => t.payout < 80);
+  if (low.length >= 5) push('tip', low.length * 5, 'Kam payout par trade', `${low.length} trades 80% se kam payout par liye. Kam payout par break-even win rate badh jaata hai — 85%+ payout wale pair chunein.`);
+  // emotions and mistakes
+  const emo = groupBy(tr, (t) => t.emotion).filter((r) => r.n >= 5 && r.net < 0).sort((a, b) => a.net - b.net)[0];
+  if (emo) push('bad', -emo.net, `"${emo.key}" mood mein trading mehngi padi`, `${emo.n} trades, P&L ${money(emo.net)}, win rate ${pct(emo.wr)}. Is feeling mein screen band kar dein.`);
+  const mis = tr.filter((t) => (t.mistakes || []).length);
+  if (mis.length >= 3 && stats(mis).net < 0) push('bad', -stats(mis).net, 'Galtiyon ki keemat', `Mistake wale ${mis.length} trades ne ${money(stats(mis).net)} ka nuksaan kiya.`);
+  // overall verdict
+  if (isFinite(s.wr)) push(s.wr >= be ? 'good' : 'bad', s.wr >= be ? 0 : 1e9, s.wr >= be ? 'Aap break-even se upar ho' : 'Win rate break-even se neeche hai', `Aapka win rate ${pct(s.wr)}, ${num(s.avgPay, 0)}% payout par break-even ${pct(be)} hai. ${s.wr >= be ? 'Isi discipline ko banaye rakhein.' : 'Pehle trades kam karein aur sirf best setups lein.'}`);
+  return out.sort((a, b) => b.impact - a.impact);
+}
+function insightList(ins, compact) {
+  if (!ins.length) return '<p class="empty">Smart Coach ke liye kam se kam 10 trades chahiye. Jitne zyada trades, utni sahi salah.</p>';
+  return `<div class="ins">${ins.map((x) => `<div class="in-${x.kind}"><b>${x.kind === 'good' ? '✅' : x.kind === 'bad' ? '⚠️' : '💡'} ${esc(x.title)}</b>${compact ? '' : `<p>${esc(x.text)}</p>`}</div>`).join('')}</div>`;
+}
+function coachView() {
+  const tr = all(), ins = coachInsights(tr);
+  $('#view').innerHTML = `<div class="panel"><h3>🧠 Smart Coach <span class="note">Aapke apne ${tr.length} trades se nikli seekh · free, bina AI subscription</span></h3>
+    ${ins.length ? `<div class="ins">${ins.map((x) => `<div class="in-${x.kind}"><b>${x.kind === 'good' ? '✅' : x.kind === 'bad' ? '⚠️' : '💡'} ${esc(x.title)}</b><p>${esc(x.text)}</p></div>`).join('')}</div>` : insightList([])}
+    <p class="note" style="margin-top:14px">Yeh salah sirf aapke pichhle trades ke numbers par hai — future ki guarantee nahi. Jitne zyada trades (strategy, emotion, mistakes ke saath) likhenge, salah utni sahi hogi.</p></div>`;
+}
+
+/* ================= share cards ================= */
+const SHARE = { period: 'today', hide: false, look: 'dark' };
+function sharePeriod(p) {
+  const now = new Date(), t0 = sod(now.getTime());
+  if (p === 'today') return [t0, 'Aaj · ' + now.getDate() + ' ' + MON[now.getMonth()]];
+  if (p === 'week') return [t0 - 6 * DAYMS, 'Pichhle 7 din'];
+  if (p === 'month') { const m = new Date(now); m.setDate(1); m.setHours(0, 0, 0, 0); return [m.getTime(), MON[now.getMonth()] + ' ' + now.getFullYear()]; }
+  return [0, 'All time'];
+}
+function shareView() {
+  $('#view').innerHTML = `<div class="grid g21">
+    <div class="panel" style="display:grid;place-items:center"><canvas id="shc" width="1080" height="1350" style="width:100%;max-width:420px;border-radius:16px;border:1px solid var(--line)"></canvas></div>
+    <div class="panel"><h3>Share card banayein</h3><div class="grid" style="gap:14px">
+      <div><div class="note" style="margin-bottom:6px">Period</div><div class="seg" id="shP">${[['today', 'Aaj'], ['week', '7 din'], ['month', 'Mahina'], ['all', 'All time']].map(([k, l]) => `<button class="${k === SHARE.period ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div></div>
+      <div><div class="note" style="margin-bottom:6px">Design</div><div class="seg" id="shL">${[['dark', 'Dark'], ['light', 'Light']].map(([k, l]) => `<button class="${k === SHARE.look ? 'on' : ''}" data-l="${k}">${l}</button>`).join('')}</div></div>
+      <label class="f" style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="shH" ${SHARE.hide ? 'checked' : ''} style="width:18px;height:18px"> Rupaye chhupayein (sirf % aur win rate dikhe)</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="shS">📤 Share</button><button class="btn" id="shD">⬇ Image download</button></div>
+      <p class="note">Card par aapka naam, result aur journal ka link hota hai. Telegram, WhatsApp ya Instagram story par lagayein. Card sirf aapke device par banta hai.</p>
+    </div></div></div>`;
+  const draw = () => drawShareCard($('#shc'));
+  $$('#shP button').forEach((b) => (b.onclick = () => { SHARE.period = b.dataset.p; $$('#shP button').forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
+  $$('#shL button').forEach((b) => (b.onclick = () => { SHARE.look = b.dataset.l; $$('#shL button').forEach((x) => x.classList.toggle('on', x === b)); draw(); }));
+  $('#shH').onchange = (e) => { SHARE.hide = e.target.checked; draw(); };
+  const blob = () => new Promise((r) => $('#shc').toBlob(r, 'image/png'));
+  const fname = () => 'ansh-trader-' + SHARE.period + '-' + todayKey() + '.png';
+  $('#shD').onclick = async () => { const b = await blob(), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fname(); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  $('#shS').onclick = async () => {
+    const b = await blob(), file = new File([b], fname(), { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: 'Mera trading result — Ansh Trader G Journal (free): ' + JOURNAL_URL }); } catch (e) { /* user closed */ } }
+    else { $('#shD').click(); toast('Is browser mein direct share nahi hota — image download ho gayi, ab use share karein.'); }
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(draw);
+}
+function drawShareCard(cv) {
+  const x = cv.getContext('2d'), W = cv.width, H = cv.height, dark = SHARE.look === 'dark';
+  const [from, label] = sharePeriod(SHARE.period);
+  const tr = all().filter((t) => t.ts >= from), s = stats(tr);
+  const C = dark ? { bg1: '#0a0c16', bg2: '#151a3a', ink: '#eef0ff', mute: '#9095b8', panel: 'rgba(255,255,255,.06)', line: 'rgba(255,255,255,.12)', win: '#1fb47f', loss: '#f0524f' }
+    : { bg1: '#ffffff', bg2: '#eef1ff', ink: '#16161d', mute: '#5d6178', panel: 'rgba(20,30,80,.05)', line: 'rgba(20,30,80,.12)', win: '#0f9d6b', loss: '#d93a36' };
+  const F = (w, sz, fam = 'Poppins') => `${w} ${sz}px ${fam}, system-ui, sans-serif`;
+  let g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, C.bg1); g.addColorStop(1, C.bg2);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const glow = (cx, cy, r, col) => { const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); };
+  glow(120, 80, 620, 'rgba(79,124,255,.30)'); glow(W, H, 700, 'rgba(138,60,255,.22)');
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
+  // header
+  g = x.createLinearGradient(80, 80, 180, 180); g.addColorStop(0, '#00b4ff'); g.addColorStop(0.5, '#4f7cff'); g.addColorStop(1, '#8a3cff');
+  x.fillStyle = g; rr(80, 80, 104, 104, 28); x.fill();
+  x.fillStyle = '#fff'; x.font = F(900, 46, 'Orbitron'); x.textAlign = 'center'; x.fillText('AG', 132, 148);
+  x.textAlign = 'left'; x.fillStyle = C.ink; x.font = F(900, 40, 'Orbitron'); x.fillText('ANSH TRADER G', 212, 128);
+  x.fillStyle = C.mute; x.font = F(600, 24); x.fillText('Q U O T E X   J O U R N A L', 214, 168);
+  // name + period
+  x.fillStyle = C.mute; x.font = F(500, 34); x.fillText(label, 80, 300);
+  x.fillStyle = C.ink; x.font = F(700, 52); x.fillText((DB.settings.name || 'Trader').slice(0, 24), 80, 366);
+  // big number
+  const pos = s.net > 0, neg = s.net < 0, col = pos ? C.win : neg ? C.loss : C.mute;
+  x.fillStyle = col; x.font = F(800, s.n ? 150 : 90);
+  const bigTxt = !s.n ? 'Koi trade nahi' : SHARE.hide ? (s.roi > 0 ? '+' : '') + num(s.roi, 1) + '%' : money(s.net);
+  x.fillText(bigTxt, 74, 560, W - 150);
+  x.fillStyle = C.mute; x.font = F(500, 32); x.fillText(SHARE.hide ? 'Return on investment' : 'Net P&L', 82, 620);
+  // stat boxes
+  const box = (bx, lbl, val, vc) => { x.fillStyle = C.panel; rr(bx, 690, 288, 170, 28); x.fill(); x.strokeStyle = C.line; x.lineWidth = 2; x.stroke(); x.fillStyle = C.mute; x.font = F(500, 28); x.fillText(lbl, bx + 30, 750); x.fillStyle = vc || C.ink; x.font = F(700, 54); x.fillText(val, bx + 30, 825, 240); };
+  box(80, 'Win rate', pct(s.wr));
+  box(396, 'Trades', String(s.n));
+  box(712, 'Win / Loss', s.w + ' / ' + s.l);
+  // equity line
+  const pts = []; let run = 0; tr.forEach((t) => { run += t.pnl; pts.push(run); });
+  x.fillStyle = C.panel; rr(80, 900, W - 160, 250, 28); x.fill(); x.strokeStyle = C.line; x.stroke();
+  if (pts.length >= 2) {
+    const vals = [0, ...pts], mn = Math.min(...vals), mx = Math.max(...vals), X0 = 120, X1 = W - 120, Y0 = 1110, Y1 = 940;
+    const P = (i, v) => [X0 + ((X1 - X0) * i) / (vals.length - 1), Y0 - ((v - mn) / (mx - mn || 1)) * (Y0 - Y1)];
+    x.beginPath(); vals.forEach((v, i) => { const [a, b] = P(i, v); i ? x.lineTo(a, b) : x.moveTo(a, b); });
+    x.strokeStyle = run >= 0 ? C.win : C.loss; x.lineWidth = 7; x.lineJoin = 'round'; x.lineCap = 'round'; x.stroke();
+  } else { x.fillStyle = C.mute; x.font = F(500, 30); x.fillText('Equity curve ke liye aur trades chahiye', 120, 1035); }
+  // footer
+  x.fillStyle = C.mute; x.font = F(500, 28); x.fillText('Free Quotex trading journal', 80, 1240);
+  x.fillStyle = C.ink; x.font = F(700, 34); x.fillText('anshtraderg.online/journal', 80, 1286);
+  x.textAlign = 'right'; x.fillStyle = C.mute; x.font = F(500, 22); x.fillText('Not financial advice', W - 80, 1240); x.textAlign = 'left';
+}
+
 let Q = null;
 function quickPanel() {
   const st = DB.settings;
