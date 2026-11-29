@@ -1,0 +1,145 @@
+diff --git a/.env.example b/.env.example
+index 1ff6cdf..c0addc3 100644
+--- a/.env.example
++++ b/.env.example
+@@ -6,3 +6,7 @@ EXPIRY_MINUTES=1
+ MIN_SCORE=4
+ # Optional: Twelve Data free key (twelvedata.com) - forex instead of Yahoo
+ TWELVEDATA_API_KEY=
++# Optional: show signals on the website (Admin -> Generate bot key gives these 3 lines)
++SITE_URL=
++SITE_ANON_KEY=
++SITE_BOT_KEY=
+diff --git a/.env.quotex.example b/.env.quotex.example
+index 6267188..3dd952b 100644
+--- a/.env.quotex.example
++++ b/.env.quotex.example
+@@ -8,3 +8,7 @@ SYMBOLS=EURUSD,GBPUSD,USDJPY,AUDUSD,AUDJPY,EURJPY,GBPJPY,USDCAD,NZDUSD,EURGBP
+ EXPIRY_MINUTES=1
+ SIGNAL_EVERY_MINUTES=1
+ SEND_RESULTS=1
++# Optional: show signals on the website (Admin -> Generate bot key gives these 3 lines)
++SITE_URL=
++SITE_ANON_KEY=
++SITE_BOT_KEY=
+diff --git a/bot.py b/bot.py
+index c787c7b..22c7839 100644
+--- a/bot.py
++++ b/bot.py
+@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
+ import requests
+ 
+ import config
++import website
+ from data import get_klines, closed_candles, is_fresh
+ from strategy import analyze, analyze_v2
+ from rules import signal_now
+@@ -873,6 +874,7 @@ def check_result(sym, sig, start_ms, msg_ids):
+         print(time.strftime("%H:%M"), "result NOT available for", sym)
+         for cid, mid in msg_ids.items():
+             send(cid, "⚠️ Result not available (Quotex sent no price data for this candle)", reply_to=mid)
++        website.post_result(sig.get("site_id"), "na")
+         return None
+     if exit_price == entry:
+         res = "draw"
+@@ -882,6 +884,7 @@ def check_result(sym, sig, start_ms, msg_ids):
+         res = "loss"
+     print(time.strftime("%H:%M"), "result", sym, sig["direction"], entry, "->", exit_price, res.upper())
+     log_result(sym, sig, start_ms, expiry, entry, exit_price, res)
++    website.post_result(sig.get("site_id"), res, entry, exit_price)
+     mtg_next = res == "loss" and sig.get("mtg_allowed")    # a MTG trade will follow -> sequence not finished
+     with lock:
+         s = state["session"]
+@@ -980,6 +983,7 @@ def _scanner_loop():
+             if mid:
+                 msg_ids[cid] = mid
+         sig["mtg_allowed"] = bool(state.get("mtg")) and config.MTG_STEPS > 0
++        sig["site_id"] = website.post_signal(pair_name(sym), sig["direction"], expiry, start_s, active_strategy())
+         res = check_result(sym, sig, start_s * 1000, msg_ids)  # waits until the trade is finished
+         end_s = start_s + expiry * 60
+         step = 0
+@@ -989,6 +993,7 @@ def _scanner_loop():
+             # the bot only posts the final result, as a reply to the original signal
+             m_start = end_s
+             m_sig = dict(sig, mtg=step, mtg_allowed=step < config.MTG_STEPS)
++            m_sig["site_id"] = website.post_signal(pair_name(sym), sig["direction"], expiry, m_start, active_strategy(), step)
+             res = check_result(sym, m_sig, m_start * 1000, msg_ids)
+             end_s = m_start + expiry * 60
+         next_start_min = end_s + config.GAP_MINUTES * 60
+diff --git a/website.py b/website.py
+new file mode 100644
+index 0000000..f57ec75
+--- /dev/null
++++ b/website.py
+@@ -0,0 +1,71 @@
++"""
++Send every signal and its result to the Ansh Trader G website (Live Signals page).
++
++Optional: works only when these 3 lines are in .env (get them from the website: Admin -> Generate bot key)
++    SITE_URL=https://....supabase.co
++    SITE_ANON_KEY=sb_publishable_...
++    SITE_BOT_KEY=atgbot_...
++If they are missing, or the website is down, the bot keeps working normally (Telegram only).
++"""
++import json
++import os
++import threading
++import urllib.request
++from datetime import datetime, timezone
++
++import config  # noqa: F401  (loads .env)
++
++
++def _cfg():
++    return (os.getenv("SITE_URL", "").strip().rstrip("/"),
++            os.getenv("SITE_ANON_KEY", "").strip(),
++            os.getenv("SITE_BOT_KEY", "").strip())
++
++
++def enabled():
++    return all(_cfg())
++
++
++def _rpc(fn, body):
++    url, anon, _ = _cfg()
++    req = urllib.request.Request(
++        f"{url}/rest/v1/rpc/{fn}", data=json.dumps(body).encode(), method="POST",
++        headers={"apikey": anon, "Content-Type": "application/json"})
++    with urllib.request.urlopen(req, timeout=10) as r:
++        raw = r.read()
++        return json.loads(raw) if raw else None
++
++
++def post_signal(pair, direction, expiry, start_s, strategy="", mtg=0):
++    """Returns the website id of the signal (or None). direction: CALL/PUT or UP/DOWN."""
++    if not enabled():
++        return None
++    try:
++        return _rpc("bot_post_signal", {
++            "p_key": _cfg()[2],
++            "p_source": "quotex" if config.DATA_SOURCE == "quotex" else "forex",
++            "p_pair": str(pair)[:30],
++            "p_direction": "UP" if str(direction).upper() in ("CALL", "UP", "BUY") else "DOWN",
++            "p_expiry": int(expiry),
++            "p_start": datetime.fromtimestamp(start_s, timezone.utc).isoformat(),
++            "p_strategy": str(strategy or "")[:40],
++            "p_mtg": int(mtg or 0),
++        })
++    except Exception as e:
++        print("website: signal not sent:", e)
++        return None
++
++
++def post_result(site_id, result, entry=None, exit_price=None):
++    """result: win / loss / draw / na. Sent in the background so the bot never waits."""
++    if not enabled() or not site_id:
++        return
++
++    def run():
++        try:
++            _rpc("bot_post_result", {"p_key": _cfg()[2], "p_id": int(site_id), "p_status": result,
++                                     "p_entry": entry, "p_exit": exit_price})
++        except Exception as e:
++            print("website: result not sent:", e)
++
++    threading.Thread(target=run, daemon=True).start()
