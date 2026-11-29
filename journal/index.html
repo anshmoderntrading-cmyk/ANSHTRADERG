@@ -171,14 +171,7 @@ tbody tr:hover{background:var(--panel2)}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
 .foot{margin-top:26px;font-size:11px;color:var(--mute);text-align:center;line-height:1.7}
 
-/* auth screen */
-#authHost{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
-.au-l{padding:48px 6vw;display:flex;flex-direction:column;justify-content:center;gap:22px;background:radial-gradient(900px 500px at 0% 0%,rgba(79,124,255,.25),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(138,60,255,.2),transparent 60%)}
-.au-l h1{font:800 clamp(28px,4vw,46px)/1.12 var(--f-body);letter-spacing:-1px}
-.au-l h1 span{background:linear-gradient(90deg,var(--cyan),var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
-.au-l ul{list-style:none;display:grid;gap:9px;color:var(--mute)}
-.au-l li b{color:var(--ink)}
-.au-r{display:grid;place-items:center;padding:28px 18px}
+/* auth card */
 .au-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow);display:grid;gap:14px}
 .au-card h2{font-size:20px}
 .au-card .seg{width:100%}.au-card .seg button{flex:1}
@@ -192,7 +185,122 @@ tbody tr:hover{background:var(--panel2)}
 .medal{font-size:18px}
 tr.me td{background:rgba(79,124,255,.12)}
 .mm-out .kpi .val{font-size:20px}
-@media (max-width:820px){#authHost{grid-template-columns:1fr}.au-l{padding:28px 20px 6px}.au-l ul{display:none}}
+
+/* landing page */
+#landHost{min-height:100vh;overflow-x:clip}
+.ln-nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.ln-in{max-width:1180px;margin:0 auto;padding:0 20px}
+.ln-nav .ln-in{display:flex;align-items:center;gap:18px;height:66px}
+.ln-nav .brand{padding:0;margin-right:auto}
+.ln-links{display:flex;gap:4px}
+.ln-links button{background:none;border:0;color:var(--mute);font-weight:500;padding:8px 12px;border-radius:8px}
+.ln-links button:hover{color:var(--ink);background:var(--panel2)}
+.ln-hero{position:relative;padding:70px 0 40px;background:radial-gradient(900px 520px at 8% -10%,rgba(79,124,255,.28),transparent 60%),radial-gradient(800px 520px at 100% 30%,rgba(138,60,255,.22),transparent 60%)}
+.ln-hero .ln-in{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+.ln-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:600;color:var(--mute)}
+.ln-badge i{width:8px;height:8px;border-radius:50%;background:var(--win);box-shadow:0 0 0 4px var(--winbg)}
+.ln-hero h1{font:800 clamp(34px,5vw,60px)/1.05 var(--f-body);letter-spacing:-1.5px;margin:18px 0 16px}
+.grad{background:linear-gradient(90deg,var(--cyan),var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ln-hero p.lead{font-size:17px;color:var(--mute);max-width:540px}
+.ln-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.ln-cta .btn{padding:13px 22px;font-size:15px;border-radius:12px}
+.ln-trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;font-size:13px;color:var(--mute)}
+.ln-trust b{color:var(--win)}
+/* hero preview */
+.pv{position:relative}
+.pv-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.45);transform:perspective(1200px) rotateY(-6deg) rotateX(3deg)}
+.pv-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pv-top small{color:var(--mute);font-size:11px}
+.pv-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pv-k div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.pv-k span{display:block;font-size:10px;color:var(--mute)}
+.pv-k b{font:700 15px var(--f-mono)}
+.pv-ch{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pv-ch svg{display:block;width:100%;height:150px}
+.pv-float{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow);font-size:12px;animation:flt 5s ease-in-out infinite}
+.pv-float b{font-family:var(--f-mono)}
+.pv-f1{left:-26px;bottom:34px}.pv-f2{right:-14px;top:-22px;animation-delay:-2.5s}
+@keyframes flt{50%{transform:translateY(-8px)}}
+/* marquee */
+.mq{border-block:1px solid var(--line);background:var(--panel);overflow:hidden;padding:14px 0}
+.mq-t{display:flex;gap:42px;width:max-content;animation:mq 38s linear infinite;color:var(--mute);font-weight:600;font-size:14px}
+.mq-t span::before{content:'◆';margin-right:12px;color:var(--blue);font-size:10px;vertical-align:2px}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* sections */
+.ln-sec{padding:84px 0}
+.ln-h{text-align:center;max-width:680px;margin:0 auto 40px}
+.ln-h .tag{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue)}
+.ln-h h2{font:800 clamp(26px,3.4vw,40px)/1.15 var(--f-body);letter-spacing:-.8px;margin:10px 0}
+.ln-h p{color:var(--mute);font-size:16px}
+.vis{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.vc{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;overflow:hidden;transition:transform .2s,border-color .2s}
+.vc:hover{transform:translateY(-3px);border-color:var(--blue)}
+.vc h3{font-size:18px;margin:14px 0 4px}
+.vc p{color:var(--mute)}
+.vc .art{height:150px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;padding:14px;position:relative}
+.mini-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:100%}
+.mini-cal i{height:17px;border-radius:5px;background:var(--panel)}
+.mini-cal i.w{background:color-mix(in srgb,var(--win) 55%,var(--panel2))}
+.mini-cal i.l{background:color-mix(in srgb,var(--loss) 55%,var(--panel2))}
+.mini-bars{display:flex;align-items:flex-end;gap:8px;height:100%;width:100%}
+.mini-bars i{flex:1;background:var(--win);border-radius:4px 4px 0 0}
+.mini-bars i.l{background:var(--loss)}
+.podium{display:flex;align-items:flex-end;gap:10px;height:100%}
+.podium div{width:64px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,var(--blue),var(--violet));display:grid;place-items:start center;padding-top:8px;font:800 16px var(--f-mono);color:#fff}
+.tk{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tk div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tk svg{width:22px;height:22px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tk h4{font-size:15px;margin:10px 0 4px}
+.tk p{color:var(--mute);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;position:relative}
+.steps div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;font:800 16px var(--f-mono);margin-bottom:12px}
+.steps h4{font-size:16px;margin-bottom:4px}.steps p{color:var(--mute)}
+.ln-2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}
+.ln-2 h2{font:800 clamp(24px,3vw,36px)/1.15 var(--f-body);letter-spacing:-.6px;margin:10px 0}
+.ln-2 p{color:var(--mute);font-size:16px}
+.price{max-width:460px;margin:0 auto;background:var(--panel);border:2px solid var(--blue);border-radius:24px;padding:30px;text-align:center;box-shadow:0 20px 60px rgba(79,124,255,.18)}
+.price .amt{font:800 56px var(--f-mono);margin:6px 0}
+.price ul{list-style:none;text-align:left;display:grid;gap:9px;margin:20px 0 24px}
+.price li::before{content:'✔';color:var(--win);margin-right:10px;font-weight:800}
+.safe{background:linear-gradient(135deg,rgba(240,82,79,.12),rgba(79,124,255,.1));border:1px solid var(--line);border-radius:22px;padding:30px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
+.safe .ic{font-size:44px}
+.safe h3{font-size:20px;margin-bottom:4px}.safe p{color:var(--mute)}
+.faq{max-width:780px;margin:0 auto;display:grid;gap:10px}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
+.faq summary{cursor:pointer;font-weight:600;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::after{content:'+';color:var(--blue);font-size:20px;line-height:1}
+.faq details[open] summary::after{content:'−'}
+.faq p{color:var(--mute);padding-bottom:14px}
+.ln-final{text-align:center;padding:60px 20px;border-radius:26px;background:radial-gradient(600px 300px at 50% 0%,rgba(79,124,255,.3),transparent 70%),var(--panel);border:1px solid var(--line)}
+.ln-final h2{font:800 clamp(26px,3.6vw,42px)/1.1 var(--f-body);letter-spacing:-.8px}
+.ln-foot{border-top:1px solid var(--line);padding:40px 0 30px;margin-top:70px}
+.ln-foot .ln-in{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px}
+.ln-foot h5{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.ln-foot a,.ln-foot button{display:block;background:none;border:0;padding:3px 0;color:var(--ink);text-decoration:none;font-size:14px;text-align:left}
+.ln-foot a:hover,.ln-foot button:hover{color:var(--cyan)}
+.ln-legal{max-width:1180px;margin:26px auto 0;padding:18px 20px 0;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.rv.in{opacity:1;transform:none}
+/* auth page */
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(800px 500px at 10% 0%,rgba(79,124,255,.22),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(138,60,255,.18),transparent 60%)}
+.auth-wrap .au-card{width:min(430px,100%)}
+@media (max-width:980px){
+  .ln-hero .ln-in,.ln-2{grid-template-columns:1fr}
+  .tk{grid-template-columns:repeat(2,1fr)}
+  .ln-foot .ln-in{grid-template-columns:1fr 1fr}
+  .pv-card{transform:none}
+}
+@media (max-width:720px){
+  .ln-links,.ln-nav .hide-m{display:none}
+  .ln-hero{padding:38px 0 26px}
+  .vis,.steps,.tk{grid-template-columns:1fr}
+  .safe{grid-template-columns:1fr;text-align:center}
+  .pv-k{grid-template-columns:repeat(2,1fr)}
+  .pv-f1{left:6px;bottom:-18px}.pv-f2{right:6px}
+  .ln-sec{padding:56px 0}
+}
+@media (prefers-reduced-motion:reduce){.mq-t,.pv-float{animation:none}.rv{opacity:1;transform:none;transition:none}}
 
 /* mobile */
 .mbar{display:none}
@@ -219,6 +327,7 @@ tr.me td{background:rgba(79,124,255,.12)}
 </style>
 </head>
 <body>
+<div id="landHost" hidden></div>
 <div id="authHost" hidden></div>
 <div class="loading" id="bootLoad">Loading…</div>
 <div class="app" hidden>
@@ -1337,6 +1446,141 @@ async function leaderboardView() {
       </tbody></table></div>` : '<p class="empty">Is period mein abhi koi trader ranked nahi hai. Pehle aap ban sakte hain!</p>');
 }
 
+/* ================= landing page ================= */
+let landTimers = [];
+function stopLanding() { landTimers.forEach(clearInterval); landTimers = []; if (window._landObs) window._landObs.disconnect(); }
+function showLanding() {
+  stopLanding();
+  $('#bootLoad').hidden = true; $('.app').hidden = true; $('#mbar').hidden = true; $('#authHost').hidden = true; closeModal();
+  document.documentElement.dataset.theme = DB ? DB.settings.theme : 'dark';
+  if (/^#(login|signup)$/.test(location.hash)) history.replaceState(null, '', location.pathname);
+  const h = $('#landHost'); h.hidden = false;
+  const TK = [
+    ['dashboard', 'Smart dashboard', 'Balance, net P&L, win rate, profit factor aur drawdown ek nazar mein.'],
+    ['plus', '1-click Quick trade', 'Asset, amount, UP/DOWN chuno — WIN ya LOSS dabao, trade save.'],
+    ['calendar', 'Calendar journal', 'Har din hara ya laal, saath mein din ka note: kya dekha, kya feel kiya.'],
+    ['reports', 'Deep reports', 'Asset, ghanta, din, expiry, strategy, emotion aur galti ke hisaab se P&L.'],
+    ['money', 'Money management', 'Har trade ka sahi amount, daily stop-loss, target aur compounding plan.'],
+    ['leaderboard', 'Leaderboard', 'Doosre traders se ROI% par muqabla. Naam chhupana ho to ek click.'],
+    ['rules', 'Rules & streak', 'Apne trading rules banao, roz tick karo, discipline streak badhao.'],
+    ['trades', 'Import / Export', 'CSV aur backup file se trades laao ya le jao. Data hamesha aapka.'],
+  ];
+  const FAQ = [
+    ['Kya yeh sach mein free hai?', 'Haan. Koi plan, koi payment, koi card nahi. Saare features sabke liye free hain.'],
+    ['Kya aap mera Quotex password maangte ho?', 'Kabhi nahi. Journal sirf aapka email aur ek naya password maangta hai jo aap yahin banate ho. Agar koi bhi "Ansh Trader G" ke naam se aapka Quotex password, OTP ya paise maange — woh fraud hai.'],
+    ['Trades journal mein kaise aate hain?', 'Quotex official API nahi deta, isliye trade aap khud add karte ho — Quick trade se ek click mein, ya CSV file se ek saath bahut saare. P&L apne aap calculate hota hai.'],
+    ['Mera data kaun dekh sakta hai?', 'Sirf aap. Har account ka data alag aur private hai. Leaderboard par sirf aapka naam, trades ki ginti, win rate aur ROI dikhta hai — aur Settings se aap usse bhi hat sakte ho.'],
+    ['Bina account ke use kar sakte hain?', 'Haan, "Bina login try karein" se. Tab data sirf aapke is browser mein rehta hai. Baad mein account banaoge to woh trades account mein shift ho jayenge.'],
+    ['Kya yeh signals ya profit guarantee deta hai?', 'Nahi. Yeh ek journal aur analysis tool hai. Trading mein risk hai; koi bhi tool profit ki guarantee nahi de sakta.'],
+  ];
+  const LB = [['Trader A', '+18.4%', '64%'], ['Trader B', '+12.9%', '61%'], ['Trader C', '+9.7%', '59%'], ['Trader D', '+6.2%', '57%']];
+  const cal = 'wwlwnwwlwwlnwwwlwwnlwwwlwnwwlww';
+  h.innerHTML = `<nav class="ln-nav"><div class="ln-in">
+      <a class="brand" href="#" data-top><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></a>
+      <div class="ln-links">${[['features', 'Features'], ['how', 'Kaise kaam karta hai'], ['board', 'Leaderboard'], ['free', 'Free'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <button class="btn hide-m" data-auth="login">Login</button><button class="btn pri" data-auth="signup">Free account</button>
+    </div></nav>
+    <header class="ln-hero"><div class="ln-in">
+      <div>
+        <span class="ln-badge"><i></i>Quotex traders ke liye · 100% free</span>
+        <h1>Har trade likho.<br><span class="grad">Apna edge pehchano.</span></h1>
+        <p class="lead">Apne Quotex trades ek jagah likho aur dekho kya sach mein kaam karta hai: kaunsa asset, kaunsa time, kaunsi strategy — aur kaunsi galti paise kha rahi hai. Phir dekho leaderboard par aap kahan ho.</p>
+        <div class="ln-cta"><button class="btn pri" data-auth="signup">Free mein shuru karein →</button><button class="btn" data-auth="login">Mera account hai</button></div>
+        <div class="ln-trust"><span><b>✔</b> Koi payment nahi</span><span><b>✔</b> Phone + laptop sync</span><span><b>✔</b> Quotex password kabhi nahi</span></div>
+        <p style="margin-top:14px"><button class="lnk" id="lGuest">Bina account ke try karein →</button></p>
+      </div>
+      <div class="pv">
+        <div class="pv-card" aria-label="Sample dashboard preview">
+          <div class="pv-top"><b>Namaste, Trader 👋</b><small>Sample numbers</small></div>
+          <div class="pv-k"><div><span>Net P&amp;L</span><b class="win">+₹4,280</b></div><div><span>Win rate</span><b>61.2%</b></div><div><span>Profit factor</span><b>1.48</b></div><div><span>Rank</span><b>#7</b></div></div>
+          <div class="pv-ch"><div class="note" style="display:flex;justify-content:space-between"><span>Live equity curve</span><b class="mono win" id="pvVal">+₹0</b></div><svg viewBox="0 0 400 150" preserveAspectRatio="none"><defs><linearGradient id="pvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--win)" stop-opacity=".3"/><stop offset="1" stop-color="var(--win)" stop-opacity="0"/></linearGradient></defs><path id="pvA" fill="url(#pvg)"/><path id="pvL" fill="none" stroke="var(--win)" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="pv-float pv-f1">Last trade · <b>EUR/USD</b> <span class="win">▲ UP</span> · <b class="win">+₹85</b></div>
+        <div class="pv-float pv-f2">🔥 Discipline streak <b>12 din</b></div>
+      </div>
+    </div></header>
+    <div class="mq"><div class="mq-t">${[0, 1].map(() => ['EUR/USD', 'GBP/USD', 'USD/INR', 'Quick trade', 'Equity curve', 'Calendar journal', 'Reports', 'Money management', 'Leaderboard', 'Rules tracker', 'CSV import'].map((x) => `<span>${x}</span>`).join('')).join('')}</div></div>
+
+    <section class="ln-sec" id="ln-features"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">Features</span><h2>Har trade, saaf-saaf dikhe</h2><p>Woh tools jo aap roz khologe. Neeche ki tasveerein sample data se hain.</p></div>
+      <div class="vis">
+        <div class="vc rv"><div class="art"><svg viewBox="0 0 300 110" style="width:100%;height:100%"><path d="M0,90 L30,80 50,86 80,62 100,70 130,48 160,56 190,34 220,42 250,20 300,12" fill="none" stroke="var(--win)" stroke-width="3" stroke-linejoin="round"/><path d="M0,90 L30,80 50,86 80,62 100,70 130,48 160,56 190,34 220,42 250,20 300,12 L300,110 0,110Z" fill="var(--win)" opacity=".12"/></svg></div><h3>Equity curve</h3><p>Account ki growth aur har drawdown saaf dikhta hai — hover karke har trade dekho.</p></div>
+        <div class="vc rv"><div class="art"><div class="mini-cal">${[...cal].map((c) => `<i class="${c === 'w' ? 'w' : c === 'l' ? 'l' : ''}"></i>`).join('')}</div></div><h3>Calendar journal</h3><p>Har din result ke rang mein, saath mein us din ka note aur rules.</p></div>
+        <div class="vc rv"><div class="art"><div class="mini-bars">${[46, -24, 58, 40, -38, 92, 52, 66, -20, 74].map((v) => `<i class="${v < 0 ? 'l' : ''}" style="height:${Math.abs(v)}%"></i>`).join('')}</div></div><h3>Reports jo edge dikhaye</h3><p>Kis ghante, kis din, kis asset aur kis strategy mein aap jeetate ho — aur kahan haarte ho.</p></div>
+        <div class="vc rv"><div class="art"><div class="podium"><div style="height:62%">#2</div><div style="height:88%">#1</div><div style="height:46%">#3</div></div></div><h3>Leaderboard</h3><p>Doosre traders ke saath ROI% par rank. Sirf naam dikhta hai, aur chaho to chhupa lo.</p></div>
+      </div>
+      <div class="ln-h rv" style="margin-top:70px"><h2>Aur bhi bahut kuch</h2><p>Trade log ko behtar faislon mein badalne ke liye sab kuch.</p></div>
+      <div class="tk">${TK.map((f) => `<div class="rv">${svg(f[0])}<h4>${f[1]}</h4><p>${f[2]}</p></div>`).join('')}</div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-how" style="background:var(--panel)"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">Kaise kaam karta hai</span><h2>3 step mein shuru</h2></div>
+      <div class="steps">
+        <div class="rv"><h4>Free account banao</h4><p>Naam, email aur ek naya password. Bas. Koi card nahi, koi Quotex password nahi.</p></div>
+        <div class="rv"><h4>Har trade likho</h4><p>Quotex par trade ke baad Quick trade mein WIN/LOSS dabao — ya CSV se purane trades import karo.</p></div>
+        <div class="rv"><h4>Edge pehchano</h4><p>Reports, calendar aur money management se dekho kya kaam kar raha hai, aur leaderboard par apna rank.</p></div>
+      </div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-board"><div class="ln-in ln-2">
+      <div class="rv"><span class="ln-h tag" style="display:block;text-align:left;margin:0">Leaderboard</span><h2>Leaderboard par upar chado</h2><p>Har trader ka rank ROI% (net P&amp;L ÷ kul invest) se banta hai, taaki chhote aur bade account barabar compete karein. Sirf Live trades ginte hain, kam se kam 10 trades chahiye. Naam dikhana ya chhupana — aapki marzi.</p>
+        <div class="ln-cta"><button class="btn pri" data-auth="signup">Mera rank dekho →</button></div></div>
+      <div class="panel rv" style="box-shadow:var(--shadow)"><h3>Sample leaderboard <span class="note">Sirf udaharan</span></h3>
+        <table><thead><tr><th>#</th><th>Trader</th><th class="r">Win %</th><th class="r">ROI</th></tr></thead><tbody>
+        ${LB.map((r, i) => `<tr><td>${i < 3 ? `<span class="medal">${['🥇', '🥈', '🥉'][i]}</span>` : i + 1}</td><td><b>${r[0]}</b></td><td class="r mono">${r[2]}</td><td class="r mono win"><b>${r[1]}</b></td></tr>`).join('')}
+        </tbody></table></div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-free" style="background:var(--panel)"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">Price</span><h2>Sab kuch free. Hamesha.</h2><p>Koi "Pro" plan nahi, koi chhupa charge nahi.</p></div>
+      <div class="price rv"><span class="ln-badge"><i></i>Free forever</span><div class="amt">₹0</div><p class="muted">har mahine · koi card nahi</p>
+        <ul><li>Unlimited trades aur cloud sync</li><li>Dashboard, calendar aur saare reports</li><li>Money management calculator</li><li>Leaderboard aur rules tracker</li><li>CSV import / export aur backup</li><li>Phone, tablet aur laptop par</li></ul>
+        <button class="btn pri" data-auth="signup" style="width:100%;padding:13px">Free account banayein</button></div>
+    </div></section>
+
+    <section class="ln-sec" style="padding-bottom:0"><div class="ln-in">
+      <div class="safe rv"><div class="ic">🛡️</div><div><h3>Hum kabhi aapka Quotex password, OTP ya paise nahi maangte</h3><p>Ansh Trader G ke naam se fake accounts log ko loot rahe hain. Asli channels sirf hamare official page par hain. Koi bhi password ya paise maange to woh fraud hai.</p></div><a class="btn" href="../">Fraud notice dekhein</a></div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-faq"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">FAQ</span><h2>Aapke sawaal, hamare jawab</h2></div>
+      <div class="faq">${FAQ.map((x) => `<details class="rv"><summary>${x[0]}</summary><p>${x[1]}</p></details>`).join('')}</div>
+      <div class="ln-final rv" style="margin-top:70px"><h2>Apna edge dhoondhne ke liye tayyar?</h2><p class="muted" style="margin:10px 0 22px">Free hai. Card nahi chahiye. 30 second mein account.</p><button class="btn pri" data-auth="signup" style="padding:13px 26px;font-size:15px">Free account banayein</button></div>
+    </div></section>
+
+    <footer class="ln-foot"><div class="ln-in">
+      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></a><p class="note">Ansh Trader G community ke liye free trading journal. Har trade likho, apna edge pehchano.</p></div>
+      <div><h5>Product</h5>${[['features', 'Features'], ['how', 'Kaise kaam karta hai'], ['board', 'Leaderboard'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <div><h5>Safety</h5><a href="../">Fraud notice</a><a href="../#official">Official channels</a><a href="../#disclaimer">Disclaimer</a></div>
+      <div><h5>Account</h5><button data-auth="login">Login</button><button data-auth="signup">Sign up free</button></div>
+    </div>
+    <p class="ln-legal">© ${new Date().getFullYear()} Ansh Trader G. Trading (binary options, forex) mein bahut risk hai aur aap apna poora paisa kho sakte hain. Yeh tool sirf record aur analysis ke liye hai — financial advice nahi. Hum kisi broker se jude nahi hain.</p></footer>`;
+  $$('#landHost [data-auth]').forEach((b) => (b.onclick = () => showAuth(b.dataset.auth)));
+  $$('#landHost [data-sc]').forEach((b) => (b.onclick = () => { const t = $('#ln-' + b.dataset.sc); if (t) t.scrollIntoView({ behavior: 'smooth' }); }));
+  $$('#landHost [data-top]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); }));
+  $('#lGuest').onclick = () => { localStorage.setItem(KEY + '_guest', '1'); startLocal(); };
+  // reveal sections on scroll
+  if ('IntersectionObserver' in window) {
+    window._landObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); window._landObs.unobserve(e.target); } }), { threshold: 0.12 });
+    $$('#landHost .rv').forEach((el) => window._landObs.observe(el));
+  } else $$('#landHost .rv').forEach((el) => el.classList.add('in'));
+  // animated sample equity curve
+  const pts = []; let v = 0;
+  for (let i = 0; i < 40; i++) { v += (Math.random() - 0.38) * 9; pts.push(v); }
+  const draw = () => {
+    const L = $('#pvL'), A = $('#pvA'); if (!L) return stopLanding();
+    const mn = Math.min(...pts) - 5, mx = Math.max(...pts) + 5;
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + ((i / (pts.length - 1)) * 400).toFixed(1) + ',' + (145 - ((p - mn) / (mx - mn)) * 135).toFixed(1)).join('');
+    L.setAttribute('d', d); A.setAttribute('d', d + 'L400,150L0,150Z');
+    const last = Math.round(pts[pts.length - 1] * 12);
+    $('#pvVal').textContent = (last >= 0 ? '+₹' : '−₹') + Math.abs(last).toLocaleString('en-IN');
+    $('#pvVal').className = 'mono ' + (last >= 0 ? 'win' : 'loss');
+  };
+  draw();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) landTimers.push(setInterval(() => { pts.shift(); pts.push(pts[pts.length - 1] + (Math.random() - 0.4) * 9); draw(); }, 700));
+  scrollTo(0, 0);
+}
+
 /* ================= auth ================= */
 const JOURNAL_URL = location.origin + location.pathname;
 const authMsg = (m) => {
@@ -1351,29 +1595,30 @@ const authMsg = (m) => {
   return k;
 };
 function showAuth(mode = 'login') {
-  $('#bootLoad').hidden = true; $('.app').hidden = true; $('#mbar').hidden = true; closeModal();
+  stopLanding();
+  $('#bootLoad').hidden = true; $('.app').hidden = true; $('#mbar').hidden = true; $('#landHost').hidden = true; closeModal();
   const h = $('#authHost'); h.hidden = false;
   document.documentElement.dataset.theme = DB ? DB.settings.theme : 'dark';
   const su = mode === 'signup', fg = mode === 'forgot';
-  h.innerHTML = `<div class="au-l">
-      <div class="brand" style="padding:0"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></div>
-      <h1>Har trade likho.<br><span>Apna edge pehchano.</span></h1>
-      <p class="muted" style="max-width:520px">Quotex traders ke liye 100% free trading journal — P&amp;L, win rate, calendar, reports, rules, money management aur leaderboard.</p>
-      <ul><li>✔ <b>Free forever</b> — koi payment nahi</li><li>✔ <b>Cloud sync</b> — phone aur laptop dono par</li><li>✔ <b>Leaderboard</b> — doosre traders se compare karein</li><li>✔ Hum <b>kabhi</b> aapka Quotex password nahi maangte</li></ul>
-    </div>
-    <div class="au-r"><form class="au-card" id="af" novalidate>
+  h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="af" novalidate>
+      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></a>
       ${fg ? `<h2>Password bhool gaye?</h2><p class="note">Apna email daalein, hum password reset ka link bhejenge.</p>`
-        : `<h2>${su ? 'Free account banayein' : 'Login karein'}</h2><div class="seg"><button type="button" class="${su ? '' : 'on'}" data-m="login">Login</button><button type="button" class="${su ? 'on' : ''}" data-m="signup">Sign up</button></div>`}
+        : `<h2>${su ? 'Free account banayein' : 'Wapas swagat hai 👋'}</h2><p class="note">${su ? '30 second. Koi card nahi. Koi Quotex password nahi.' : 'Apne journal mein login karein.'}</p>
+           <div class="seg"><button type="button" class="${su ? '' : 'on'}" data-m="login">Login</button><button type="button" class="${su ? 'on' : ''}" data-m="signup">Sign up</button></div>`}
       ${su ? '<label class="f">Aapka naam (leaderboard par dikhega)<input class="i" id="aN" maxlength="30" autocomplete="nickname" required></label>' : ''}
       <label class="f">Email<input class="i" id="aE" type="email" autocomplete="email" required></label>
       ${fg ? '' : `<label class="f">Password<input class="i" id="aP" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" minlength="8" required></label>`}
       ${su ? '<label class="f">Password dobara<input class="i" id="aP2" type="password" autocomplete="new-password" required></label>' : ''}
+      ${su || fg ? '' : '<button type="button" class="lnk" data-m="forgot" style="justify-self:end;margin-top:-6px">Password bhool gaye?</button>'}
       <div class="err" id="aErr" role="alert"></div>
       <button class="btn pri" id="aGo" type="submit" style="padding:12px">${fg ? 'Reset link bhejein' : su ? 'Account banayein' : 'Login'}</button>
-      ${fg ? '<button type="button" class="lnk" data-m="login">← Login par wapas</button>' : su ? '<p class="note">Password kam se kam 8 akshar. Hum aapka Quotex password kabhi nahi maangte.</p>' : '<button type="button" class="lnk" data-m="forgot" style="justify-self:start">Password bhool gaye?</button>'}
+      ${fg ? '<button type="button" class="lnk" data-m="login">← Login par wapas</button>' : su ? '<p class="note">Password kam se kam 8 akshar. Yeh is journal ka naya password hai — apna Quotex password yahan mat daalein.</p>' : ''}
       <div class="or">ya</div>
-      <button type="button" class="btn" id="aGuest">Bina login ke use karein (sirf is device par)</button>
+      <button type="button" class="btn" id="aGuest">Bina login ke try karein (sirf is device par)</button>
+      <button type="button" class="lnk" id="aBack" style="justify-self:center">← Home page par wapas</button>
     </form></div>`;
+  $('#aHome').onclick = (e) => { e.preventDefault(); showLanding(); };
+  $('#aBack').onclick = showLanding;
   $$('#authHost [data-m]').forEach((b) => (b.onclick = () => showAuth(b.dataset.m)));
   $('#aGuest').onclick = () => { localStorage.setItem(KEY + '_guest', '1'); startLocal(); };
   const err = (m, ok) => { const e = $('#aErr'); e.className = ok ? 'okm' : 'err'; e.textContent = m; };
@@ -1431,9 +1676,10 @@ async function logout() {
   if (sb) await sb.auth.signOut();
   USER = null; PROFILE = null; MODE = null;
   localStorage.removeItem(KEY + '_guest');
-  load(); showAuth('login');
+  load(); showLanding();
 }
 function showApp() {
+  stopLanding(); $('#landHost').hidden = true; $('#landHost').innerHTML = '';
   $('#authHost').hidden = true; $('#authHost').innerHTML = ''; $('#bootLoad').hidden = true;
   $('.app').hidden = false; $('#mbar').hidden = false;
   go(location.hash.slice(1) || 'dashboard');
@@ -1445,7 +1691,7 @@ let starting = false;
 async function startCloud(user) {
   if (starting || (MODE === 'cloud' && USER && USER.id === user.id)) return;
   starting = true;
-  $('#authHost').hidden = true; $('.app').hidden = true; const bl = $('#bootLoad'); bl.hidden = false; bl.textContent = 'Aapka journal load ho raha hai…';
+  stopLanding(); $('#landHost').hidden = true; $('#authHost').hidden = true; $('.app').hidden = true; const bl = $('#bootLoad'); bl.hidden = false; bl.textContent = 'Aapka journal load ho raha hai…';
   MODE = 'cloud'; USER = user;
   try { await cloudLoad(); }
   catch (e) {
@@ -1499,7 +1745,8 @@ window.addEventListener('resize', () => {
     } catch (e) { /* offline: fall through */ }
   }
   if (localStorage.getItem(KEY + '_guest') === '1') return startLocal();
-  showAuth('login');
+  if (location.hash === '#login' || location.hash === '#signup') return showAuth(location.hash.slice(1));
+  showLanding();
 })();
 </script>
 </body>
