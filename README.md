@@ -1,5 +1,9 @@
 # ANSHTRADERG
 
 - `/` – Ansh Trader G official fraud notice page
-- `/journal/` – Free Quotex trading journal (single HTML file, no server, no login, no payment).
-  All data stays in the user's browser (localStorage), with JSON backup/restore and CSV import/export.
+- `/journal/` – Free Quotex trading journal.
+  - Login / sign up with Supabase Auth (email + password). Each user's trades, notes and rules are stored in Supabase Postgres with row-level security (users can only read their own rows). P&L is computed by a database trigger.
+  - Guest mode: works without login, data kept in the browser (localStorage).
+  - Dashboard, quick trade, trade history, calendar, reports, money management calculator, leaderboard (ROI %, Live trades, opt-out in Settings), rules tracker, CSV/JSON import & export.
+  - `journal/vendor/supabase-2.119.2.js` is the official supabase-js browser build (vendored, no CDN needed).
+  - The journal never asks for a Quotex/broker password.

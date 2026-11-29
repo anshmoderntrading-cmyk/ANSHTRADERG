@@ -22,6 +22,7 @@
   --blue:#2f56e8;--win:#0f9d6b;--winbg:rgba(15,157,107,.12);--loss:#d93a36;--lossbg:rgba(217,58,54,.11);--draw:#6d7290;--shadow:0 6px 24px rgba(20,30,80,.08);
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -77,7 +78,7 @@ main{padding:20px 26px 90px;max-width:1280px;width:100%}
 .kpi .val{font:700 24px/1.25 var(--f-mono);margin-top:4px;letter-spacing:-.5px}
 .kpi .sub{font-size:12px;color:var(--mute);margin-top:2px}
 .mt{margin-top:14px}
-.banner{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:12px;margin-bottom:14px;font-weight:500;font-size:13px;border:1px solid}
+.banner{display:block;padding:11px 14px;border-radius:12px;margin-bottom:14px;font-weight:500;font-size:13px;border:1px solid}
 .banner.bad{background:var(--lossbg);border-color:var(--loss)}
 .banner.ok{background:var(--winbg);border-color:var(--win)}
 .banner.wr{background:rgba(245,180,0,.12);border-color:var(--warn)}
@@ -170,6 +171,137 @@ tbody tr:hover{background:var(--panel2)}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}}
 .foot{margin-top:26px;font-size:11px;color:var(--mute);text-align:center;line-height:1.7}
 
+/* auth card */
+.au-card{width:min(420px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow);display:grid;gap:14px}
+.au-card h2{font-size:20px}
+.au-card .seg{width:100%}.au-card .seg button{flex:1}
+.err{color:var(--loss);font-size:13px;min-height:18px}
+.okm{color:var(--win);font-size:13px}
+.lnk{background:none;border:0;color:var(--cyan);font-size:13px;padding:0;text-decoration:underline}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:12px}.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+.who{margin:8px 6px 0;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-size:12px;display:grid;gap:6px}
+.who b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loading{min-height:100vh;display:grid;place-items:center;color:var(--mute)}
+.medal{font-size:18px}
+tr.me td{background:rgba(79,124,255,.12)}
+.mm-out .kpi .val{font-size:20px}
+
+/* landing page */
+#landHost{min-height:100vh;overflow-x:clip}
+.ln-nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.ln-in{max-width:1180px;margin:0 auto;padding:0 20px}
+.ln-nav .ln-in{display:flex;align-items:center;gap:18px;height:66px}
+.ln-nav .brand{padding:0;margin-right:auto}
+.ln-links{display:flex;gap:4px}
+.ln-links button{background:none;border:0;color:var(--mute);font-weight:500;padding:8px 12px;border-radius:8px}
+.ln-links button:hover{color:var(--ink);background:var(--panel2)}
+.ln-hero{position:relative;padding:70px 0 40px;background:radial-gradient(900px 520px at 8% -10%,rgba(79,124,255,.28),transparent 60%),radial-gradient(800px 520px at 100% 30%,rgba(138,60,255,.22),transparent 60%)}
+.ln-hero .ln-in{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+.ln-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:12px;font-weight:600;color:var(--mute)}
+.ln-badge i{width:8px;height:8px;border-radius:50%;background:var(--win);box-shadow:0 0 0 4px var(--winbg)}
+.ln-hero h1{font:800 clamp(34px,5vw,60px)/1.05 var(--f-body);letter-spacing:-1.5px;margin:18px 0 16px}
+.grad{background:linear-gradient(90deg,var(--cyan),var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ln-hero p.lead{font-size:17px;color:var(--mute);max-width:540px}
+.ln-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.ln-cta .btn{padding:13px 22px;font-size:15px;border-radius:12px}
+.ln-trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;font-size:13px;color:var(--mute)}
+.ln-trust b{color:var(--win)}
+/* hero preview */
+.pv{position:relative}
+.pv-card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.45);transform:perspective(1200px) rotateY(-6deg) rotateX(3deg)}
+.pv-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.pv-top small{color:var(--mute);font-size:11px}
+.pv-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pv-k div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.pv-k span{display:block;font-size:10px;color:var(--mute)}
+.pv-k b{font:700 15px var(--f-mono)}
+.pv-ch{margin-top:10px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pv-ch svg{display:block;width:100%;height:150px}
+.pv-float{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow);font-size:12px;animation:flt 5s ease-in-out infinite}
+.pv-float b{font-family:var(--f-mono)}
+.pv-f1{left:-26px;bottom:34px}.pv-f2{right:-14px;top:-22px;animation-delay:-2.5s}
+@keyframes flt{50%{transform:translateY(-8px)}}
+/* marquee */
+.mq{border-block:1px solid var(--line);background:var(--panel);overflow:hidden;padding:14px 0}
+.mq-t{display:flex;gap:42px;width:max-content;animation:mq 38s linear infinite;color:var(--mute);font-weight:600;font-size:14px}
+.mq-t span::before{content:'◆';margin-right:12px;color:var(--blue);font-size:10px;vertical-align:2px}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* sections */
+.ln-sec{padding:84px 0}
+.ln-h{text-align:center;max-width:680px;margin:0 auto 40px}
+.ln-h .tag{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--blue)}
+.ln-h h2{font:800 clamp(26px,3.4vw,40px)/1.15 var(--f-body);letter-spacing:-.8px;margin:10px 0}
+.ln-h p{color:var(--mute);font-size:16px}
+.vis{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.vc{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;overflow:hidden;transition:transform .2s,border-color .2s}
+.vc:hover{transform:translateY(-3px);border-color:var(--blue)}
+.vc h3{font-size:18px;margin:14px 0 4px}
+.vc p{color:var(--mute)}
+.vc .art{height:150px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;padding:14px;position:relative}
+.mini-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:100%}
+.mini-cal i{height:17px;border-radius:5px;background:var(--panel)}
+.mini-cal i.w{background:color-mix(in srgb,var(--win) 55%,var(--panel2))}
+.mini-cal i.l{background:color-mix(in srgb,var(--loss) 55%,var(--panel2))}
+.mini-bars{display:flex;align-items:flex-end;gap:8px;height:100%;width:100%}
+.mini-bars i{flex:1;background:var(--win);border-radius:4px 4px 0 0}
+.mini-bars i.l{background:var(--loss)}
+.podium{display:flex;align-items:flex-end;gap:10px;height:100%}
+.podium div{width:64px;border-radius:10px 10px 0 0;background:linear-gradient(180deg,var(--blue),var(--violet));display:grid;place-items:start center;padding-top:8px;font:800 16px var(--f-mono);color:#fff}
+.tk{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.tk div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.tk svg{width:22px;height:22px;stroke:var(--blue);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tk h4{font-size:15px;margin:10px 0 4px}
+.tk p{color:var(--mute);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;position:relative}
+.steps div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;font:800 16px var(--f-mono);margin-bottom:12px}
+.steps h4{font-size:16px;margin-bottom:4px}.steps p{color:var(--mute)}
+.ln-2{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center}
+.ln-2 h2{font:800 clamp(24px,3vw,36px)/1.15 var(--f-body);letter-spacing:-.6px;margin:10px 0}
+.ln-2 p{color:var(--mute);font-size:16px}
+.price{max-width:460px;margin:0 auto;background:var(--panel);border:2px solid var(--blue);border-radius:24px;padding:30px;text-align:center;box-shadow:0 20px 60px rgba(79,124,255,.18)}
+.price .amt{font:800 56px var(--f-mono);margin:6px 0}
+.price ul{list-style:none;text-align:left;display:grid;gap:9px;margin:20px 0 24px}
+.price li::before{content:'✔';color:var(--win);margin-right:10px;font-weight:800}
+.safe{background:linear-gradient(135deg,rgba(240,82,79,.12),rgba(79,124,255,.1));border:1px solid var(--line);border-radius:22px;padding:30px;display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center}
+.safe .ic{font-size:44px}
+.safe h3{font-size:20px;margin-bottom:4px}.safe p{color:var(--mute)}
+.faq{max-width:780px;margin:0 auto;display:grid;gap:10px}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 18px}
+.faq summary{cursor:pointer;font-weight:600;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:10px}
+.faq summary::after{content:'+';color:var(--blue);font-size:20px;line-height:1}
+.faq details[open] summary::after{content:'−'}
+.faq p{color:var(--mute);padding-bottom:14px}
+.ln-final{text-align:center;padding:60px 20px;border-radius:26px;background:radial-gradient(600px 300px at 50% 0%,rgba(79,124,255,.3),transparent 70%),var(--panel);border:1px solid var(--line)}
+.ln-final h2{font:800 clamp(26px,3.6vw,42px)/1.1 var(--f-body);letter-spacing:-.8px}
+.ln-foot{border-top:1px solid var(--line);padding:40px 0 30px;margin-top:70px}
+.ln-foot .ln-in{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px}
+.ln-foot h5{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mute);margin-bottom:10px}
+.ln-foot a,.ln-foot button{display:block;background:none;border:0;padding:3px 0;color:var(--ink);text-decoration:none;font-size:14px;text-align:left}
+.ln-foot a:hover,.ln-foot button:hover{color:var(--cyan)}
+.ln-legal{max-width:1180px;margin:26px auto 0;padding:18px 20px 0;border-top:1px solid var(--line);font-size:12px;color:var(--mute)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.rv.in{opacity:1;transform:none}
+/* auth page */
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(800px 500px at 10% 0%,rgba(79,124,255,.22),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(138,60,255,.18),transparent 60%)}
+.auth-wrap .au-card{width:min(430px,100%)}
+@media (max-width:980px){
+  .ln-hero .ln-in,.ln-2{grid-template-columns:1fr}
+  .tk{grid-template-columns:repeat(2,1fr)}
+  .ln-foot .ln-in{grid-template-columns:1fr 1fr}
+  .pv-card{transform:none}
+}
+@media (max-width:720px){
+  .ln-links,.ln-nav .hide-m{display:none}
+  .ln-hero{padding:38px 0 26px}
+  .vis,.steps,.tk{grid-template-columns:1fr}
+  .safe{grid-template-columns:1fr;text-align:center}
+  .pv-k{grid-template-columns:repeat(2,1fr)}
+  .pv-f1{left:6px;bottom:-18px}.pv-f2{right:6px}
+  .ln-sec{padding:56px 0}
+}
+@media (prefers-reduced-motion:reduce){.mq-t,.pv-float{animation:none}.rv{opacity:1;transform:none;transition:none}}
+
 /* mobile */
 .mbar{display:none}
 @media (max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}.g21{grid-template-columns:1fr}}
@@ -195,7 +327,10 @@ tbody tr:hover{background:var(--panel2)}
 </style>
 </head>
 <body>
-<div class="app">
+<div id="landHost" hidden></div>
+<div id="authHost" hidden></div>
+<div class="loading" id="bootLoad">Loading…</div>
+<div class="app" hidden>
   <aside class="rail" id="rail"></aside>
   <main>
     <div class="top">
@@ -205,7 +340,7 @@ tbody tr:hover{background:var(--panel2)}
       <button class="btn pri" id="addBtn"></button>
     </div>
     <div id="view"></div>
-    <p class="foot">Ansh Trader G Trading Journal · 100% free · Aapka data sirf aapke browser/phone mein save hota hai, kisi server par nahi.<br>Settings se backup zaroor download karte rahein. Trading mein risk hai — yeh tool financial advice nahi deta.</p>
+    <p class="foot">Ansh Trader G Trading Journal · 100% free · Login karne par data aapke private cloud account mein, guest mode mein sirf is device par.<br>Hum kabhi aapka Quotex password nahi maangte. Trading mein risk hai — yeh tool financial advice nahi deta.</p>
   </main>
 </div>
 <nav class="mbar" id="mbar"></nav>
@@ -213,6 +348,7 @@ tbody tr:hover{background:var(--panel2)}
 <div id="toast"></div>
 <div id="modalHost"></div>
 
+<script src="vendor/supabase-2.119.2.js"></script>
 <script>
 'use strict';
 /* ================= helpers ================= */
@@ -242,6 +378,9 @@ const ICONS = {
   rules: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  money: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
+  leaderboard: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/>',
+  more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',
 };
@@ -274,18 +413,182 @@ function load() {
     const raw = localStorage.getItem(KEY);
     DB = raw ? JSON.parse(raw) : DEFAULT();
   } catch (e) { DB = DEFAULT(); }
-  const d = DEFAULT();
-  DB.settings = Object.assign(d.settings, DB.settings || {});
-  DB.lists = Object.assign(d.lists, DB.lists || {});
-  DB.trades = Array.isArray(DB.trades) ? DB.trades : [];
-  DB.dayNotes = DB.dayNotes || {};
-  DB.rules = Array.isArray(DB.rules) ? DB.rules : d.rules;
-  DB.checks = DB.checks || {};
+  normalize(DB);
 }
+function normalize(db) {
+  const d = DEFAULT();
+  db.settings = Object.assign(d.settings, db.settings || {});
+  db.lists = Object.assign(d.lists, db.lists || {});
+  db.trades = Array.isArray(db.trades) ? db.trades : [];
+  db.dayNotes = db.dayNotes || {};
+  db.rules = Array.isArray(db.rules) ? db.rules : d.rules;
+  db.checks = db.checks || {};
+  return db;
+}
+// Only the guest (no-login) journal is kept in localStorage. Cloud data lives in Supabase.
 function save() {
+  if (MODE !== 'local') return true;
   try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; }
   catch (e) { toast('Storage full ho gaya! Purane screenshots hatayein ya backup lekar data saaf karein.', 'bad'); return false; }
 }
+
+/* ================= cloud (Supabase) ================= */
+const SB_URL = 'https://zwnqdyvwyqixmyhejxdo.supabase.co';
+const SB_KEY = 'sb_publishable_kf_JPta6uNR_UGg-5CkGAA_v2Sq-Yjn';
+const sb = window.supabase && window.supabase.createClient ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
+let MODE = null, USER = null, PROFILE = null;
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
+const toRow = (t) => ({ id: t.id, user_id: USER.id, ts: new Date(t.ts).toISOString(), asset: t.asset, dir: t.dir, amount: t.amount, payout: t.payout, expiry: t.expiry || '1m', result: t.result, account: t.account, strategy: t.strategy || '', emotion: t.emotion || '', mistakes: t.mistakes || [], notes: t.notes || '', img_path: t.img_path || '' });
+const fromRow = (r) => ({ id: r.id, ts: Date.parse(r.ts), asset: r.asset, dir: r.dir, amount: +r.amount, payout: +r.payout, expiry: r.expiry, result: r.result, pnl: +r.pnl, account: r.account, strategy: r.strategy || '', emotion: r.emotion || '', mistakes: r.mistakes || [], notes: r.notes || '', img: '', img_path: r.img_path || '' });
+function sbErr(error, what) {
+  const m = (error && (error.message || error.error_description)) || String(error);
+  console.error(what, error);
+  toast((what ? what + ': ' : '') + (/fetch|network/i.test(m) ? 'Internet connection check karein.' : m), 'bad');
+}
+async function cloudLoad() {
+  const uid = USER.id;
+  const [p, r, n, c] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', uid).single(),
+    sb.from('rules').select('*').order('created_at'),
+    sb.from('day_notes').select('*'),
+    sb.from('rule_checks').select('*'),
+  ]);
+  for (const x of [p, r, n, c]) if (x.error) throw x.error;
+  const trades = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('trades').select('*').order('ts').range(from, from + 999);
+    if (error) throw error;
+    trades.push(...data.map(fromRow));
+    if (data.length < 1000) break;
+  }
+  PROFILE = p.data;
+  const st = PROFILE.settings || {};
+  const db = normalize({ settings: { ...(st.settings || {}), name: PROFILE.display_name }, lists: st.lists, trades, dayNotes: {}, rules: r.data.map((x) => ({ id: x.id, text: x.text })), checks: {} });
+  for (const x of n.data) db.dayNotes[x.day] = x.note;
+  for (const x of c.data) (db.checks[x.day] = db.checks[x.day] || []).push(x.rule_id);
+  DB = db;
+}
+async function uploadShot(t) {
+  if (!t.img || !t.img.startsWith('data:')) return true;
+  const blob = await (await fetch(t.img)).blob();
+  const path = USER.id + '/' + t.id + '.jpg';
+  const { error } = await sb.storage.from('shots').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
+  if (error) { sbErr(error, 'Screenshot upload'); return false; }
+  t.img_path = path; t.img = '';
+  return true;
+}
+async function shotUrl(t) {
+  if (t.img) return t.img;
+  if (!t.img_path || MODE !== 'cloud') return '';
+  const { data, error } = await sb.storage.from('shots').createSignedUrl(t.img_path, 3600);
+  return error ? '' : data.signedUrl;
+}
+
+/* api: every change goes through here, so guest and cloud mode behave the same */
+const api = {
+  async addTrades(list) {
+    list.forEach((t) => { t.id = MODE === 'cloud' ? uuid() : t.id || uid(); t.pnl = calcPnl(t); });
+    if (MODE === 'cloud') {
+      for (const t of list) if (t.img && !(await uploadShot(t))) t.img = '';
+      const saved = [];
+      for (let i = 0; i < list.length; i += 500) {
+        const { data, error } = await sb.from('trades').insert(list.slice(i, i + 500).map(toRow)).select();
+        if (error) { sbErr(error, 'Trade save nahi hua'); break; }
+        saved.push(...data.map(fromRow));
+      }
+      DB.trades.push(...saved);
+      saved.forEach(remember);
+      return saved;
+    }
+    DB.trades.push(...list); list.forEach(remember);
+    if (!save()) { DB.trades.splice(DB.trades.length - list.length, list.length); return []; }
+    return list;
+  },
+  async updateTrade(t, o) {
+    if (MODE === 'cloud') {
+      const n = { ...t, ...o };
+      if (n.img && n.img.startsWith('data:') && !(await uploadShot(n))) return false;
+      if (!n.img && !n.img_path && t.img_path) { await sb.storage.from('shots').remove([t.img_path]); }
+      const { data, error } = await sb.from('trades').update(toRow(n)).eq('id', t.id).select().single();
+      if (error) { sbErr(error, 'Update nahi hua'); return false; }
+      Object.assign(t, fromRow(data)); remember(t); return true;
+    }
+    const old = { ...t };
+    Object.assign(t, o); t.pnl = calcPnl(t); remember(t);
+    if (!save()) { Object.assign(t, old); return false; }
+    return true;
+  },
+  async deleteTrade(t) {
+    if (MODE === 'cloud') {
+      const { error } = await sb.from('trades').delete().eq('id', t.id);
+      if (error) { sbErr(error, 'Delete nahi hua'); return false; }
+      if (t.img_path) sb.storage.from('shots').remove([t.img_path]);
+    }
+    DB.trades = DB.trades.filter((x) => x.id !== t.id); save(); return true;
+  },
+  async setNote(day, note) {
+    if (MODE === 'cloud') {
+      const { error } = note
+        ? await sb.from('day_notes').upsert({ user_id: USER.id, day, note }, { onConflict: 'user_id,day' })
+        : await sb.from('day_notes').delete().eq('day', day);
+      if (error) { sbErr(error, 'Note save nahi hua'); return false; }
+    }
+    if (note) DB.dayNotes[day] = note; else delete DB.dayNotes[day];
+    save(); return true;
+  },
+  async addRule(text) {
+    let id = uid();
+    if (MODE === 'cloud') {
+      const { data, error } = await sb.from('rules').insert({ user_id: USER.id, text }).select().single();
+      if (error) { sbErr(error, 'Rule save nahi hua'); return false; }
+      id = data.id;
+    }
+    DB.rules.push({ id, text }); save(); return true;
+  },
+  async delRule(id) {
+    if (MODE === 'cloud') {
+      const { error } = await sb.from('rules').delete().eq('id', id);
+      if (error) { sbErr(error, 'Rule delete nahi hua'); return false; }
+    }
+    DB.rules = DB.rules.filter((r) => r.id !== id); save(); return true;
+  },
+  async toggleCheck(day, ruleId) {
+    const a = DB.checks[day] = DB.checks[day] || [], on = !a.includes(ruleId);
+    if (MODE === 'cloud') {
+      const { error } = on
+        ? await sb.from('rule_checks').insert({ user_id: USER.id, day, rule_id: ruleId })
+        : await sb.from('rule_checks').delete().eq('day', day).eq('rule_id', ruleId);
+      if (error) { sbErr(error, 'Save nahi hua'); return false; }
+    }
+    if (on) a.push(ruleId); else a.splice(a.indexOf(ruleId), 1);
+    save(); return true;
+  },
+  async saveSettings(extra = {}) {
+    if (MODE === 'cloud') {
+      const { name, ...rest } = DB.settings;
+      const upd = { display_name: (name || 'Trader').slice(0, 30), settings: { settings: rest, lists: DB.lists, currency: rest.currency }, ...extra };
+      const { error } = await sb.from('profiles').update(upd).eq('id', USER.id);
+      if (error) { sbErr(error, 'Settings save nahi hui'); return false; }
+      Object.assign(PROFILE, upd);
+      return true;
+    }
+    return save();
+  },
+  async wipe() {
+    if (MODE === 'cloud') {
+      const paths = DB.trades.filter((t) => t.img_path).map((t) => t.img_path);
+      const r1 = await sb.from('trades').delete().eq('user_id', USER.id);
+      const r2 = await sb.from('day_notes').delete().eq('user_id', USER.id);
+      const r3 = await sb.from('rule_checks').delete().eq('user_id', USER.id);
+      const e = r1.error || r2.error || r3.error;
+      if (e) { sbErr(e, 'Delete poora nahi hua'); return false; }
+      for (let i = 0; i < paths.length; i += 100) await sb.storage.from('shots').remove(paths.slice(i, i + 100));
+      DB.trades = []; DB.dayNotes = {}; DB.checks = {};
+      return true;
+    }
+    localStorage.removeItem(KEY); load(); return true;
+  },
+};
 const calcPnl = (t) => (t.result === 'win' ? +(t.amount * t.payout / 100).toFixed(2) : t.result === 'loss' ? -t.amount : 0);
 
 let ACCT = localStorage.getItem(KEY + '_acct') || 'All';
@@ -326,22 +629,37 @@ function groupBy(tr, keyFn) {
 }
 
 /* ================= UI shell ================= */
-const VIEWS = { dashboard: 'Dashboard', trades: 'Trade History', calendar: 'Calendar', reports: 'Reports', rules: 'Rules', settings: 'Settings' };
+const VIEWS = { dashboard: 'Dashboard', trades: 'Trade History', calendar: 'Calendar', reports: 'Reports', money: 'Money Management', leaderboard: 'Leaderboard', rules: 'Rules', settings: 'Settings' };
 let VIEW = 'dashboard';
 function shell() {
+  const who = MODE === 'cloud'
+    ? `<div class="who"><span class="note">☁ Cloud sync on</span><b title="${esc(USER.email)}">${esc(DB.settings.name)}</b><button class="btn sm" id="railOut">Logout</button></div>`
+    : `<div class="who"><span class="note">📱 Sirf is device par (guest)</span><button class="btn sm pri" id="railIn">Login / Sign up</button></div>`;
   $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></a>
     ${Object.entries(VIEWS).map(([k, l]) => `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${l}</button>`).join('')}
-    <div class="sp"></div><div class="free"><b>● 100% FREE</b><br>No login, no payment. Data aapke device par.</div>`;
-  const mb = ['dashboard', 'trades', 'add', 'calendar', 'reports'];
+    <div class="sp"></div>${who}<div class="free"><b>● 100% FREE</b><br>Koi payment nahi. Hum kabhi aapka Quotex password nahi maangte.</div>`;
+  const mb = ['dashboard', 'trades', 'add', 'calendar', 'more'];
   $('#mbar').innerHTML = mb.map((k) => k === 'add'
     ? `<button class="add" data-add aria-label="Add trade"><span>${svg('plus')}</span></button>`
+    : k === 'more' ? `<button class="${['dashboard', 'trades', 'calendar'].includes(VIEW) ? '' : 'on'}" id="mMore">${svg('more')}More</button>`
     : `<button class="${k === VIEW ? 'on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k].split(' ')[0]}</button>`).join('');
   $$('[data-v]').forEach((b) => (b.onclick = () => go(b.dataset.v)));
   $$('[data-add]').forEach((b) => (b.onclick = () => tradeModal()));
+  $('#mMore').onclick = moreMenu;
+  const ro = $('#railOut'); if (ro) ro.onclick = logout;
+  const ri = $('#railIn'); if (ri) ri.onclick = () => showAuth('signup');
   $('#acctSeg').innerHTML = ['All', 'Live', 'Demo'].map((a) => `<button class="${a === ACCT ? 'on' : ''}" data-a="${a}">${a}</button>`).join('');
   $$('#acctSeg button').forEach((b) => (b.onclick = () => { ACCT = b.dataset.a; localStorage.setItem(KEY + '_acct', ACCT); render(); }));
   $('#themeBtn').innerHTML = svg(DB.settings.theme === 'dark' ? 'sun' : 'moon');
   $('#addBtn').innerHTML = svg('plus').replace('<svg', '<svg width="16" height="16" stroke="currentColor" fill="none" stroke-width="2.4"') + 'Add Trade';
+}
+function moreMenu() {
+  modal(`<header><h2>Menu</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+    <div class="bd" style="gap:6px">${Object.entries(VIEWS).map(([k, l]) => `<button class="nav${k === VIEW ? ' on' : ''}" data-mv="${k}">${svg(k)}${l}</button>`).join('')}
+    <div class="who" style="margin:8px 0 0">${MODE === 'cloud' ? `<span class="note">☁ ${esc(USER.email)}</span><button class="btn sm" id="mOut">Logout</button>` : '<span class="note">📱 Guest mode — data sirf is device par</span><button class="btn sm pri" id="mIn">Login / Sign up</button>'}</div></div>`);
+  $$('[data-mv]').forEach((b) => (b.onclick = () => { closeModal(); go(b.dataset.mv); }));
+  const o = $('#mOut'); if (o) o.onclick = () => { closeModal(); logout(); };
+  const i = $('#mIn'); if (i) i.onclick = () => showAuth('signup');
 }
 function go(v) {
   if (!VIEWS[v]) v = 'dashboard';
@@ -351,12 +669,13 @@ function go(v) {
   render();
 }
 function render() {
+  if (!MODE) return;
   document.documentElement.dataset.theme = DB.settings.theme;
   shell();
-  const sub = { dashboard: 'Namaste, ' + esc(DB.settings.name) + ' 👋', trades: 'Saare trades, filter aur edit', calendar: 'Har din ka result aur notes', reports: 'Aapka edge kahan hai', rules: 'Discipline = consistency', settings: 'Backup, limits aur lists' }[VIEW];
+  const sub = { dashboard: 'Namaste, ' + esc(DB.settings.name) + ' 👋', trades: 'Saare trades, filter aur edit', calendar: 'Har din ka result aur notes', reports: 'Aapka edge kahan hai', money: 'Kitna lagayein, kab rukein', leaderboard: 'Top traders (ROI%)', rules: 'Discipline = consistency', settings: 'Account, backup, limits aur lists' }[VIEW];
   $('#title').innerHTML = VIEWS[VIEW] + `<small>${sub}</small>`;
   hideTip();
-  ({ dashboard, trades: tradesView, calendar: calendarView, reports, rules: rulesView, settings: settingsView })[VIEW]();
+  ({ dashboard, trades: tradesView, calendar: calendarView, reports, money: moneyView, leaderboard: leaderboardView, rules: rulesView, settings: settingsView })[VIEW]();
 }
 
 /* ================= toast & tooltip ================= */
@@ -546,18 +865,22 @@ function datalists() {
   return `<datalist id="dlA">${DB.lists.assets.map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
     <datalist id="dlS">${DB.lists.strategies.map((a) => `<option value="${esc(a)}">`).join('')}</datalist>`;
 }
-function addTrade(t, silent) {
-  t.id = t.id || uid(); t.pnl = calcPnl(t);
-  DB.trades.push(t);
-  remember(t);
-  if (!save()) { DB.trades.pop(); return; }
-  if (!silent) {
-    toast(`${t.result === 'win' ? '✔ Win' : t.result === 'loss' ? '✖ Loss' : '= Draw'} saved: ${money(t.pnl)}`, t.result === 'win' ? 'ok' : t.result === 'loss' ? 'bad' : '');
+let BUSY = false;
+async function addTrade(t) {
+  if (BUSY) return;
+  BUSY = true;
+  const nL = DB.lists.assets.length + DB.lists.strategies.length;
+  try {
+    const [saved] = await api.addTrades([t]);
+    if (!saved) return null;
+    toast(`${saved.result === 'win' ? '✔ Win' : saved.result === 'loss' ? '✖ Loss' : '= Draw'} saved: ${money(saved.pnl)}`, saved.result === 'win' ? 'ok' : saved.result === 'loss' ? 'bad' : '');
     const td = stats(DB.trades.filter((x) => dayKey(x.ts) === todayKey()).sort((a, b) => a.ts - b.ts)), st = DB.settings;
     if (st.lossLimit > 0 && td.net <= -st.lossLimit) setTimeout(() => toast('🛑 Daily loss limit hit! Aaj ke liye bas.', 'bad'), 400);
     else if (td.curT === 'loss' && td.curS >= 3) setTimeout(() => toast(`⚠️ ${td.curS} loss lagatar — break lein.`, 'bad'), 400);
-  }
-  render();
+    if (MODE === 'cloud' && DB.lists.assets.length + DB.lists.strategies.length !== nL) api.saveSettings();
+    render();
+    return saved;
+  } finally { BUSY = false; }
 }
 function remember(t) {
   if (t.asset && !DB.lists.assets.includes(t.asset)) DB.lists.assets.push(t.asset);
@@ -577,13 +900,13 @@ function tradeTable(rows, compact) {
     <td class="muted">${esc(t.expiry || '')}</td>
     <td><span class="pill ${t.result}">${t.result === 'win' ? '✔ WIN' : t.result === 'loss' ? '✖ LOSS' : '= DRAW'}</span></td>
     <td class="r mono ${cls(t.pnl)}"><b>${money(t.pnl)}</b></td>
-    ${compact ? '' : `<td class="muted">${esc(t.strategy || '')}</td><td class="muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${t.img ? '📷 ' : ''}${esc(t.notes || '')}${t.mistakes && t.mistakes.length ? ' <span class="loss">⚑ ' + esc(t.mistakes.join(', ')) + '</span>' : ''}</td>`}
+    ${compact ? '' : `<td class="muted">${esc(t.strategy || '')}</td><td class="muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${t.img || t.img_path ? '📷 ' : ''}${esc(t.notes || '')}${t.mistakes && t.mistakes.length ? ' <span class="loss">⚑ ' + esc(t.mistakes.join(', ')) + '</span>' : ''}</td>`}
     <td class="r"><button class="btn sm" data-edit="${t.id}">Edit</button></td></tr>`).join('')}
   </tbody></table></div>`;
 }
 function wireTable() {
   $$('[data-edit]').forEach((b) => (b.onclick = () => tradeModal(DB.trades.find((t) => t.id === b.dataset.edit))));
-  const sb = $('#sampleBtn'); if (sb) sb.onclick = loadSample;
+  const smp = $('#sampleBtn'); if (smp) smp.onclick = loadSample;
 }
 
 /* ================= trade modal ================= */
@@ -621,8 +944,8 @@ function tradeModal(t, preset) {
     <div><div class="note" style="margin-bottom:6px">Mistakes (agar hui)</div><div class="chips" id="fMs">${DB.lists.mistakes.map((m) => `<button type="button" class="chip${f.mistakes.includes(m) ? ' on' : ''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>
     <label class="f">Notes<textarea class="i" id="fN" placeholder="Entry kyun li? Kya seekha?">${esc(f.notes)}</textarea></label>
     <div><div class="note" style="margin-bottom:6px">Chart screenshot (optional)</div>
-      <div class="row" style="align-items:center"><input type="file" accept="image/*" id="fI" style="flex:2"> <button type="button" class="btn sm dan" id="fIx" ${f.img ? '' : 'hidden'}>Hatayein</button></div>
-      <div id="fIp" style="margin-top:8px">${f.img ? `<img class="shot" src="${f.img}" alt="screenshot">` : ''}</div>
+      <div class="row" style="align-items:center"><input type="file" accept="image/*" id="fI" style="flex:2"> <button type="button" class="btn sm dan" id="fIx" ${f.img || f.img_path ? '' : 'hidden'}>Hatayein</button></div>
+      <div id="fIp" style="margin-top:8px">${f.img_path && !f.img ? '<p class="note">Screenshot load ho raha hai…</p>' : ''}</div>
     </div>
     ${datalists()}
   </div>
@@ -633,6 +956,7 @@ function tradeModal(t, preset) {
     $('#fPn').className = 'pnlp ' + cls(p); $('#fPn').textContent = money(p);
   };
   setTog('fD', 'd', f.dir); setTog('fR', 'r', f.result); upd();
+  if (f.img || f.img_path) shotUrl(f).then((u) => { const el = $('#fIp'); if (el && (f.img || f.img_path)) el.innerHTML = u ? `<img class="shot" src="${esc(u)}" alt="screenshot">` : '<p class="note">Screenshot load nahi hua.</p>'; });
   $$('#fD button').forEach((b) => (b.onclick = () => { f.dir = b.dataset.d; setTog('fD', 'd', f.dir); }));
   $$('#fR button').forEach((b) => (b.onclick = () => { f.result = b.dataset.r; setTog('fR', 'r', f.result); upd(); }));
   $('#fM').oninput = upd; $('#fP').oninput = upd;
@@ -646,28 +970,27 @@ function tradeModal(t, preset) {
     try { f.img = await compressImg(file); $('#fIp').innerHTML = `<img class="shot" src="${f.img}" alt="screenshot">`; $('#fIx').hidden = false; }
     catch (err) { toast('Image load nahi hui.', 'bad'); }
   };
-  $('#fIx').onclick = () => { f.img = ''; $('#fIp').innerHTML = ''; $('#fIx').hidden = true; $('#fI').value = ''; };
-  if (!isNew) $('#fDel').onclick = () => {
+  $('#fIx').onclick = () => { f.img = ''; f.img_path = ''; $('#fIp').innerHTML = ''; $('#fIx').hidden = true; $('#fI').value = ''; };
+  if (!isNew) $('#fDel').onclick = async (e) => {
     if (!confirm('Yeh trade delete karein?')) return;
-    DB.trades = DB.trades.filter((x) => x.id !== t.id); save(); closeModal(); toast('Trade delete ho gaya.'); render();
+    e.currentTarget.disabled = true;
+    if (await api.deleteTrade(t)) { closeModal(); toast('Trade delete ho gaya.'); render(); }
+    else e.currentTarget.disabled = false;
   };
-  $('#fSave').onclick = () => {
+  $('#fSave').onclick = async (e) => {
     const ts = new Date($('#fT').value).getTime();
     const o = {
       ts: isFinite(ts) ? ts : Date.now(), account: $('#fC').value, asset: $('#fA').value.trim(), dir: f.dir,
       amount: +$('#fM').value, payout: +$('#fP').value, expiry: $('#fE').value, result: f.result,
-      strategy: $('#fS').value.trim(), emotion: $('#fEm').value, mistakes: f.mistakes, notes: $('#fN').value.trim(), img: f.img || '',
+      strategy: $('#fS').value.trim(), emotion: $('#fEm').value, mistakes: f.mistakes, notes: $('#fN').value.trim(), img: f.img || '', img_path: f.img_path || '',
     };
     if (!o.asset) return toast('Asset ka naam likhein.', 'bad');
     if (!(o.amount > 0)) return toast('Amount 0 se zyada hona chahiye.', 'bad');
     if (!(o.payout >= 0)) return toast('Payout % sahi likhein.', 'bad');
-    if (isNew) { closeModal(); addTrade(o); }
-    else {
-      const old = { ...t };
-      Object.assign(t, o); t.pnl = calcPnl(t); remember(t);
-      if (!save()) { Object.assign(t, old); return; }
-      closeModal(); toast('Trade update ho gaya.', 'ok'); render();
-    }
+    const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Saving…';
+    if (isNew) { if (await addTrade(o)) closeModal(); else { btn.disabled = false; btn.textContent = 'Save trade'; } return; }
+    if (await api.updateTrade(t, o)) { closeModal(); toast('Trade update ho gaya.', 'ok'); render(); }
+    else { btn.disabled = false; btn.textContent = 'Update'; }
   };
 }
 function compressImg(file) {
@@ -784,10 +1107,10 @@ function dayPanel(byDay) {
     <label class="f" style="margin-top:10px">Day journal — kya dekha, kya feel kiya, kya seekha?<textarea class="i" id="dN" rows="5" placeholder="Aaj market kaisa tha? Kaunsi galti dobara nahi karni?">${esc(DB.dayNotes[k] || '')}</textarea></label>
     <button class="btn pri sm" id="dSave" style="margin-top:8px">Note save karein</button>`;
   $$('#dayPanel [data-edit]').forEach((b) => (b.onclick = () => tradeModal(DB.trades.find((t) => t.id === b.dataset.edit))));
-  $('#dSave').onclick = () => {
+  $('#dSave').onclick = async () => {
     const v = $('#dN').value.trim();
-    if (v) DB.dayNotes[k] = v; else delete DB.dayNotes[k];
-    save(); toast('Note save ho gaya.', 'ok');
+    if (!(await api.setNote(k, v))) return;
+    toast('Note save ho gaya.', 'ok');
     const cell = $(`[data-day="${k}"]`);
     if (cell) { const has = $('.nt', cell); if (v && !has) $('.dn', cell).insertAdjacentHTML('afterend', '<i class="nt"></i>'); if (!v && has) has.remove(); }
   };
@@ -869,13 +1192,9 @@ function rulesView() {
       }).join('')}</div>
       <p class="note" style="margin-top:14px">Tip: Rules ko roz trading ke baad tick karein. Calendar mein har din ka record dikhega.</p>
     </div></div>`;
-  $$('[data-ck]').forEach((b) => (b.onclick = () => {
-    const a = DB.checks[k] = DB.checks[k] || [], i = a.indexOf(b.dataset.ck);
-    if (i >= 0) a.splice(i, 1); else a.push(b.dataset.ck);
-    save(); rulesView();
-  }));
-  $$('[data-rd]').forEach((b) => (b.onclick = () => { if (!confirm('Yeh rule hatayein?')) return; DB.rules = DB.rules.filter((r) => r.id !== b.dataset.rd); save(); rulesView(); }));
-  const add = () => { const v = $('#rNew').value.trim(); if (!v) return; DB.rules.push({ id: uid(), text: v }); save(); rulesView(); };
+  $$('[data-ck]').forEach((b) => (b.onclick = async () => { b.disabled = true; await api.toggleCheck(k, b.dataset.ck); rulesView(); }));
+  $$('[data-rd]').forEach((b) => (b.onclick = async () => { if (!confirm('Yeh rule hatayein?')) return; await api.delRule(b.dataset.rd); rulesView(); }));
+  const add = async () => { const v = $('#rNew').value.trim().slice(0, 200); if (!v) return; $('#rAdd').disabled = true; await api.addRule(v); rulesView(); };
   $('#rAdd').onclick = add; $('#rNew').onkeydown = (e) => { if (e.key === 'Enter') add(); };
 }
 
@@ -907,24 +1226,25 @@ function parseCSV(text) {
   if (f || row.length) { row.push(f); rows.push(row); }
   return rows.filter((r) => r.some((x) => x.trim()));
 }
-function importCSV(text) {
+async function importCSV(text) {
   const rows = parseCSV(text); if (rows.length < 2) return toast('CSV khaali hai.', 'bad');
   const h = rows[0].map((x) => x.trim().toLowerCase()), ix = (n) => h.indexOf(n);
   if (ix('asset') < 0 || ix('amount') < 0 || ix('result') < 0) return toast('CSV mein asset, amount, result columns zaroori hain. Pehle sample CSV download karke dekhein.', 'bad');
-  let n = 0, bad = 0;
+  let bad = 0; const list = [];
   for (const r of rows.slice(1)) {
     const g = (k) => (ix(k) >= 0 ? (r[ix(k)] || '').trim() : '');
     const res = g('result').toLowerCase(), result = /^w|profit|itm/.test(res) ? 'win' : /^l|otm/.test(res) ? 'loss' : /^d|tie|refund|draw/.test(res) ? 'draw' : '';
     const amount = parseFloat(g('amount').replace(/[^\d.\-]/g, ''));
+    const payout = parseFloat(g('payout'));
     const ts = new Date((g('date') || todayKey()) + 'T' + (g('time') || '12:00')).getTime();
-    if (!result || !(amount > 0) || !g('asset') || !isFinite(ts)) { bad++; continue; }
+    if (!result || !(amount > 0) || amount > 1e7 || !g('asset') || !isFinite(ts) || (g('payout') && !(payout >= 0 && payout <= 200))) { bad++; continue; }
     const dir = /^(d|put|sell|down)/i.test(g('direction')) ? 'DOWN' : 'UP';
-    const t = { id: uid(), ts, asset: g('asset'), dir, amount, payout: parseFloat(g('payout')) || DB.settings.defPayout, expiry: g('expiry') || DB.settings.defExpiry, result, account: /demo/i.test(g('account')) ? 'Demo' : 'Live', strategy: g('strategy'), emotion: g('emotion'), mistakes: g('mistakes') ? g('mistakes').split(/;\s*/).filter(Boolean) : [], notes: g('notes'), img: '' };
-    t.pnl = calcPnl(t);
-    DB.trades.push(t); remember(t); n++;
+    list.push({ ts, asset: g('asset').slice(0, 60), dir, amount, payout: isFinite(payout) ? payout : DB.settings.defPayout, expiry: (g('expiry') || DB.settings.defExpiry).slice(0, 10), result, account: /demo/i.test(g('account')) ? 'Demo' : 'Live', strategy: g('strategy').slice(0, 60), emotion: g('emotion').slice(0, 40), mistakes: g('mistakes') ? g('mistakes').split(/;\s*/).filter(Boolean) : [], notes: g('notes').slice(0, 2000), img: '' });
   }
-  save(); render();
-  toast(`${n} trades import hue${bad ? `, ${bad} rows skip (galat data)` : ''}.`, n ? 'ok' : 'bad');
+  const saved = list.length ? await api.addTrades(list) : [];
+  if (MODE === 'cloud' && saved.length) api.saveSettings();
+  render();
+  toast(`${saved.length} trades import hue${bad ? `, ${bad} rows skip (galat data)` : ''}.`, saved.length ? 'ok' : 'bad');
 }
 function pickFile(accept, cb) {
   const i = document.createElement('input'); i.type = 'file'; i.accept = accept;
@@ -932,10 +1252,17 @@ function pickFile(accept, cb) {
   i.click();
 }
 function settingsView() {
-  const st = DB.settings, size = new Blob([localStorage.getItem(KEY) || '']).size;
+  const st = DB.settings, cloud = MODE === 'cloud', size = new Blob([localStorage.getItem(KEY) || '']).size;
   $('#view').innerHTML = `<div class="grid g2">
+    <div class="panel"><h3>Account</h3>
+      ${cloud ? `<p>Login: <b>${esc(USER.email)}</b></p><p class="note" style="margin:4px 0 12px">☁ Aapka journal cloud mein save hai — kisi bhi phone/laptop se login karke dekh sakte hain.</p>
+        <label class="f" style="flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:14px"><input type="checkbox" id="sLb" ${PROFILE.show_on_leaderboard ? 'checked' : ''} style="width:18px;height:18px"> Leaderboard par mera naam dikhayein</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="btn" id="aPw">Password badlein</button><button class="btn dan" id="aOut">Logout</button></div>`
+      : `<p class="note" style="margin-bottom:12px">Aap <b>bina login</b> ke use kar rahe hain. Data sirf is device par hai. Free account banayein — data cloud mein safe rahega, har device par dikhega aur aap Leaderboard mein aa sakenge.</p>
+        <button class="btn pri" id="aLogin">Login / Free account banayein</button>`}
+    </div>
     <div class="panel"><h3>Profile & defaults</h3><div class="grid" style="gap:12px">
-      <div class="row"><label class="f">Aapka naam<input class="i" id="sName" value="${esc(st.name)}"></label>
+      <div class="row"><label class="f">${cloud ? 'Naam (leaderboard par dikhega)' : 'Aapka naam'}<input class="i" id="sName" maxlength="30" value="${esc(st.name)}"></label>
         <label class="f">Currency<select class="i" id="sCur">${['₹', '$', '€', 'R$', '৳', 'Rs '].map((c) => `<option${c === st.currency ? ' selected' : ''}>${c}</option>`).join('')}</select></label></div>
       <div class="row"><label class="f">Starting balance<input class="i mono" type="number" step="any" id="sBal" value="${st.startBalance}"></label>
         <label class="f">Default account<select class="i" id="sAcc">${['Live', 'Demo'].map((a) => `<option${a === st.defAccount ? ' selected' : ''}>${a}</option>`).join('')}</select></label></div>
@@ -951,11 +1278,11 @@ function settingsView() {
     <div class="panel"><h3>Lists <span class="note">Comma se alag karein</span></h3><div class="grid" style="gap:12px">
       ${[['assets', 'Assets / pairs'], ['strategies', 'Strategies'], ['emotions', 'Emotions'], ['mistakes', 'Mistakes']].map(([k, l]) => `<label class="f">${l}<textarea class="i" rows="2" data-list="${k}">${esc(DB.lists[k].join(', '))}</textarea></label>`).join('')}
     </div></div>
-    <div class="panel"><h3>Backup & data <span class="note">${DB.trades.length} trades · ${num(size / 1024, 0)} KB</span></h3>
-      <p class="note" style="margin-bottom:12px">⚠️ Data sirf is browser mein hai. Browser data clear karne ya phone badalne par data chala jayega — isliye har hafte <b>Backup download</b> karein. Naye phone par <b>Backup restore</b> se wapas laayein.</p>
+    <div class="panel"><h3>Backup & data <span class="note">${DB.trades.length} trades${cloud ? ' · cloud' : ' · ' + num(size / 1024, 0) + ' KB'}</span></h3>
+      <p class="note" style="margin-bottom:12px">${cloud ? 'Data cloud mein safe hai. Phir bhi apni copy ke liye kabhi-kabhi backup download kar lein.' : '⚠️ Data sirf is browser mein hai. Browser data clear karne ya phone badalne par data chala jayega — isliye har hafte <b>Backup download</b> karein, ya free account banayein.'}</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
         <button class="btn pri" id="bExp">⬇ Backup download (.json)</button>
-        <button class="btn" id="bImp">⬆ Backup restore</button>
+        <button class="btn" id="bImp">⬆ Backup ${cloud ? 'se trades import' : 'restore'}</button>
         <button class="btn" id="cExp">⬇ CSV export</button>
         <button class="btn" id="cImp">⬆ CSV import</button>
         <button class="btn" id="cTpl">Sample CSV</button>
@@ -965,37 +1292,53 @@ function settingsView() {
     </div>
   </div>
   <div style="margin-top:14px;display:flex;justify-content:flex-end"><button class="btn pri" id="sSave">Settings save karein</button></div>`;
-  $('#sSave').onclick = () => {
+  $('#sSave').onclick = async (e) => {
+    const name = $('#sName').value.trim().slice(0, 30);
+    if (cloud && name.length < 2) return toast('Naam kam se kam 2 akshar ka ho.', 'bad');
     Object.assign(st, {
-      name: $('#sName').value.trim() || 'Trader', currency: $('#sCur').value, startBalance: +$('#sBal').value || 0, defAccount: $('#sAcc').value,
+      name: name || 'Trader', currency: $('#sCur').value, startBalance: +$('#sBal').value || 0, defAccount: $('#sAcc').value,
       defAmount: +$('#sAmt').value || 0, defPayout: +$('#sPay').value || 0, defExpiry: $('#sExp').value,
       lossLimit: Math.max(0, +$('#sLL').value || 0), target: Math.max(0, +$('#sTG').value || 0), maxTrades: Math.max(0, Math.floor(+$('#sMT').value || 0)),
     });
     $$('[data-list]').forEach((t) => (DB.lists[t.dataset.list] = [...new Set(t.value.split(',').map((x) => x.trim()).filter(Boolean))]));
-    Q = null; save(); toast('Settings save ho gayi.', 'ok'); render();
+    e.currentTarget.disabled = true;
+    const ok = await api.saveSettings(cloud ? { show_on_leaderboard: $('#sLb').checked } : {});
+    Q = null; if (ok) toast('Settings save ho gayi.', 'ok'); render();
   };
+  if (cloud) {
+    $('#aOut').onclick = logout;
+    $('#aPw').onclick = () => newPasswordModal(false);
+  } else $('#aLogin').onclick = () => showAuth('signup');
   $('#bExp').onclick = () => { download('ansh-trader-journal-backup-' + todayKey() + '.json', JSON.stringify(DB), 'application/json'); toast('Backup download ho gaya.', 'ok'); };
-  $('#bImp').onclick = () => pickFile('.json,application/json', (txt) => {
-    try {
-      const d = JSON.parse(txt); if (!d || !Array.isArray(d.trades)) throw 0;
-      if (!confirm(`Backup mein ${d.trades.length} trades hain. Abhi ka data replace ho jayega. Continue?`)) return;
-      localStorage.setItem(KEY, JSON.stringify(d)); load(); render(); toast('Backup restore ho gaya.', 'ok');
-    } catch (e) { toast('Yeh sahi backup file nahi hai.', 'bad'); }
+  $('#bImp').onclick = () => pickFile('.json,application/json', async (txt) => {
+    let d;
+    try { d = JSON.parse(txt); if (!d || !Array.isArray(d.trades)) throw 0; } catch (e) { return toast('Yeh sahi backup file nahi hai.', 'bad'); }
+    if (cloud) {
+      if (!confirm(`Backup ke ${d.trades.length} trades aapke account mein add ho jayenge. Continue?`)) return;
+      const saved = await api.addTrades(d.trades.map(({ id, pnl, img_path, ...t }) => t));
+      for (const [k, v] of Object.entries(d.dayNotes || {})) if (!DB.dayNotes[k]) await api.setNote(k, String(v).slice(0, 5000));
+      render(); return toast(saved.length + ' trades import hue.', 'ok');
+    }
+    if (!confirm(`Backup mein ${d.trades.length} trades hain. Abhi ka data replace ho jayega. Continue?`)) return;
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { return toast('Backup bahut bada hai, storage full.', 'bad'); }
+    load(); render(); toast('Backup restore ho gaya.', 'ok');
   });
   $('#cExp').onclick = () => exportCSV(all());
   $('#cImp').onclick = () => pickFile('.csv,text/csv', importCSV);
   $('#cTpl').onclick = () => download('sample-quotex-journal.csv', CSV_COLS.join(',') + '\n' + todayKey() + ',14:05,EUR/USD (OTC),UP,100,85,1m,win,85,Live,Support/Resistance,Calm,,Clean bounce\n' + todayKey() + ',14:12,EUR/USD (OTC),DOWN,100,85,1m,loss,-100,Live,Reversal,FOMO,Early entry,Jaldi entry', 'text/csv');
   $('#bSmp').onclick = loadSample;
-  $('#bDel').onclick = () => {
-    if (!confirm('Saare trades, notes aur settings delete ho jayenge. Pehle backup le liya?')) return;
+  $('#bDel').onclick = async () => {
+    if (!confirm(cloud ? 'Aapke account ke saare trades, notes aur rule ticks delete ho jayenge. Pehle backup le liya?' : 'Saare trades, notes aur settings delete ho jayenge. Pehle backup le liya?')) return;
     if (prompt('Confirm karne ke liye DELETE likhein') !== 'DELETE') return;
-    localStorage.removeItem(KEY); load(); Q = null; render(); toast('Sab data delete ho gaya.');
+    if (await api.wipe()) { Q = null; render(); toast('Sab data delete ho gaya.'); }
   };
 }
-function loadSample() {
-  if (DB.trades.length && !confirm('Demo trades aapke data mein add ho jayenge (baad mein Settings se delete kar sakte hain). Continue?')) return;
-  const A = DB.lists.assets.slice(0, 6), S = DB.lists.strategies, E = DB.lists.emotions, M = DB.lists.mistakes;
+async function loadSample() {
+  const cloud = MODE === 'cloud';
+  if ((DB.trades.length || cloud) && !confirm(cloud ? 'Demo trades aapke account mein "Demo" account ke roop mein add honge (leaderboard par nahi ginenge). Baad mein Settings → "Sab data delete" se hata sakte hain. Continue?' : 'Demo trades aapke data mein add ho jayenge (baad mein Settings se delete kar sakte hain). Continue?')) return;
+  const A = DB.lists.assets.slice(0, 6), S = DB.lists.strategies, M = DB.lists.mistakes;
   const r = (a) => a[Math.floor(Math.random() * a.length)];
+  const list = [];
   for (let d = 34; d >= 0; d--) {
     if (Math.random() < 0.18) continue;
     const n = 2 + Math.floor(Math.random() * 7);
@@ -1004,18 +1347,380 @@ function loadSample() {
       if (ts.getTime() > Date.now()) continue;
       const mis = Math.random() < 0.22 ? [r(M)] : [];
       const res = Math.random() < (mis.length ? 0.38 : 0.6) ? 'win' : Math.random() < 0.05 ? 'draw' : 'loss';
-      const t = { id: uid(), ts: ts.getTime(), asset: r(A), dir: Math.random() < 0.5 ? 'UP' : 'DOWN', amount: r([50, 100, 100, 100, 150, 200]), payout: r([80, 82, 85, 87, 90, 92]), expiry: r(['30s', '1m', '1m', '2m', '5m']), result: res, account: Math.random() < 0.85 ? 'Live' : 'Demo', strategy: r(S), emotion: mis.length ? r(['Revenge', 'FOMO', 'Greedy']) : r(['Calm', 'Confident', 'Calm']), mistakes: mis, notes: '', img: '' };
-      t.pnl = calcPnl(t); DB.trades.push(t);
+      list.push({ ts: ts.getTime(), asset: r(A), dir: Math.random() < 0.5 ? 'UP' : 'DOWN', amount: r([50, 100, 100, 100, 150, 200]), payout: r([80, 82, 85, 87, 90, 92]), expiry: r(['30s', '1m', '1m', '2m', '5m']), result: res, account: cloud || Math.random() < 0.15 ? 'Demo' : 'Live', strategy: r(S), emotion: mis.length ? r(['Revenge', 'FOMO', 'Greedy']) : r(['Calm', 'Confident', 'Calm']), mistakes: mis, notes: '', img: '' });
     }
   }
-  save(); render(); toast('Demo data load ho gaya. Settings → "Sab data delete" se hata sakte hain.', 'ok');
+  const saved = await api.addTrades(list);
+  render(); if (saved.length) toast('Demo data load ho gaya. Settings → "Sab data delete" se hata sakte hain.', 'ok');
+}
+
+/* ================= money management ================= */
+let MM = null;
+function moneyView() {
+  const s = stats(all().filter((t) => t.account === 'Live'));
+  MM = MM || { bal: Math.max(0, (+DB.settings.startBalance || 0) + stats(all()).net) || 1000, risk: 2, payout: DB.settings.defPayout || 85, wr: isFinite(s.wr) && s.n >= 20 ? +s.wr.toFixed(1) : 60, tpd: 10, days: 20, stopL: 3 };
+  $('#view').innerHTML = `<div class="grid g21">
+    <div class="panel"><h3>Money management calculator <span class="note">Apna plan banayein</span></h3>
+      <div class="grid" style="gap:12px">
+        <div class="row"><label class="f">Balance (${cur()})<input class="i mono" type="number" min="0" step="any" id="mB" value="${MM.bal}"></label>
+          <label class="f">Har trade mein risk (% of balance)<input class="i mono" type="number" min="0.1" max="100" step="0.1" id="mR" value="${MM.risk}"></label></div>
+        <div class="row"><label class="f">Payout %<input class="i mono" type="number" min="1" max="200" step="any" id="mP" value="${MM.payout}"></label>
+          <label class="f">Expected win rate %<input class="i mono" type="number" min="0" max="100" step="0.1" id="mW" value="${MM.wr}"></label></div>
+        <div class="row"><label class="f">Trades per day<input class="i mono" type="number" min="1" max="200" step="1" id="mT" value="${MM.tpd}"></label>
+          <label class="f">Kitne din<input class="i mono" type="number" min="1" max="365" step="1" id="mD" value="${MM.days}"></label>
+          <label class="f">Daily stop (lagatar loss)<input class="i mono" type="number" min="1" max="20" step="1" id="mS" value="${MM.stopL}"></label></div>
+        <p class="note">${s.n >= 20 ? `Aapka asli Live win rate: <b>${pct(s.wr)}</b> (${s.n} trades)` : 'Win rate apne asli journal ke hisaab se daalein (20+ Live trades ke baad yahan khud dikhega).'}</p>
+      </div>
+    </div>
+    <div class="panel mm-out" id="mOut"></div>
+  </div>
+  <div class="grid g2 mt">
+    <div class="panel"><h3>Compounding projection <span class="note">Har din risk % ke hisaab se amount</span></h3><div class="chart" id="mC"></div><div class="tw" id="mTab" style="max-height:320px;overflow:auto;margin-top:10px"></div></div>
+    <div class="panel"><h3>⚠️ Martingale ka khatra <span class="note">Loss ke baad amount double karna</span></h3><div id="mMart"></div></div>
+  </div>`;
+  const calc = () => {
+    const g = (id) => +$('#' + id).value;
+    MM = { bal: g('mB'), risk: g('mR'), payout: g('mP'), wr: g('mW'), tpd: Math.max(1, Math.round(g('mT'))), days: Math.max(1, Math.min(365, Math.round(g('mD')))), stopL: Math.max(1, Math.round(g('mS'))) };
+    const p = MM.payout / 100, w = Math.min(100, Math.max(0, MM.wr)) / 100, amt = MM.bal * MM.risk / 100;
+    const ev = amt * (w * p - (1 - w)), evPct = (w * p - (1 - w)) * 100, be = 100 / (1 + p);
+    const stopAmt = amt * MM.stopL;
+    $('#mOut').innerHTML = `<h3>Aapka plan</h3>
+      <div class="grid g2" style="gap:12px">
+        <div class="kpi"><div class="lbl">Har trade ka amount</div><div class="val">${cur()}${num(amt, 2)}</div></div>
+        <div class="kpi"><div class="lbl">Break-even win rate</div><div class="val">${pct(be)}</div></div>
+        <div class="kpi"><div class="lbl">Expected / trade</div><div class="val ${cls(ev)}">${money(ev)}</div><div class="sub">${num(evPct, 1)}% of amount</div></div>
+        <div class="kpi"><div class="lbl">Expected / day</div><div class="val ${cls(ev)}">${money(ev * MM.tpd)}</div></div>
+        <div class="kpi"><div class="lbl">Daily stop loss</div><div class="val loss">−${cur()}${num(stopAmt, 0)}</div><div class="sub">${MM.stopL} loss = ${num(MM.risk * MM.stopL, 1)}% balance</div></div>
+        <div class="kpi"><div class="lbl">Daily target (suggested)</div><div class="val win">+${cur()}${num(Math.max(ev * MM.tpd, amt * p * 2), 0)}</div></div>
+      </div>
+      <div class="banner ${w * 100 > be ? 'ok' : 'bad'}" style="margin:14px 0 0">${w * 100 > be ? `✔ ${pct(w * 100)} win rate break-even (${pct(be)}) se upar hai — lambe samay mein profit ka chance.` : `✖ ${pct(w * 100)} win rate break-even (${pct(be)}) se neeche hai — is plan se lambe samay mein loss hoga. Strategy sudhaarein.`}</div>
+      ${MM.risk > 5 ? '<div class="banner bad" style="margin:10px 0 0">⚠️ Har trade mein 5% se zyada risk bahut khatarnak hai. 1–3% rakhein.</div>' : ''}`;
+    // projection: each day bets risk% of the start-of-day balance, expected value only
+    let b = MM.bal; const rows = [], pts = [{ v: 0, label: 'Start', tip: `<b>Start</b><br>${cur()}${num(b, 2)}` }];
+    for (let d = 1; d <= MM.days; d++) {
+      const a = b * MM.risk / 100, gain = a * (w * p - (1 - w)) * MM.tpd;
+      b = Math.max(0, b + gain);
+      rows.push([d, a, gain, b]);
+      pts.push({ v: b - MM.bal, label: 'Day ' + d, tip: `<b>Day ${d}</b><br>Amount: ${cur()}${num(a, 2)}<br>Balance: <b>${cur()}${num(b, 2)}</b><br>Total: <b class="${cls(b - MM.bal)}">${money(b - MM.bal)}</b>` });
+    }
+    lineChart($('#mC'), pts, 200);
+    $('#mTab').innerHTML = `<table><thead><tr><th>Day</th><th class="r">Trade amount</th><th class="r">Expected P&amp;L</th><th class="r">Balance</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td class="r mono">${cur()}${num(r[1], 2)}</td><td class="r mono ${cls(r[2])}">${money(r[2])}</td><td class="r mono"><b>${cur()}${num(r[3], 2)}</b></td></tr>`).join('')}</tbody></table>
+      <p class="note" style="margin-top:8px">Yeh sirf average (expected) hisaab hai. Asli result upar-neeche hoga — loss streak aati hi hai.</p>`;
+    // martingale: next stake must recover all losses + one win's profit
+    let lost = 0, base = amt; const mrows = [];
+    for (let i = 1; i <= 8; i++) {
+      const stake = i === 1 ? base : (lost + base * p) / p;
+      mrows.push([i, stake, lost + stake]);
+      lost += stake;
+    }
+    const blow = mrows.find((r) => r[2] > MM.bal);
+    $('#mMart').innerHTML = `<p class="note" style="margin-bottom:10px">${pct(w * 100)} win rate par bhi kisi bhi waqt ${MM.stopL + 2} loss lagatar aane ka chance <b>${pct(Math.pow(1 - w, MM.stopL + 2) * 100)}</b> hai — aur ${MM.days * MM.tpd} trades mein aisa kai baar ho sakta hai. Martingale mein har loss ke baad amount itna badhana padta hai:</p>
+      <table><thead><tr><th>Loss #</th><th class="r">Agla trade</th><th class="r">Kul risk</th></tr></thead><tbody>${mrows.map((r) => `<tr${blow && r[0] >= blow[0] ? ' style="opacity:.55"' : ''}><td>${r[0]}</td><td class="r mono">${cur()}${num(r[1], 0)}</td><td class="r mono ${r[2] > MM.bal ? 'loss' : ''}">${cur()}${num(r[2], 0)}</td></tr>`).join('')}</tbody></table>
+      <div class="banner bad" style="margin:12px 0 0">${blow ? `🛑 Sirf <b>${blow[0]} loss lagatar</b> aur aapka poora ${cur()}${num(MM.bal, 0)} balance khatam.` : 'Martingale se ek bura din poora account uda sakta hai.'} Isliye fixed % amount rakhein.</div>`;
+  };
+  $$('#view input').forEach((i) => (i.oninput = calc));
+  calc();
+}
+
+/* ================= leaderboard ================= */
+let LBP = 'month';
+async function leaderboardView() {
+  const v = $('#view');
+  if (MODE !== 'cloud') {
+    v.innerHTML = `<div class="panel"><div class="empty"><b>🏆 Leaderboard ke liye free account banayein</b>Login karke aapke Live trades ranking mein aayenge. Naam chhupana ho to Settings se band kar sakte hain.<br><br><button class="btn pri" id="lbLogin">Login / Sign up</button></div></div>`;
+    $('#lbLogin').onclick = () => showAuth('signup');
+    return;
+  }
+  v.innerHTML = `<div class="panel"><h3><span>🏆 Top traders</span><span class="seg" id="lbSeg">${[['week', '7 din'], ['month', '30 din'], ['all', 'All time']].map(([k, l]) => `<button class="${k === LBP ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</span></h3>
+    <p class="note" style="margin-bottom:10px">Rank <b>ROI%</b> se (net P&amp;L ÷ kul invest) — taaki chhote aur bade account barabar compete karein. Sirf <b>Live</b> trades, kam se kam 10 trades. Trades users khud daalte hain, isliye yeh motivation ke liye hai, verified result nahi.</p>
+    <div id="lbT"><p class="note">Loading…</p></div></div>`;
+  $$('#lbSeg button').forEach((b) => (b.onclick = () => { LBP = b.dataset.p; leaderboardView(); }));
+  const { data, error } = await sb.rpc('leaderboard', { period: LBP });
+  if (VIEW !== 'leaderboard' || !$('#lbT')) return;
+  if (error) { $('#lbT').innerHTML = `<p class="err">Leaderboard load nahi hua: ${esc(error.message)}</p>`; return; }
+  const me = data.find((r) => r.is_me);
+  const myN = all().filter((t) => t.account === 'Live').length;
+  $('#lbT').innerHTML = (me ? `<div class="banner ok">Aapka rank: <b>#${me.rank}</b> · ROI <b>${num(me.roi, 1)}%</b> · Win rate <b>${pct(+me.win_rate)}</b>${PROFILE.show_on_leaderboard ? '' : ' · (aap doosron ko nahi dikh rahe)'}</div>` : `<div class="banner wr">Aap abhi ranking mein nahi hain — is period mein kam se kam 10 Live trades chahiye.${myN < 10 ? ` Abhi aapke ${myN} Live trades hain.` : ''}</div>`)
+    + (data.length ? `<div class="tw"><table><thead><tr><th>#</th><th>Trader</th><th class="r">Trades</th><th class="r">Win %</th><th class="r">ROI</th><th class="r">Net P&amp;L</th></tr></thead><tbody>
+      ${data.map((r) => `<tr class="${r.is_me ? 'me' : ''}"><td>${r.rank <= 3 ? `<span class="medal">${['🥇', '🥈', '🥉'][r.rank - 1]}</span>` : '<span class="mono">' + r.rank + '</span>'}</td><td><b>${esc(r.display_name)}</b>${r.is_me ? ' <span class="acc">YOU</span>' : ''}</td><td class="r mono">${r.trades}</td><td class="r mono">${pct(+r.win_rate)}</td><td class="r mono ${cls(+r.roi)}"><b>${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</b></td><td class="r mono ${cls(+r.net)}">${(+r.net > 0 ? '+' : +r.net < 0 ? '−' : '') + esc(r.currency || '₹') + num(Math.abs(r.net), 0)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="empty">Is period mein abhi koi trader ranked nahi hai. Pehle aap ban sakte hain!</p>');
+}
+
+/* ================= landing page ================= */
+let landTimers = [];
+function stopLanding() { landTimers.forEach(clearInterval); landTimers = []; if (window._landObs) window._landObs.disconnect(); }
+function showLanding() {
+  stopLanding();
+  $('#bootLoad').hidden = true; $('.app').hidden = true; $('#mbar').hidden = true; $('#authHost').hidden = true; closeModal();
+  document.documentElement.dataset.theme = DB ? DB.settings.theme : 'dark';
+  if (/^#(login|signup)$/.test(location.hash)) history.replaceState(null, '', location.pathname);
+  const h = $('#landHost'); h.hidden = false;
+  const TK = [
+    ['dashboard', 'Smart dashboard', 'Balance, net P&L, win rate, profit factor aur drawdown ek nazar mein.'],
+    ['plus', '1-click Quick trade', 'Asset, amount, UP/DOWN chuno — WIN ya LOSS dabao, trade save.'],
+    ['calendar', 'Calendar journal', 'Har din hara ya laal, saath mein din ka note: kya dekha, kya feel kiya.'],
+    ['reports', 'Deep reports', 'Asset, ghanta, din, expiry, strategy, emotion aur galti ke hisaab se P&L.'],
+    ['money', 'Money management', 'Har trade ka sahi amount, daily stop-loss, target aur compounding plan.'],
+    ['leaderboard', 'Leaderboard', 'Doosre traders se ROI% par muqabla. Naam chhupana ho to ek click.'],
+    ['rules', 'Rules & streak', 'Apne trading rules banao, roz tick karo, discipline streak badhao.'],
+    ['trades', 'Import / Export', 'CSV aur backup file se trades laao ya le jao. Data hamesha aapka.'],
+  ];
+  const FAQ = [
+    ['Kya yeh sach mein free hai?', 'Haan. Koi plan, koi payment, koi card nahi. Saare features sabke liye free hain.'],
+    ['Kya aap mera Quotex password maangte ho?', 'Kabhi nahi. Journal sirf aapka email aur ek naya password maangta hai jo aap yahin banate ho. Agar koi bhi "Ansh Trader G" ke naam se aapka Quotex password, OTP ya paise maange — woh fraud hai.'],
+    ['Trades journal mein kaise aate hain?', 'Quotex official API nahi deta, isliye trade aap khud add karte ho — Quick trade se ek click mein, ya CSV file se ek saath bahut saare. P&L apne aap calculate hota hai.'],
+    ['Mera data kaun dekh sakta hai?', 'Sirf aap. Har account ka data alag aur private hai. Leaderboard par sirf aapka naam, trades ki ginti, win rate aur ROI dikhta hai — aur Settings se aap usse bhi hat sakte ho.'],
+    ['Bina account ke use kar sakte hain?', 'Haan, "Bina login try karein" se. Tab data sirf aapke is browser mein rehta hai. Baad mein account banaoge to woh trades account mein shift ho jayenge.'],
+    ['Kya yeh signals ya profit guarantee deta hai?', 'Nahi. Yeh ek journal aur analysis tool hai. Trading mein risk hai; koi bhi tool profit ki guarantee nahi de sakta.'],
+  ];
+  const LB = [['Trader A', '+18.4%', '64%'], ['Trader B', '+12.9%', '61%'], ['Trader C', '+9.7%', '59%'], ['Trader D', '+6.2%', '57%']];
+  const cal = 'wwlwnwwlwwlnwwwlwwnlwwwlwnwwlww';
+  h.innerHTML = `<nav class="ln-nav"><div class="ln-in">
+      <a class="brand" href="#" data-top><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></a>
+      <div class="ln-links">${[['features', 'Features'], ['how', 'Kaise kaam karta hai'], ['board', 'Leaderboard'], ['free', 'Free'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <button class="btn hide-m" data-auth="login">Login</button><button class="btn pri" data-auth="signup">Free account</button>
+    </div></nav>
+    <header class="ln-hero"><div class="ln-in">
+      <div>
+        <span class="ln-badge"><i></i>Quotex traders ke liye · 100% free</span>
+        <h1>Har trade likho.<br><span class="grad">Apna edge pehchano.</span></h1>
+        <p class="lead">Apne Quotex trades ek jagah likho aur dekho kya sach mein kaam karta hai: kaunsa asset, kaunsa time, kaunsi strategy — aur kaunsi galti paise kha rahi hai. Phir dekho leaderboard par aap kahan ho.</p>
+        <div class="ln-cta"><button class="btn pri" data-auth="signup">Free mein shuru karein →</button><button class="btn" data-auth="login">Mera account hai</button></div>
+        <div class="ln-trust"><span><b>✔</b> Koi payment nahi</span><span><b>✔</b> Phone + laptop sync</span><span><b>✔</b> Quotex password kabhi nahi</span></div>
+        <p style="margin-top:14px"><button class="lnk" id="lGuest">Bina account ke try karein →</button></p>
+      </div>
+      <div class="pv">
+        <div class="pv-card" aria-label="Sample dashboard preview">
+          <div class="pv-top"><b>Namaste, Trader 👋</b><small>Sample numbers</small></div>
+          <div class="pv-k"><div><span>Net P&amp;L</span><b class="win">+₹4,280</b></div><div><span>Win rate</span><b>61.2%</b></div><div><span>Profit factor</span><b>1.48</b></div><div><span>Rank</span><b>#7</b></div></div>
+          <div class="pv-ch"><div class="note" style="display:flex;justify-content:space-between"><span>Live equity curve</span><b class="mono win" id="pvVal">+₹0</b></div><svg viewBox="0 0 400 150" preserveAspectRatio="none"><defs><linearGradient id="pvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--win)" stop-opacity=".3"/><stop offset="1" stop-color="var(--win)" stop-opacity="0"/></linearGradient></defs><path id="pvA" fill="url(#pvg)"/><path id="pvL" fill="none" stroke="var(--win)" stroke-width="2.4" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="pv-float pv-f1">Last trade · <b>EUR/USD</b> <span class="win">▲ UP</span> · <b class="win">+₹85</b></div>
+        <div class="pv-float pv-f2">🔥 Discipline streak <b>12 din</b></div>
+      </div>
+    </div></header>
+    <div class="mq"><div class="mq-t">${[0, 1].map(() => ['EUR/USD', 'GBP/USD', 'USD/INR', 'Quick trade', 'Equity curve', 'Calendar journal', 'Reports', 'Money management', 'Leaderboard', 'Rules tracker', 'CSV import'].map((x) => `<span>${x}</span>`).join('')).join('')}</div></div>
+
+    <section class="ln-sec" id="ln-features"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">Features</span><h2>Har trade, saaf-saaf dikhe</h2><p>Woh tools jo aap roz khologe. Neeche ki tasveerein sample data se hain.</p></div>
+      <div class="vis">
+        <div class="vc rv"><div class="art"><svg viewBox="0 0 300 110" style="width:100%;height:100%"><path d="M0,90 L30,80 50,86 80,62 100,70 130,48 160,56 190,34 220,42 250,20 300,12" fill="none" stroke="var(--win)" stroke-width="3" stroke-linejoin="round"/><path d="M0,90 L30,80 50,86 80,62 100,70 130,48 160,56 190,34 220,42 250,20 300,12 L300,110 0,110Z" fill="var(--win)" opacity=".12"/></svg></div><h3>Equity curve</h3><p>Account ki growth aur har drawdown saaf dikhta hai — hover karke har trade dekho.</p></div>
+        <div class="vc rv"><div class="art"><div class="mini-cal">${[...cal].map((c) => `<i class="${c === 'w' ? 'w' : c === 'l' ? 'l' : ''}"></i>`).join('')}</div></div><h3>Calendar journal</h3><p>Har din result ke rang mein, saath mein us din ka note aur rules.</p></div>
+        <div class="vc rv"><div class="art"><div class="mini-bars">${[46, -24, 58, 40, -38, 92, 52, 66, -20, 74].map((v) => `<i class="${v < 0 ? 'l' : ''}" style="height:${Math.abs(v)}%"></i>`).join('')}</div></div><h3>Reports jo edge dikhaye</h3><p>Kis ghante, kis din, kis asset aur kis strategy mein aap jeetate ho — aur kahan haarte ho.</p></div>
+        <div class="vc rv"><div class="art"><div class="podium"><div style="height:62%">#2</div><div style="height:88%">#1</div><div style="height:46%">#3</div></div></div><h3>Leaderboard</h3><p>Doosre traders ke saath ROI% par rank. Sirf naam dikhta hai, aur chaho to chhupa lo.</p></div>
+      </div>
+      <div class="ln-h rv" style="margin-top:70px"><h2>Aur bhi bahut kuch</h2><p>Trade log ko behtar faislon mein badalne ke liye sab kuch.</p></div>
+      <div class="tk">${TK.map((f) => `<div class="rv">${svg(f[0])}<h4>${f[1]}</h4><p>${f[2]}</p></div>`).join('')}</div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-how" style="background:var(--panel)"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">Kaise kaam karta hai</span><h2>3 step mein shuru</h2></div>
+      <div class="steps">
+        <div class="rv"><h4>Free account banao</h4><p>Naam, email aur ek naya password. Bas. Koi card nahi, koi Quotex password nahi.</p></div>
+        <div class="rv"><h4>Har trade likho</h4><p>Quotex par trade ke baad Quick trade mein WIN/LOSS dabao — ya CSV se purane trades import karo.</p></div>
+        <div class="rv"><h4>Edge pehchano</h4><p>Reports, calendar aur money management se dekho kya kaam kar raha hai, aur leaderboard par apna rank.</p></div>
+      </div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-board"><div class="ln-in ln-2">
+      <div class="rv"><span class="ln-h tag" style="display:block;text-align:left;margin:0">Leaderboard</span><h2>Leaderboard par upar chado</h2><p>Har trader ka rank ROI% (net P&amp;L ÷ kul invest) se banta hai, taaki chhote aur bade account barabar compete karein. Sirf Live trades ginte hain, kam se kam 10 trades chahiye. Naam dikhana ya chhupana — aapki marzi.</p>
+        <div class="ln-cta"><button class="btn pri" data-auth="signup">Mera rank dekho →</button></div></div>
+      <div class="panel rv" style="box-shadow:var(--shadow)"><h3>Sample leaderboard <span class="note">Sirf udaharan</span></h3>
+        <table><thead><tr><th>#</th><th>Trader</th><th class="r">Win %</th><th class="r">ROI</th></tr></thead><tbody>
+        ${LB.map((r, i) => `<tr><td>${i < 3 ? `<span class="medal">${['🥇', '🥈', '🥉'][i]}</span>` : i + 1}</td><td><b>${r[0]}</b></td><td class="r mono">${r[2]}</td><td class="r mono win"><b>${r[1]}</b></td></tr>`).join('')}
+        </tbody></table></div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-free" style="background:var(--panel)"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">Price</span><h2>Sab kuch free. Hamesha.</h2><p>Koi "Pro" plan nahi, koi chhupa charge nahi.</p></div>
+      <div class="price rv"><span class="ln-badge"><i></i>Free forever</span><div class="amt">₹0</div><p class="muted">har mahine · koi card nahi</p>
+        <ul><li>Unlimited trades aur cloud sync</li><li>Dashboard, calendar aur saare reports</li><li>Money management calculator</li><li>Leaderboard aur rules tracker</li><li>CSV import / export aur backup</li><li>Phone, tablet aur laptop par</li></ul>
+        <button class="btn pri" data-auth="signup" style="width:100%;padding:13px">Free account banayein</button></div>
+    </div></section>
+
+    <section class="ln-sec" style="padding-bottom:0"><div class="ln-in">
+      <div class="safe rv"><div class="ic">🛡️</div><div><h3>Hum kabhi aapka Quotex password, OTP ya paise nahi maangte</h3><p>Ansh Trader G ke naam se fake accounts log ko loot rahe hain. Asli channels sirf hamare official page par hain. Koi bhi password ya paise maange to woh fraud hai.</p></div><a class="btn" href="../">Fraud notice dekhein</a></div>
+    </div></section>
+
+    <section class="ln-sec" id="ln-faq"><div class="ln-in">
+      <div class="ln-h rv"><span class="tag">FAQ</span><h2>Aapke sawaal, hamare jawab</h2></div>
+      <div class="faq">${FAQ.map((x) => `<details class="rv"><summary>${x[0]}</summary><p>${x[1]}</p></details>`).join('')}</div>
+      <div class="ln-final rv" style="margin-top:70px"><h2>Apna edge dhoondhne ke liye tayyar?</h2><p class="muted" style="margin:10px 0 22px">Free hai. Card nahi chahiye. 30 second mein account.</p><button class="btn pri" data-auth="signup" style="padding:13px 26px;font-size:15px">Free account banayein</button></div>
+    </div></section>
+
+    <footer class="ln-foot"><div class="ln-in">
+      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></a><p class="note">Ansh Trader G community ke liye free trading journal. Har trade likho, apna edge pehchano.</p></div>
+      <div><h5>Product</h5>${[['features', 'Features'], ['how', 'Kaise kaam karta hai'], ['board', 'Leaderboard'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
+      <div><h5>Safety</h5><a href="../">Fraud notice</a><a href="../#official">Official channels</a><a href="../#disclaimer">Disclaimer</a></div>
+      <div><h5>Account</h5><button data-auth="login">Login</button><button data-auth="signup">Sign up free</button></div>
+    </div>
+    <p class="ln-legal">© ${new Date().getFullYear()} Ansh Trader G. Trading (binary options, forex) mein bahut risk hai aur aap apna poora paisa kho sakte hain. Yeh tool sirf record aur analysis ke liye hai — financial advice nahi. Hum kisi broker se jude nahi hain.</p></footer>`;
+  $$('#landHost [data-auth]').forEach((b) => (b.onclick = () => showAuth(b.dataset.auth)));
+  $$('#landHost [data-sc]').forEach((b) => (b.onclick = () => { const t = $('#ln-' + b.dataset.sc); if (t) t.scrollIntoView({ behavior: 'smooth' }); }));
+  $$('#landHost [data-top]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); }));
+  $('#lGuest').onclick = () => { localStorage.setItem(KEY + '_guest', '1'); startLocal(); };
+  // reveal sections on scroll
+  if ('IntersectionObserver' in window) {
+    window._landObs = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); window._landObs.unobserve(e.target); } }), { threshold: 0.12 });
+    $$('#landHost .rv').forEach((el) => window._landObs.observe(el));
+  } else $$('#landHost .rv').forEach((el) => el.classList.add('in'));
+  // animated sample equity curve
+  const pts = []; let v = 0;
+  for (let i = 0; i < 40; i++) { v += (Math.random() - 0.38) * 9; pts.push(v); }
+  const draw = () => {
+    const L = $('#pvL'), A = $('#pvA'); if (!L) return stopLanding();
+    const mn = Math.min(...pts) - 5, mx = Math.max(...pts) + 5;
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + ((i / (pts.length - 1)) * 400).toFixed(1) + ',' + (145 - ((p - mn) / (mx - mn)) * 135).toFixed(1)).join('');
+    L.setAttribute('d', d); A.setAttribute('d', d + 'L400,150L0,150Z');
+    const last = Math.round(pts[pts.length - 1] * 12);
+    $('#pvVal').textContent = (last >= 0 ? '+₹' : '−₹') + Math.abs(last).toLocaleString('en-IN');
+    $('#pvVal').className = 'mono ' + (last >= 0 ? 'win' : 'loss');
+  };
+  draw();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) landTimers.push(setInterval(() => { pts.shift(); pts.push(pts[pts.length - 1] + (Math.random() - 0.4) * 9); draw(); }, 700));
+  scrollTo(0, 0);
+}
+
+/* ================= auth ================= */
+const JOURNAL_URL = location.origin + location.pathname;
+const authMsg = (m) => {
+  const k = String(m || '');
+  if (/invalid login credentials/i.test(k)) return 'Email ya password galat hai.';
+  if (/already registered|already been registered/i.test(k)) return 'Is email se account pehle se hai. Login karein.';
+  if (/email not confirmed/i.test(k)) return 'Pehle apna email confirm karein (inbox/spam check karein).';
+  if (/not authorized|email_address_not_authorized/i.test(k)) return 'Email bhejne ki service abhi setup nahi hai. Site admin se contact karein.';
+  if (/rate limit|too many/i.test(k)) return 'Bahut zyada koshish ho gayi. Thodi der baad try karein.';
+  if (/password should be|weak/i.test(k)) return 'Password kam se kam 8 akshar ka, strong rakhein.';
+  if (/fetch|network/i.test(k)) return 'Internet connection check karein.';
+  return k;
+};
+function showAuth(mode = 'login') {
+  stopLanding();
+  $('#bootLoad').hidden = true; $('.app').hidden = true; $('#mbar').hidden = true; $('#landHost').hidden = true; closeModal();
+  const h = $('#authHost'); h.hidden = false;
+  document.documentElement.dataset.theme = DB ? DB.settings.theme : 'dark';
+  const su = mode === 'signup', fg = mode === 'forgot';
+  h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="af" novalidate>
+      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Quotex Journal</small></span></a>
+      ${fg ? `<h2>Password bhool gaye?</h2><p class="note">Apna email daalein, hum password reset ka link bhejenge.</p>`
+        : `<h2>${su ? 'Free account banayein' : 'Wapas swagat hai 👋'}</h2><p class="note">${su ? '30 second. Koi card nahi. Koi Quotex password nahi.' : 'Apne journal mein login karein.'}</p>
+           <div class="seg"><button type="button" class="${su ? '' : 'on'}" data-m="login">Login</button><button type="button" class="${su ? 'on' : ''}" data-m="signup">Sign up</button></div>`}
+      ${su ? '<label class="f">Aapka naam (leaderboard par dikhega)<input class="i" id="aN" maxlength="30" autocomplete="nickname" required></label>' : ''}
+      <label class="f">Email<input class="i" id="aE" type="email" autocomplete="email" required></label>
+      ${fg ? '' : `<label class="f">Password<input class="i" id="aP" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" minlength="8" required></label>`}
+      ${su ? '<label class="f">Password dobara<input class="i" id="aP2" type="password" autocomplete="new-password" required></label>' : ''}
+      ${su || fg ? '' : '<button type="button" class="lnk" data-m="forgot" style="justify-self:end;margin-top:-6px">Password bhool gaye?</button>'}
+      <div class="err" id="aErr" role="alert"></div>
+      <button class="btn pri" id="aGo" type="submit" style="padding:12px">${fg ? 'Reset link bhejein' : su ? 'Account banayein' : 'Login'}</button>
+      ${fg ? '<button type="button" class="lnk" data-m="login">← Login par wapas</button>' : su ? '<p class="note">Password kam se kam 8 akshar. Yeh is journal ka naya password hai — apna Quotex password yahan mat daalein.</p>' : ''}
+      <div class="or">ya</div>
+      <button type="button" class="btn" id="aGuest">Bina login ke try karein (sirf is device par)</button>
+      <button type="button" class="lnk" id="aBack" style="justify-self:center">← Home page par wapas</button>
+    </form></div>`;
+  $('#aHome').onclick = (e) => { e.preventDefault(); showLanding(); };
+  $('#aBack').onclick = showLanding;
+  $$('#authHost [data-m]').forEach((b) => (b.onclick = () => showAuth(b.dataset.m)));
+  $('#aGuest').onclick = () => { localStorage.setItem(KEY + '_guest', '1'); startLocal(); };
+  const err = (m, ok) => { const e = $('#aErr'); e.className = ok ? 'okm' : 'err'; e.textContent = m; };
+  $('#af').onsubmit = async (e) => {
+    e.preventDefault();
+    if (!sb) return err('Login service load nahi hui. Page reload karein ya internet check karein.');
+    const email = $('#aE').value.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) return err('Sahi email daalein.');
+    const btn = $('#aGo'), label = btn.textContent;
+    const busy = (b) => { btn.disabled = b; btn.textContent = b ? 'Please wait…' : label; };
+    if (fg) {
+      busy(true);
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: JOURNAL_URL });
+      busy(false);
+      return error ? err(authMsg(error.message)) : err('✔ Agar is email se account hai to reset link bhej diya gaya hai. Inbox/spam check karein.', true);
+    }
+    const pw = $('#aP').value;
+    if (pw.length < 8) return err('Password kam se kam 8 akshar ka ho.');
+    busy(true);
+    if (su) {
+      const name = $('#aN').value.trim();
+      if (name.length < 2) { busy(false); return err('Apna naam likhein (kam se kam 2 akshar).'); }
+      if (pw !== $('#aP2').value) { busy(false); return err('Dono password same nahi hain.'); }
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { display_name: name }, emailRedirectTo: JOURNAL_URL } });
+      busy(false);
+      if (error) return err(authMsg(error.message));
+      if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return err('Is email se account pehle se hai. Login karein.');
+      if (!data.session) return err('✔ Account ban gaya! Aapke email par confirm link gaya hai — use kholkar login karein.', true);
+      return startCloud(data.session.user);
+    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    busy(false);
+    if (error) return err(authMsg(error.message));
+    startCloud(data.user);
+  };
+  setTimeout(() => { const f = $(su ? '#aN' : '#aE'); if (f && innerWidth > 820) f.focus(); }, 50);
+}
+function newPasswordModal(recovery) {
+  modal(`<header><h2>${recovery ? 'Naya password set karein' : 'Password badlein'}</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+    <div class="bd"><label class="f">Naya password<input class="i" type="password" id="nP" autocomplete="new-password"></label>
+    <label class="f">Dobara<input class="i" type="password" id="nP2" autocomplete="new-password"></label><div class="err" id="nErr"></div></div>
+    <footer><button class="btn" data-close>Cancel</button><button class="btn pri" id="nGo">Save</button></footer>`);
+  $('#nGo').onclick = async () => {
+    const a = $('#nP').value, b = $('#nP2').value;
+    if (a.length < 8) return ($('#nErr').textContent = 'Kam se kam 8 akshar.');
+    if (a !== b) return ($('#nErr').textContent = 'Dono password same nahi hain.');
+    $('#nGo').disabled = true;
+    const { error } = await sb.auth.updateUser({ password: a });
+    $('#nGo').disabled = false;
+    if (error) return ($('#nErr').textContent = authMsg(error.message));
+    closeModal(); toast('Password badal gaya.', 'ok');
+  };
+}
+async function logout() {
+  if (sb) await sb.auth.signOut();
+  USER = null; PROFILE = null; MODE = null;
+  localStorage.removeItem(KEY + '_guest');
+  load(); showLanding();
+}
+function showApp() {
+  stopLanding(); $('#landHost').hidden = true; $('#landHost').innerHTML = '';
+  $('#authHost').hidden = true; $('#authHost').innerHTML = ''; $('#bootLoad').hidden = true;
+  $('.app').hidden = false; $('#mbar').hidden = false;
+  go(location.hash.slice(1) || 'dashboard');
+}
+function startLocal() {
+  MODE = 'local'; USER = null; load(); showApp();
+}
+let starting = false;
+async function startCloud(user) {
+  if (starting || (MODE === 'cloud' && USER && USER.id === user.id)) return;
+  starting = true;
+  stopLanding(); $('#landHost').hidden = true; $('#authHost').hidden = true; $('.app').hidden = true; const bl = $('#bootLoad'); bl.hidden = false; bl.textContent = 'Aapka journal load ho raha hai…';
+  MODE = 'cloud'; USER = user;
+  try { await cloudLoad(); }
+  catch (e) {
+    starting = false; MODE = null; USER = null;
+    bl.innerHTML = `<div style="text-align:center;padding:20px"><p class="err" style="margin-bottom:12px">Data load nahi hua: ${esc(authMsg(e.message || e))}</p><button class="btn pri" onclick="location.reload()">Dobara try karein</button> <button class="btn" id="blOut">Logout</button></div>`;
+    $('#blOut').onclick = logout;
+    return;
+  }
+  starting = false;
+  Q = null; showApp();
+  // offer to move the guest journal on this device into the account (once)
+  try {
+    const raw = localStorage.getItem(KEY), flag = KEY + '_moved_' + user.id;
+    const local = raw ? JSON.parse(raw) : null;
+    if (local && Array.isArray(local.trades) && local.trades.length && !localStorage.getItem(flag)) {
+      setTimeout(async () => {
+        if (!confirm(`Is device par bina login wale ${local.trades.length} trades hain. Kya inhe apne account mein daal dein?`)) { localStorage.setItem(flag, 'skip'); return; }
+        const saved = await api.addTrades(local.trades.map(({ id, pnl, img_path, ...t }) => t));
+        for (const [k, v] of Object.entries(local.dayNotes || {})) if (!DB.dayNotes[k]) await api.setNote(k, String(v).slice(0, 5000));
+        if (saved.length) { localStorage.setItem(flag, 'done'); api.saveSettings(); toast(saved.length + ' trades account mein aa gaye.', 'ok'); render(); }
+      }, 600);
+    }
+  } catch (e) { /* ignore a broken local copy */ }
 }
 
 /* ================= boot ================= */
-load();
-$('#themeBtn').onclick = () => { DB.settings.theme = DB.settings.theme === 'dark' ? 'light' : 'dark'; save(); render(); };
+$('#themeBtn').onclick = () => { DB.settings.theme = DB.settings.theme === 'dark' ? 'light' : 'dark'; api.saveSettings(); render(); };
 $('#addBtn').onclick = () => tradeModal();
-window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+window.addEventListener('hashchange', () => { if (MODE) go(location.hash.slice(1)); });
 // redraw charts only when the width really changes (the phone keyboard changes only the height)
 let rzT, lastW = innerWidth;
 window.addEventListener('resize', () => {
@@ -1023,10 +1728,26 @@ window.addEventListener('resize', () => {
   rzT = setTimeout(() => {
     if (Math.abs(innerWidth - lastW) < 40) return;
     lastW = innerWidth;
-    if ((VIEW === 'dashboard' || VIEW === 'reports') && !$('#mbg')) render();
+    if (MODE && ['dashboard', 'reports', 'money'].includes(VIEW) && !$('#mbg')) render();
   }, 200);
 });
-go(location.hash.slice(1) || 'dashboard');
+(async function boot() {
+  load();
+  document.documentElement.dataset.theme = DB.settings.theme;
+  if (sb) {
+    sb.auth.onAuthStateChange((ev, session) => {
+      if (ev === 'PASSWORD_RECOVERY') { if (session) setTimeout(() => startCloud(session.user).then(() => setTimeout(() => newPasswordModal(true), 400)), 0); }
+      else if (ev === 'SIGNED_IN' && session && MODE !== 'cloud') setTimeout(() => startCloud(session.user), 0);
+    });
+    try {
+      const { data } = await sb.auth.getSession();
+      if (data.session) return startCloud(data.session.user);
+    } catch (e) { /* offline: fall through */ }
+  }
+  if (localStorage.getItem(KEY + '_guest') === '1') return startLocal();
+  if (location.hash === '#login' || location.hash === '#signup') return showAuth(location.hash.slice(1));
+  showLanding();
+})();
 </script>
 </body>
 </html>
