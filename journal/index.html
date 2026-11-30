@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#07050d">
-<meta name="description" content="Ansh Trader G Journal — a free, professional trading journal for Quotex and binary options traders. Analytics, Trade Score, Smart Coach, leaderboard and a weekly funded account challenge.">
+<meta name="description" content="Ansh Trader G Journal — a free, professional trading journal for Quotex and binary options traders. Analytics, Trade Score, live signals, leaderboard and a weekly funded account challenge.">
 <title>Ansh Trader G — Quotex Trading Journal</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,14 +16,14 @@
 <meta name="apple-mobile-web-app-title" content="ATG Journal">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#07050d;--panel:#100c1a;--panel2:#171226;--panel3:#1e1730;--line:#241c3a;--line2:#352a52;--ink:#f1eefb;--mute:#9a93b5;
   --blue:#a855f7;--cyan:#d8b4fe;--violet:#7c3aed;--gold:#fbbf24;--on-gold:#ffffff;
   --win:#1fb47f;--winbg:rgba(31,180,127,.12);--loss:#f0524f;--lossbg:rgba(240,82,79,.12);--draw:#9aa0c0;--warn:#f5b400;
-  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.35);
-  --f-head:'Orbitron',sans-serif;--f-body:'Inter',system-ui,-apple-system,sans-serif;--f-mono:'JetBrains Mono',ui-monospace,monospace;
+  --shadow:0 1px 2px rgba(0,0,0,.25);
+  --f-head:'Inter',system-ui,sans-serif;--f-body:'Inter',system-ui,-apple-system,sans-serif;--f-mono:'JetBrains Mono',ui-monospace,monospace;
 }
 [data-theme=light]{
   --bg:#f6f4fb;--panel:#ffffff;--panel2:#f1eef9;--panel3:#e7e2f4;--line:#e4def2;--line2:#d3cbe8;--ink:#15121f;--mute:#625c7a;
@@ -44,8 +45,8 @@ a{color:var(--cyan)}
 .app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
 .rail{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;text-decoration:none;color:var(--ink)}
-.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--blue),var(--violet));display:grid;place-items:center;font:900 13px var(--f-head);color:var(--on-gold,#ffffff);flex:none;box-shadow:0 4px 14px rgba(168,85,247,.35)}
-.brand b{font:900 12px/1.1 var(--f-head);letter-spacing:.8px;white-space:nowrap}
+.logo{width:34px;height:34px;border-radius:9px;background:#ffffff;display:grid;place-items:center;padding:3px;overflow:hidden;flex:none;box-shadow:0 4px 14px rgba(168,85,247,.35)}
+.brand b{font:700 13px/1.15 var(--f-head);letter-spacing:.2px;white-space:nowrap}
 .brand small{display:block;font:600 9.5px var(--f-body);letter-spacing:2.2px;color:var(--mute);text-transform:uppercase;margin-top:3px}
 .grp{font-size:10.5px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute);padding:14px 12px 6px;opacity:.8}
 .nav{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:9px;border:0;background:none;color:var(--mute);font-weight:500;font-size:13px;text-align:left;width:100%}
@@ -53,7 +54,7 @@ a{color:var(--cyan)}
 .nav:hover{background:var(--panel2);color:var(--ink)}
 .nav.on{background:linear-gradient(90deg,rgba(168,85,247,.3),rgba(168,85,247,.08));color:var(--ink);box-shadow:inset 0 0 0 1px rgba(168,85,247,.35),0 0 22px rgba(168,85,247,.18)}
 .nav.on svg{stroke:var(--blue)}
-.nav .pill-new{margin-left:auto;font-size:8.5px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:6px;background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff;box-shadow:0 0 12px rgba(168,85,247,.45)}
+.nav .pill-new{margin-left:auto;font-size:9.5px;font-weight:700;letter-spacing:.4px;padding:1px 6px;border-radius:5px;background:#dc2626;color:#fff}
 .rail .sp{flex:1}
 .who{margin:10px 2px 0;padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;gap:10px}
 .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#ffffff;background:linear-gradient(135deg,var(--blue),var(--violet));flex:none}
@@ -68,9 +69,9 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line2);background:var(--panel);padding:8px 14px;border-radius:9px;font-weight:600;font-size:12.5px;white-space:nowrap;text-decoration:none;color:var(--ink)}
 .btn:hover{border-color:var(--blue)}
 .btn:disabled{opacity:.55;cursor:default}
-.btn.pri{background:linear-gradient(135deg,#a855f7,#7c3aed);border-color:transparent;color:#ffffff;box-shadow:0 4px 14px rgba(168,85,247,.3)}
-.btn.pri:hover{filter:brightness(1.08)}
-.btn.gold{background:linear-gradient(180deg,#c084fc,#9333ea);border-color:transparent;color:#ffffff;box-shadow:0 4px 14px rgba(168,85,247,.25)}
+.btn.pri{background:#7c3aed;border-color:#7c3aed;color:#ffffff}
+.btn.pri:hover{background:#8b5cf6;border-color:#8b5cf6}
+.btn.gold{background:#7c3aed;border-color:#7c3aed;color:#ffffff}
 .btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
 .btn.dan{color:var(--loss)}.btn.dan:hover{border-color:var(--loss)}
 .btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -83,7 +84,7 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
 .g21{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
 .mt{margin-top:12px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow),0 0 0 1px rgba(168,85,247,.04)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
 .panel h3{font-size:13.5px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;justify-content:space-between}
 .panel h3 .note{font-weight:400}
 .note{font-size:12px;color:var(--mute)}
@@ -451,13 +452,64 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
   .mbar button{border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;padding:4px 6px;flex:1}
   .mbar button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .mbar button.on{color:var(--blue)}
-  .mbar .add span{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--violet));display:grid;place-items:center;margin-top:-18px;box-shadow:0 8px 20px rgba(168,85,247,.4);color:#ffffff}
+  .mbar .add span{width:44px;height:44px;border-radius:14px;background:#7c3aed;display:grid;place-items:center;margin-top:-18px;box-shadow:0 4px 10px rgba(0,0,0,.35);color:#ffffff}
   .day{min-height:54px;padding:5px}.day .dp{font-size:10px}.day .dc{display:none}
   .top h1{font-size:18px}
   #toast{bottom:84px}
   .quick{order:-1}
   .steps4{grid-template-columns:1fr}
 }
+
+/* signals */
+.sg-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.sg-tk{padding:18px}
+.tk-h{display:flex;justify-content:space-between;align-items:center}
+.tk-live,.tk-idle{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--win)}
+.tk-idle{color:var(--mute)}
+.tk-live i,.tk-idle i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.tk-live i{animation:tkp 1.4s infinite}
+@keyframes tkp{50%{opacity:.25}}
+.tk-pair{display:flex;align-items:center;gap:12px;margin:16px 0 14px}
+.tk-pair b{font-size:22px;font-weight:700;letter-spacing:-.01em;display:block;line-height:1.2}
+.tk-pair small{color:var(--mute);font-size:12.5px}.tk-pair small b{font-size:12.5px;display:inline;color:var(--win)}
+.tk-pair .flags{transform:scale(1.25);transform-origin:left center;margin-right:8px}
+.tk-dir{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:14px;font-size:24px;font-weight:700;border:1px solid}
+.tk-dir svg{width:24px;height:24px}
+.tk-dir small{font-size:12px;font-weight:500;opacity:.75;margin-left:4px}
+.tk-dir.up{color:var(--win);background:var(--winbg);border-color:color-mix(in srgb,var(--win) 35%,transparent)}
+.tk-dir.dn{color:var(--loss);background:var(--lossbg);border-color:color-mix(in srgb,var(--loss) 35%,transparent)}
+.tk-g{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px;border:1px solid var(--line);border-radius:10px}
+.tk-g>div{padding:9px 12px;border-right:1px solid var(--line)}.tk-g>div:last-child{border-right:0}
+.tk-g small{display:block;font-size:11px;color:var(--mute)}.tk-g b{font-size:14px}
+.tk-bar{height:4px;border-radius:4px;background:var(--panel2);margin-top:12px;overflow:hidden}
+.tk-bar i{display:block;height:100%;width:0;background:var(--blue);transition:width 1s linear}
+.tk-go{width:100%;margin-top:14px;padding:11px}
+.tk-ok{margin-top:14px;color:var(--win);font-weight:600;font-size:13px}
+.tk-last{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.tk-last>span{display:inline-flex;align-items:center;gap:6px}
+.sg-acc{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sg-acc>div{padding:12px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sg-acc>div:nth-child(2n){border-right:0}.sg-acc>div:nth-child(n+3){border-bottom:0}
+.sg-acc b{display:block;font-size:22px;font-weight:600;margin:2px 0;letter-spacing:-.02em}
+.sg-acc small{font-size:11.5px;color:var(--mute)}
+.sg-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.sg-hd h3{margin:0}
+.sg-day{font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.6px;padding:14px 4px 6px}
+.sg-row{display:grid;grid-template-columns:78px minmax(0,300px) 90px 40px 64px minmax(84px,1fr);align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line)}
+.sg-day+.sg-row{border-top:0}
+.sg-t{color:var(--mute);font-size:12.5px}
+.sg-p{display:flex;align-items:center;gap:8px;min-width:0}.sg-p b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-p em{font-style:normal;font-size:10px;font-weight:600;color:var(--mute);border:1px solid var(--line2);border-radius:4px;padding:0 4px}
+.sg-d{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:12.5px}
+.sg-a{text-align:right}
+.sg-foot{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width:820px){
+  .sg-top{grid-template-columns:1fr}
+  .sg-row{grid-template-columns:62px minmax(0,1fr) auto auto;row-gap:6px}
+  .sg-x{display:none}.sg-a{grid-column:1/-1;text-align:left}.sg-a:empty{display:none}
+  .sg-t{font-size:11.5px}.sg-p .flags{display:none}
+}
+.logo img{width:100%;height:100%;object-fit:contain;display:block}
 </style>
 </head>
 <body>
@@ -516,7 +568,6 @@ const ICONS = {
   money: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
   leaderboard: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/>',
   more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
-  coach: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
   pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
   wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',
@@ -875,18 +926,18 @@ Object.assign(ICONS, {
 });
 
 /* ================= UI shell ================= */
-const VIEWS = { dashboard: 'Dashboard', signals: 'Quotex Signals', trades: 'Trade History', calendar: 'Calendar', reports: 'Analytics', coach: 'Smart Coach', money: 'Money Management', challenge: 'Funded Challenge', live: 'Live', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings', admin: 'Admin' };
-const NAV = [['', ['dashboard', 'signals', 'trades', 'calendar', 'reports', 'coach', 'money', 'challenge', 'live', 'leaderboard', 'rules', 'settings', 'admin']]];
-const SUBS = { live: 'Watch our live sessions here', signals: 'Live signals from our Quotex bot', trades: 'All your trades — filter, edit and export', calendar: 'Daily results and journal notes', reports: 'Where your edge comes from', coach: 'Insights from your own trades', money: 'Position sizing and risk planning', challenge: 'Trade our funded account — keep 100% of the profit', leaderboard: 'Top traders by ROI', share: 'Turn your results into an image', rules: 'Discipline builds consistency', settings: 'Profile, limits and data', admin: 'Manage the weekly challenge' };
+const VIEWS = { dashboard: 'Dashboard', signals: 'Quotex Signals', trades: 'Trade History', calendar: 'Calendar', reports: 'Analytics', money: 'Money Management', challenge: 'Funded Challenge', live: 'Live', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings', admin: 'Admin' };
+const NAV = [['', ['dashboard', 'signals', 'trades', 'calendar', 'reports', 'money', 'challenge', 'live', 'leaderboard', 'rules', 'settings', 'admin']]];
+const SUBS = { live: 'Watch our live sessions here', signals: 'Live signals from our Quotex bot', trades: 'All your trades — filter, edit and export', calendar: 'Daily results and journal notes', reports: 'Where your edge comes from', money: 'Position sizing and risk planning', challenge: 'Trade our funded account — keep 100% of the profit', leaderboard: 'Top traders by ROI', share: 'Turn your results into an image', rules: 'Discipline builds consistency', settings: 'Profile, limits and data', admin: 'Manage the weekly challenge' };
 let VIEW = 'dashboard';
 const isAdmin = () => !!(PROFILE && PROFILE.is_admin);
 const initials = (n) => String(n || 'T').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 function shell() {
-  const navBtn = (k) => (k === 'admin' && !isAdmin() ? '' : `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k]}${k === 'challenge' || k === 'signals' || k === 'leaderboard' ? '<span class="pill-new">HOT</span>' : k === 'live' && LIVE.is_live ? '<span class="pill-new" style="background:#ef4444">● LIVE</span>' : ''}</button>`);
-  $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+  const navBtn = (k) => (k === 'admin' && !isAdmin() ? '' : `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k]}${k === 'live' && LIVE.is_live ? '<span class="pill-new">LIVE</span>' : ''}</button>`);
+  $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
     <div style="height:6px"></div>${NAV.map(([g, ks]) => ks.map(navBtn).join('')).join('')}
     <div class="sp"></div>
-    ${isStandalone() ? '' : '<button class="btn install" id="railInst">📲 Install app</button>'}
+    ${isStandalone() ? '' : '<button class="btn install" id="railInst">Install app</button>'}
     <div class="who"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${isAdmin() ? 'Admin' : 'Member'}</span></span><button class="ib sm" id="railOut" title="Log out" aria-label="Log out">${svg('logout')}</button></div>`;
   $('#mbar').innerHTML = ['dashboard', 'signals', 'add', 'challenge', 'more'].map((k) => k === 'add'
     ? `<button class="add" data-add aria-label="Add trade"><span>${svg('plus')}</span></button>`
@@ -909,7 +960,7 @@ function shell() {
 function moreMenu() {
   modal(`<header><h2>Menu</h2><button class="ib" data-close aria-label="Close">✕</button></header>
     <div class="bd" style="gap:2px">${NAV.map(([g, ks]) => `${ks.filter((k) => k !== 'admin' || isAdmin()).map((k) => `<button class="nav${k === VIEW ? ' on' : ''}" data-mv="${k}">${svg(k)}${VIEWS[k]}</button>`).join('')}`).join('')}
-    ${isStandalone() ? '' : '<button class="btn" id="mInst" style="width:100%;margin-top:10px">📲 Install app</button>'}
+    ${isStandalone() ? '' : '<button class="btn" id="mInst" style="width:100%;margin-top:10px">Install app</button>'}
     <div class="who" style="margin:12px 0 0"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${esc(USER.email)}</span></span><button class="btn sm" id="mOut">Log out</button></div></div>`);
   $$('[data-mv]').forEach((b) => (b.onclick = () => { closeModal(); go(b.dataset.mv); }));
   $('#mOut').onclick = () => { closeModal(); logout(); };
@@ -930,16 +981,16 @@ function render() {
   $('#title').innerHTML = VIEW === 'dashboard' ? `${greet()}, <span class="grad">${esc(DB.settings.name)}</span><small>Here's your trading performance overview</small>` : VIEWS[VIEW] + `<small>${SUBS[VIEW] || ''}</small>`;
   hideTip();
   if (VIEW !== 'signals') stopSignals();
-  ({ dashboard, live: liveView, signals: signalsView, trades: tradesView, calendar: calendarView, reports, coach: coachView, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
+  ({ dashboard, live: liveView, signals: signalsView, trades: tradesView, calendar: calendarView, reports, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
 }
 
 /* ================= dashboard ================= */
 function limitBanner(today) {
   const st = DB.settings, out = [];
-  if (st.lossLimit > 0 && today.net <= -st.lossLimit) out.push(['bad', `🛑 Daily loss limit (${money(-st.lossLimit)}) reached. Stop trading for today — tomorrow is a fresh start.`]);
-  if (st.maxTrades > 0 && today.n >= st.maxTrades) out.push(['wr', `⚠️ You have reached your limit of ${st.maxTrades} trades for today. Avoid overtrading.`]);
-  if (st.target > 0 && today.net >= st.target) out.push(['ok', `🎯 Daily target (${money(st.target)}) achieved. Lock in your profit.`]);
-  if (today.curT === 'loss' && today.curS >= 3) out.push(['bad', `⚠️ ${today.curS} losses in a row. Take a break — no revenge trades.`]);
+  if (st.lossLimit > 0 && today.net <= -st.lossLimit) out.push(['bad', `Daily loss limit (${money(-st.lossLimit)}) reached. Stop trading for today — tomorrow is a fresh start.`]);
+  if (st.maxTrades > 0 && today.n >= st.maxTrades) out.push(['wr', `You have reached your limit of ${st.maxTrades} trades for today. Avoid overtrading.`]);
+  if (st.target > 0 && today.net >= st.target) out.push(['ok', `Daily target (${money(st.target)}) achieved. Lock in your profit.`]);
+  if (today.curT === 'loss' && today.curS >= 3) out.push(['bad', `${today.curS} losses in a row. Take a break — no revenge trades.`]);
   return out.map(([c, m]) => `<div class="banner ${c}">${m}</div>`).join('');
 }
 const DAYMS = 864e5;
@@ -1048,13 +1099,12 @@ function dashboard() {
     <div class="panel"><h3>Equity curve <span class="note">Cumulative P&amp;L</span></h3><div class="chart" id="eq"></div></div>
     <div class="panel quick" id="quick"></div>
   </div>
-  <div class="grid g21 mt">
+  <div class="mt">
     <div class="panel"><h3><span>Trade Score<span class="note" style="display:block;font-weight:400">Your habits over the last 30 days</span></span>
       ${sc ? `<span style="text-align:right"><b class="mono" style="font-size:26px;color:${scCol(sc.score)}">${sc.score}</b><span class="note ${trend[1]}" style="display:block">${trend[0]}</span></span>` : ''}</h3>
       ${sc ? `<div class="score-w"><div id="rdr"></div><div class="score-l">${sc.axes.map((x) => `<div><span>${x[0]}</span><div class="sbar"><i style="width:${x[1]}%;background:${scCol(x[1])}"></i></div><b class="mono">${x[1]}</b></div>`).join('')}</div></div>`
         : '<p class="empty">Add at least 5 trades in the last 30 days to get your Trade Score.</p>'}
     </div>
-    <div class="panel"><h3>Smart Coach <button class="btn sm" data-v2="coach">View all</button></h3>${insightList(coachInsights(tr).slice(0, 4), true)}</div>
   </div>
   <div class="panel mt"><h3><span>Trading activity<span class="note" style="display:block;font-weight:400">${tr.filter((t) => t.ts > now - 365 * DAYMS).length} trades in the last 12 months</span></span><span class="note">Loss <i class="lg l"></i><i class="lg l2"></i> <i class="lg w2"></i><i class="lg w"></i> Profit</span></h3><div id="act"></div></div>
   ${pendingTrades().length ? `<div class="panel mt"><h3>Waiting for result <span class="note">Filled in automatically</span></h3>${tradeTable(pendingTrades(), true)}</div>` : ''}
@@ -1074,66 +1124,9 @@ function dashboard() {
   liveBanner();
   currentChallenge().then((ch) => {
     const el = $('#chBanner'); if (!el || !ch || ch.status !== 'open') return;
-    el.innerHTML = `<div class="banner" style="border-color:rgba(168,85,247,.45);background:rgba(168,85,247,.08);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1">🏆 <b>This week's Funded Challenge is open.</b> <span class="muted">Trade our ${esc(ch.account_size || 'funded')} account live and keep 100% of the profit.</span></span><button class="btn gold sm" id="chGo">Apply now</button></div>`;
+    el.innerHTML = `<div class="banner" style="border-color:rgba(168,85,247,.45);background:rgba(168,85,247,.08);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1"><b>This week's Funded Challenge is open.</b> <span class="muted">Trade our ${esc(ch.account_size || 'funded')} account live and keep 100% of the profit.</span></span><button class="btn gold sm" id="chGo">Apply now</button></div>`;
     $('#chGo').onclick = () => go('challenge');
   });
-}
-
-/* ================= smart coach ================= */
-// Rule-based coach: plain statistics on the user's own trades, no paid AI needed.
-function coachInsights(tr) {
-  const out = [], s = stats(tr);
-  if (tr.length < 10) return out;
-  const be = isFinite(s.avgPay) ? 100 / (1 + s.avgPay / 100) : 54;
-  const push = (kind, impact, title, text) => out.push({ kind, impact, title, text });
-  const wrOf = (list) => stats(list).wr;
-  const hours = groupBy(tr, (t) => new Date(t.ts).getHours()).filter((r) => r.n >= 5);
-  const worstH = hours.slice().sort((a, b) => a.wr - b.wr)[0], bestH = hours.slice().sort((a, b) => b.wr - a.wr)[0];
-  const hl = (h) => `${pad(h)}:00–${pad((h + 1) % 24)}:00`;
-  if (worstH && worstH.wr < be - 8) push('bad', -worstH.net + worstH.n, `${hl(worstH.key)} is your weakest hour`, `${worstH.n} trades at a ${pct(worstH.wr)} win rate (${money(worstH.net)}). Try not trading in this hour.`);
-  if (bestH && bestH !== worstH && bestH.wr > be + 5) push('good', bestH.net, `${hl(bestH.key)} is your best hour`, `${bestH.n} trades at a ${pct(bestH.wr)} win rate (${money(bestH.net)}). Focus your trading here.`);
-  const sorted = tr.slice().sort((a, b) => a.ts - b.ts), rev = [], afterLoss2 = [], bigger = [];
-  for (let i = 1; i < sorted.length; i++) {
-    const p = sorted[i - 1], c = sorted[i];
-    if (dayKey(p.ts) !== dayKey(c.ts) || p.result !== 'loss') continue;
-    if (c.ts - p.ts < 3 * 60e3) rev.push(c);
-    if (c.amount > p.amount * 1.3) bigger.push(c);
-    if (i >= 2 && sorted[i - 2].result === 'loss' && dayKey(sorted[i - 2].ts) === dayKey(c.ts)) afterLoss2.push(c);
-  }
-  if (rev.length >= 5 && wrOf(rev) < s.wr - 5) push('bad', -stats(rev).net + rev.length, 'Trading right after a loss costs you', `${rev.length} trades taken within 3 minutes of a loss won only ${pct(wrOf(rev))} (your average is ${pct(s.wr)}). Take a 5-minute break after every loss.`);
-  if (bigger.length >= 3) push(stats(bigger).net < 0 ? 'bad' : 'tip', Math.abs(stats(bigger).net) + bigger.length * 10, 'Martingale pattern detected', `You raised the amount after a loss ${bigger.length} times (result ${money(stats(bigger).net)}). One bad streak can wipe the account — keep a fixed amount.`);
-  if (afterLoss2.length >= 5 && wrOf(afterLoss2) < s.wr - 5) push('bad', -stats(afterLoss2).net, 'Performance drops after two losses', `After two losses in a row your next trade wins only ${pct(wrOf(afterLoss2))}. Add a rule: 2 losses = 15-minute break.`);
-  const late = [];
-  for (const v of Object.values(byDayMap(tr))) v.sort((a, b) => a.ts - b.ts).slice(8).forEach((t) => late.push(t));
-  if (late.length >= 8 && wrOf(late) < s.wr - 5) push('bad', -stats(late).net + late.length, 'More trades, lower accuracy', `After your 8th trade of the day the win rate falls to ${pct(wrOf(late))} (${late.length} trades, ${money(stats(late).net)}). Cap your day at 8 trades.`);
-  const assets = groupBy(tr, (t) => t.asset).filter((r) => r.n >= 6);
-  const wA = assets.slice().sort((a, b) => a.net - b.net)[0], bA = assets.slice().sort((a, b) => b.net - a.net)[0];
-  if (wA && wA.net < 0 && wA.wr < be) push('bad', -wA.net, `Avoid ${wA.key}`, `${wA.n} trades, ${pct(wA.wr)} win rate, ${money(wA.net)}.`);
-  if (bA && bA.net > 0 && bA !== wA) push('good', bA.net, `${bA.key} is your strongest asset`, `${bA.n} trades, ${pct(bA.wr)} win rate, ${money(bA.net)}.`);
-  const ex = groupBy(tr, (t) => t.expiry).filter((r) => r.n >= 6);
-  const wE = ex.slice().sort((a, b) => a.wr - b.wr)[0], bE = ex.slice().sort((a, b) => b.wr - a.wr)[0];
-  if (wE && bE && wE !== bE && bE.wr - wE.wr >= 10) push('tip', Math.abs(wE.net) + 1, `${bE.key} expiry beats ${wE.key}`, `${bE.key}: ${pct(bE.wr)} win rate vs ${wE.key}: ${pct(wE.wr)}. Use the weaker expiry less.`);
-  const up = tr.filter((t) => t.dir === 'UP'), dn = tr.filter((t) => t.dir === 'DOWN');
-  if (up.length >= 8 && dn.length >= 8 && Math.abs(wrOf(up) - wrOf(dn)) >= 10) { const g = wrOf(up) > wrOf(dn); push('tip', Math.abs(stats(g ? dn : up).net) + 1, `You trade ${g ? 'UP (Call)' : 'DOWN (Put)'} better`, `UP win rate ${pct(wrOf(up))} vs DOWN ${pct(wrOf(dn))}. Take the weaker direction only on strong setups.`); }
-  const otc = tr.filter((t) => /otc/i.test(t.asset)), real = tr.filter((t) => !/otc/i.test(t.asset));
-  if (otc.length >= 8 && real.length >= 8 && Math.abs(wrOf(otc) - wrOf(real)) >= 8) { const g = wrOf(otc) > wrOf(real); push('tip', Math.abs(stats(g ? real : otc).net) + 1, `${g ? 'OTC' : 'Real-market'} pairs suit you better`, `OTC win rate ${pct(wrOf(otc))} vs real market ${pct(wrOf(real))}.`); }
-  const low = tr.filter((t) => t.payout < 80);
-  if (low.length >= 5) push('tip', low.length * 5, 'Trading at low payouts', `${low.length} trades were taken below 80% payout. Low payouts raise your break-even win rate — prefer pairs paying 85%+.`);
-  const emo = groupBy(tr, (t) => t.emotion).filter((r) => r.n >= 5 && r.net < 0).sort((a, b) => a.net - b.net)[0];
-  if (emo) push('bad', -emo.net, `Trading while "${emo.key}" is expensive`, `${emo.n} trades, ${money(emo.net)}, ${pct(emo.wr)} win rate. Close the chart when you feel this way.`);
-  const mis = tr.filter((t) => (t.mistakes || []).length);
-  if (mis.length >= 3 && stats(mis).net < 0) push('bad', -stats(mis).net, 'The cost of mistakes', `Trades tagged with a mistake cost you ${money(stats(mis).net)} over ${mis.length} trades.`);
-  if (isFinite(s.wr)) push(s.wr >= be ? 'good' : 'bad', s.wr >= be ? 0 : 1e9, s.wr >= be ? 'You are above break-even' : 'Your win rate is below break-even', `Win rate ${pct(s.wr)}; at ${num(s.avgPay, 0)}% payout you need ${pct(be)} to break even. ${s.wr >= be ? 'Keep the same discipline.' : 'Trade less and take only your best setups.'}`);
-  return out.sort((a, b) => b.impact - a.impact);
-}
-function insightList(ins, compact) {
-  if (!ins.length) return '<p class="empty">Smart Coach needs at least 10 trades. The more you log, the better the advice.</p>';
-  return `<div class="ins">${ins.map((x) => `<div class="in-${x.kind}"><b>${x.kind === 'good' ? '✅' : x.kind === 'bad' ? '⚠️' : '💡'} ${esc(x.title)}</b>${compact ? '' : `<p>${esc(x.text)}</p>`}</div>`).join('')}</div>`;
-}
-function coachView() {
-  const tr = all(), ins = coachInsights(tr);
-  $('#view').innerHTML = `<div class="panel"><h3>Smart Coach <span class="note">Based on your ${tr.length} trades</span></h3>${insightList(ins, false)}
-    <p class="note" style="margin-top:14px">Insights are statistics from your past trades, not a prediction. Logging strategy, emotion and mistakes makes them sharper.</p></div>`;
 }
 
 /* ================= quick trade ================= */
@@ -1185,8 +1178,8 @@ async function addTrade(t) {
     if (!saved) return null;
     toast(`${saved.result === 'win' ? '✓ Win' : saved.result === 'loss' ? '✕ Loss' : '= Draw'} saved: ${money(saved.pnl)}`, saved.result === 'win' ? 'ok' : saved.result === 'loss' ? 'bad' : '');
     const td = stats(DB.trades.filter((x) => dayKey(x.ts) === todayKey()).sort((a, b) => a.ts - b.ts)), st = DB.settings;
-    if (st.lossLimit > 0 && td.net <= -st.lossLimit) setTimeout(() => toast('🛑 Daily loss limit reached. That is enough for today.', 'bad'), 400);
-    else if (td.curT === 'loss' && td.curS >= 3) setTimeout(() => toast(`⚠️ ${td.curS} losses in a row — take a break.`, 'bad'), 400);
+    if (st.lossLimit > 0 && td.net <= -st.lossLimit) setTimeout(() => toast('Daily loss limit reached. That is enough for today.', 'bad'), 400);
+    else if (td.curT === 'loss' && td.curS >= 3) setTimeout(() => toast(`${td.curS} losses in a row — take a break.`, 'bad'), 400);
     if (DB.lists.assets.length + DB.lists.strategies.length !== nL) api.saveSettings();
     render();
     return saved;
@@ -1207,7 +1200,7 @@ const ASSET_CATS = {
   stocks: ['Apple (OTC)', 'Microsoft (OTC)', 'Amazon (OTC)', 'Alphabet (OTC)', 'Tesla (OTC)', 'Meta (OTC)', 'Netflix (OTC)', 'Intel (OTC)', "McDonald's (OTC)", 'Boeing (OTC)', 'Coca-Cola (OTC)', 'Pfizer (OTC)', 'Johnson & Johnson (OTC)', 'American Express (OTC)', 'Cisco (OTC)', 'ExxonMobil (OTC)', 'Visa (OTC)'],
 };
 const CC = { USD: 'us', EUR: 'eu', GBP: 'gb', JPY: 'jp', AUD: 'au', CAD: 'ca', CHF: 'ch', NZD: 'nz', INR: 'in', PKR: 'pk', BDT: 'bd', EGP: 'eg', BRL: 'br', COP: 'co', DZD: 'dz', NGN: 'ng', ARS: 'ar', IDR: 'id', MXN: 'mx', PHP: 'ph', TRY: 'tr', ZAR: 'za', SGD: 'sg' };
-const ICON_TXT = { Bitcoin: '₿', Ethereum: 'Ξ', Litecoin: 'Ł', Ripple: 'X', Solana: 'S', Dogecoin: 'Ð', Gold: 'Au', Silver: 'Ag', UKBrent: '🛢', USCrude: '🛢', 'Natural Gas': '🔥' };
+const ICON_TXT = { Bitcoin: '₿', Ethereum: 'Ξ', Litecoin: 'Ł', Ripple: 'X', Solana: 'S', Dogecoin: 'Ð', Gold: 'Au', Silver: 'Ag', UKBrent: 'Br', USCrude: 'Oil', 'Natural Gas': 'Gas' };
 function assetCat(name) {
   for (const [k, list] of Object.entries(ASSET_CATS)) if (list.includes(name)) return k;
   return /^[A-Z]{3}\/[A-Z]{3}/.test(name) ? 'currencies' : 'mine';
@@ -1565,7 +1558,7 @@ function rulesView() {
       <div class="row" style="margin-top:12px"><input class="i" id="rNew" placeholder="New rule, e.g. No trades during major news" style="flex:3 1 220px"><button class="btn pri" id="rAdd" style="flex:0 0 auto">Add rule</button></div>
     </div>
     <div class="panel"><h3>Discipline streak</h3>
-      <div class="kpi"><div class="val" style="font-size:34px">🔥 ${ruleStreak()}</div><div class="sub">days in a row with every rule followed</div></div>
+      <div class="kpi"><div class="val" style="font-size:34px">${ruleStreak()}</div><div class="sub">days in a row with every rule followed</div></div>
       <p class="note" style="margin:16px 0 8px">Last 30 days</p>
       <div class="hm">${days.map((d) => {
         const c = (DB.checks[d] || []).filter((id) => DB.rules.some((r) => r.id === id)).length, f = DB.rules.length ? c / DB.rules.length : 0;
@@ -1618,7 +1611,7 @@ function moneyView() {
         <div class="kpi"><div class="lbl">Suggested daily target</div><div class="val win">+${cur()}${num(Math.max(ev * MM.tpd, amt * p * 2), 0)}</div></div>
       </div>
       <div class="banner ${w * 100 > be ? 'ok' : 'bad'}" style="margin:14px 0 0">${w * 100 > be ? `✓ A ${pct(w * 100)} win rate is above break-even (${pct(be)}) — positive expectancy over time.` : `✕ A ${pct(w * 100)} win rate is below break-even (${pct(be)}) — this plan loses money over time. Improve the strategy first.`}</div>
-      ${MM.risk > 5 ? '<div class="banner bad" style="margin:10px 0 0">⚠️ Risking more than 5% per trade is very dangerous. Keep it between 1% and 3%.</div>' : ''}`;
+      ${MM.risk > 5 ? '<div class="banner bad" style="margin:10px 0 0">Risking more than 5% per trade is very dangerous. Keep it between 1% and 3%.</div>' : ''}`;
     let b = MM.bal; const rows = [], pts = [{ v: 0, label: 'Start', tip: `<b>Start</b><br>${cur()}${num(b, 2)}` }];
     for (let d = 1; d <= MM.days; d++) {
       const a = (b * MM.risk) / 100, gain = a * (w * p - (1 - w)) * MM.tpd;
@@ -1633,7 +1626,7 @@ function moneyView() {
     const blow = mrows.find((r) => r[2] > MM.bal);
     $('#mMart').innerHTML = `<p class="note" style="margin-bottom:10px">Even at a ${pct(w * 100)} win rate, the chance of ${MM.stopL + 2} losses in a row at any moment is <b>${pct(Math.pow(1 - w, MM.stopL + 2) * 100)}</b> — over ${MM.days * MM.tpd} trades it will happen several times. Martingale forces the stake up like this:</p>
       <table><thead><tr><th>Loss #</th><th class="r">Next stake</th><th class="r">Total at risk</th></tr></thead><tbody>${mrows.map((r) => `<tr${blow && r[0] >= blow[0] ? ' style="opacity:.55"' : ''}><td>${r[0]}</td><td class="r mono">${cur()}${num(r[1], 0)}</td><td class="r mono ${r[2] > MM.bal ? 'loss' : ''}">${cur()}${num(r[2], 0)}</td></tr>`).join('')}</tbody></table>
-      <div class="banner bad" style="margin:12px 0 0">${blow ? `🛑 Just <b>${blow[0]} losses in a row</b> and your whole ${cur()}${num(MM.bal, 0)} balance is gone.` : 'One bad day with martingale can wipe out the account.'} Use a fixed percentage instead.</div>`;
+      <div class="banner bad" style="margin:12px 0 0">${blow ? `Just <b>${blow[0]} losses in a row</b> and your whole ${cur()}${num(MM.bal, 0)} balance is gone.` : 'One bad day with martingale can wipe out the account.'} Use a fixed percentage instead.</div>`;
   };
   $$('#view input').forEach((i) => (i.oninput = calc));
   calc();
@@ -1672,7 +1665,9 @@ function shareView() {
   };
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(draw);
 }
+const LOGO_IMG = new Image(); LOGO_IMG.src = 'icons/logo-mark.png';
 function drawShareCard(cv) {
+  if (!LOGO_IMG.complete) LOGO_IMG.onload = () => drawShareCard(cv);
   const x = cv.getContext('2d'), W = cv.width, H = cv.height, dark = SHARE.look === 'dark';
   const [from, label] = sharePeriod(SHARE.period);
   const tr = all().filter((t) => t.ts >= from), s = stats(tr);
@@ -1684,10 +1679,9 @@ function drawShareCard(cv) {
   const glow = (cx, cy, r, col) => { const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); };
   glow(W / 2, 0, 700, 'rgba(168,85,247,.28)'); glow(W, H, 700, 'rgba(124,58,237,.16)');
   const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
-  g = x.createLinearGradient(80, 80, 180, 180); g.addColorStop(0, '#d8b4fe'); g.addColorStop(0.5, '#a855f7'); g.addColorStop(1, '#7c3aed');
-  x.fillStyle = g; rr(80, 80, 100, 100, 26); x.fill();
-  x.fillStyle = '#ffffff'; x.font = F(900, 42, 'Orbitron'); x.textAlign = 'center'; x.fillText('AG', 130, 145);
-  x.textAlign = 'left'; x.fillStyle = C.ink; x.font = F(900, 38, 'Orbitron'); x.fillText('ANSH TRADER G', 206, 126);
+  x.fillStyle = '#ffffff'; rr(80, 80, 100, 100, 24); x.fill();
+  if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) x.drawImage(LOGO_IMG, 88, 88, 84, 84);
+  x.textAlign = 'left'; x.fillStyle = C.ink; x.font = F(800, 40); x.fillText('ANSH TRADER G', 206, 126);
   x.fillStyle = C.mute; x.font = F(600, 22); x.fillText('T R A D I N G   J O U R N A L', 208, 164);
   x.fillStyle = C.mute; x.font = F(500, 32); x.fillText(label, 80, 296);
   x.fillStyle = C.ink; x.font = F(700, 50); x.fillText((DB.settings.name || 'Trader').slice(0, 24), 80, 360);
@@ -1715,60 +1709,87 @@ let SIG_CH = null, SIG_T = null;
 function stopSignals() { if (SIG_CH) { sb.removeChannel(SIG_CH); SIG_CH = null; } clearInterval(SIG_T); SIG_T = null; }
 const fmtClock = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
 const SIG_PILL = { pending: ['LIVE', 'gold'], win: ['WIN', 'win'], loss: ['LOSS', 'loss'], draw: ['DRAW', 'draw'], na: ['N/A', 'draw'] };
+const sigPair = (p) => ({ base: String(p).replace(/\s*\(?OTC\)?\s*$/i, '').trim(), otc: /otc/i.test(p) });
+const normPair = (x) => String(x).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const sigDay = (iso) => {
+  const d = new Date(iso), k = d.toDateString();
+  return k === new Date().toDateString() ? 'Today' : k === new Date(Date.now() - DAYMS).toDateString() ? 'Yesterday' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
+const ARW = (up) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${up ? '<path d="M7 17L17 7M9 7h8v8"/>' : '<path d="M7 7l10 10M17 9v8H9"/>'}</svg>`;
+let SIG_F = 'all';
 async function signalsView() {
-  const v = $('#view');
-  v.innerHTML = `<div class="grid g4" id="sgStats">${['Today', 'Last 7 days', 'Last 30 days', 'All time'].map((l) => `<div class="panel kpi"><div class="lbl">${l}</div><div class="val">—</div><div class="sub">Loading…</div></div>`).join('')}</div>
-    <div class="grid g21 mt">
-      <div class="panel"><h3>Signal history <span class="note" id="sgUpd">Updates live</span></h3><div id="sgList"><p class="note">Loading…</p></div></div>
-      <div class="grid" style="align-content:start">
-        <div class="panel" id="sgNow"></div>
-        <div class="panel"><h3>How to use signals</h3><div class="note" style="display:grid;gap:7px;font-size:12.5px">
-          <p>• Enter the trade on Quotex at the <b style="color:var(--ink)">start time</b> shown, in the direction shown, with the given expiry.</p>
-          <p>• Use the same pair as the signal — OTC signals on OTC pairs only.</p>
-          <p>• Keep a fixed amount (1–3% of balance). Avoid martingale.</p>
-          <p>• Results are checked automatically after expiry and every signal stays in the history — wins and losses.</p>
-          <p>• Signals are generated by a rule-based strategy from Quotex candles. They are not financial advice and nothing guarantees profit.</p>
-        </div></div>
-      </div>
-    </div>
-    <div class="panel mt" id="sgAn"><p class="note">Loading analytics…</p></div>`;
+  const v = $('#view'), adm = isAdmin();
+  v.innerHTML = `<div class="sg-top"><div class="panel sg-tk" id="sgNow"><p class="note">Loading…</p></div><div class="panel" id="sgStats"></div></div>
+    <div class="panel mt"><div class="sg-hd"><h3>Signals <span class="note">Last 24 hours</span></h3>
+      <div class="seg" id="sgF">${[['all', 'All'], ['win', 'Win'], ['loss', 'Loss']].map(([k, l]) => `<button data-f="${k}" class="${SIG_F === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div id="sgList"></div>
+      <p class="note sg-foot">Enter on Quotex at the entry time, on the same pair, with the same expiry. Results are checked automatically. Signals are not financial advice.</p></div>
+    ${adm ? '<div class="panel mt" id="sgAn"><p class="note">Loading analytics…</p></div>' : ''}`;
+  let rows = [], payouts = {};
+  const list = () => {
+    const f = rows.filter((x) => SIG_F === 'all' || x.status === SIG_F);
+    if (!f.length) return `<p class="empty">${rows.length ? 'Nothing here yet.' : 'No signals in the last 24 hours.'}</p>`;
+    let day = '', out = '';
+    for (const x of f) {
+      const d = sigDay(x.start_at), { base, otc } = sigPair(x.pair), up = x.direction === 'UP', P = SIG_PILL[x.status] || SIG_PILL.na;
+      if (d !== day) { day = d; out += `<div class="sg-day">${d}</div>`; }
+      out += `<div class="sg-row"><span class="mono sg-t">${fmtClock(x.start_at)}</span>
+        <span class="sg-p">${assetIcon(base)}<b>${esc(base)}</b>${otc ? '<em>OTC</em>' : ''}${x.mtg ? `<em>MTG ${x.mtg}</em>` : ''}</span>
+        <span class="sg-d ${up ? 'win' : 'loss'}">${ARW(up)}${up ? 'UP' : 'DOWN'}</span>
+        <span class="sg-x muted">${x.expiry_min}m</span>
+        <span class="sg-r"><span class="pill ${P[1]}">${P[0]}</span></span>
+        <span class="sg-a">${takenFor(x.id) ? '<span class="note">Taken</span>' : x.status === 'pending' ? `<button class="btn sm" data-take="${x.id}">I took it</button>` : ''}</span></div>`;
+    }
+    return out;
+  };
+  const drawList = () => {
+    $('#sgList').innerHTML = list();
+    $$('[data-take]').forEach((b) => (b.onclick = () => takeSignal(rows.find((x) => x.id === +b.dataset.take))));
+  };
+  $$('#sgF button').forEach((b) => (b.onclick = () => { SIG_F = b.dataset.f; $$('#sgF button').forEach((x) => x.classList.toggle('on', x === b)); drawList(); }));
   const draw = async () => {
-    const [st, list] = await Promise.all([
+    const since = new Date(Date.now() - DAYMS).toISOString();
+    const [st, res, la] = await Promise.all([
       Promise.all([1, 7, 30, 0].map((d) => sb.rpc('signal_stats', { p_days: d }))),
-      sb.from('signals').select('*').order('start_at', { ascending: false }).limit(60),
+      sb.from('signals').select('*').gte('start_at', since).order('start_at', { ascending: false }).limit(200),
+      liveAssets().catch(() => []),
     ]);
     if (VIEW !== 'signals') return;
-    $('#sgStats').innerHTML = ['Today', 'Last 7 days', 'Last 30 days', 'All time'].map((l, i) => {
+    payouts = Object.fromEntries((la || []).map((r) => [normPair(r.name), r.payout]));
+    $('#sgStats').innerHTML = `<h3>Accuracy</h3><div class="sg-acc">${['Today', '7 days', '30 days', 'All time'].map((l, i) => {
       const r = (st[i].data && st[i].data[0]) || {};
-      return `<div class="panel kpi"><div class="lbl">${l}</div><div class="val ${r.win_rate == null ? '' : +r.win_rate >= 54 ? 'win' : 'loss'}">${r.win_rate == null ? '—' : num(r.win_rate, 1) + '%'}</div><div class="sub">${r.total || 0} signals · <span class="win">${r.wins || 0}W</span> / <span class="loss">${r.losses || 0}L</span>${+r.draws ? ' / ' + r.draws + 'D' : ''}</div></div>`;
-    }).join('');
-    const rows = list.data || [];
-    const live = rows.find((s) => s.status === 'pending');
-    const now = Date.now();
-    $('#sgNow').innerHTML = live ? (() => {
-      const st0 = Date.parse(live.start_at), en = Date.parse(live.end_at), up = live.direction === 'UP';
-      const phase = now < st0 ? `Starts in <b class="mono" data-cd="${st0}"></b>` : now < en ? `Running · ends in <b class="mono" data-cd="${en}"></b>` : 'Checking result…';
-      return `<h3>Current signal <span class="pill gold">LIVE</span></h3>
-        <div style="text-align:center;padding:6px 0 4px"><div class="note">${esc(live.source === 'quotex' ? 'Quotex' : 'Real market')} · ${live.expiry_min} min expiry${live.mtg ? ' · MTG ' + live.mtg : ''}</div>
-        <div style="font-size:26px;font-weight:800;letter-spacing:-.02em;margin:6px 0">${esc(live.pair)}</div>
-        <div class="${up ? 'win' : 'loss'}" style="font-size:30px;font-weight:800">${up ? '▲ UP' : '▼ DOWN'}</div>
-        <div class="mono" style="margin-top:6px">${fmtClock(live.start_at)} – ${fmtClock(live.end_at)}</div>
-        <p class="note" style="margin-top:8px">${phase}</p>
-        ${takenFor(live.id) ? '<p class="win" style="margin-top:12px;font-weight:700">✓ In your journal — result will be filled in</p>' : '<button class="btn pri" style="margin-top:12px" id="sgLog">✓ I took this trade</button>'}</div>`;
-    })() : `<h3>Current signal</h3><p class="empty">Waiting for the next setup…<br><span style="font-size:12px">New signals appear here instantly.</span></p>`;
-    const lg = $('#sgLog');
-    if (lg && live) lg.onclick = () => takeSignal(live);
-    $('#sgList').innerHTML = rows.length ? `<div class="tw"><table><thead><tr><th>Time</th><th>Pair</th><th>Direction</th><th>Expiry</th><th>Result</th><th></th></tr></thead><tbody>
-      ${rows.map((s) => `<tr><td class="mono muted">${new Date(s.start_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ${fmtClock(s.start_at)}</td><td><b>${esc(s.pair)}</b>${s.mtg ? ` <span class="pill draw">MTG ${s.mtg}</span>` : ''}</td><td class="dir ${s.direction === 'UP' ? 'win' : 'loss'}">${s.direction === 'UP' ? '▲ UP' : '▼ DOWN'}</td><td class="muted">${s.expiry_min}m</td><td><span class="pill ${SIG_PILL[s.status][1]}">${SIG_PILL[s.status][0]}</span></td><td class="r">${takenFor(s.id) ? '<span class="note">✓ Yours</span>' : s.status === 'pending' ? `<button class="btn sm" data-take="${s.id}">I took it</button>` : ''}</td></tr>`).join('')}
-      </tbody></table></div>` : '<p class="empty">No signals yet. When the signal bot is running, signals appear here live.</p>';
-    $$('[data-take]').forEach((b) => (b.onclick = () => takeSignal(rows.find((x) => x.id === +b.dataset.take))));
-    $('#sgUpd').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return `<div><span class="note">${l}</span><b class="mono ${r.win_rate == null ? '' : +r.win_rate >= 54 ? 'win' : 'loss'}">${r.win_rate == null ? '—' : num(r.win_rate, 1) + '%'}</b><small>${r.wins || 0}W · ${r.losses || 0}L</small></div>`;
+    }).join('')}</div>`;
+    rows = res.data || [];
+    const live = rows.find((x) => x.status === 'pending'), last = rows.find((x) => x.status !== 'pending');
+    if (live) {
+      const st0 = Date.parse(live.start_at), en = Date.parse(live.end_at), up = live.direction === 'UP', { base, otc } = sigPair(live.pair), pay = payouts[normPair(live.pair)];
+      $('#sgNow').innerHTML = `<div class="tk-h"><span class="tk-live"><i></i>Live signal</span><span class="note mono">${fmtClock(live.start_at)}</span></div>
+        <div class="tk-pair">${assetIcon(base)}<div><b>${esc(base)}</b><small>${otc ? 'OTC · ' : ''}Quotex${pay ? ` · payout <b>${pay}%</b>` : ''}${live.mtg ? ` · MTG ${live.mtg}` : ''}</small></div></div>
+        <div class="tk-dir ${up ? 'up' : 'dn'}">${ARW(up)}<span>${up ? 'UP' : 'DOWN'}</span><small>${up ? 'Call' : 'Put'}</small></div>
+        <div class="tk-g"><div><small>Entry</small><b class="mono">${fmtClock(live.start_at)}</b></div><div><small>Expiry</small><b class="mono">${live.expiry_min} min</b></div><div><small id="tkPh">—</small><b class="mono" id="tkCd">—</b></div></div>
+        <div class="tk-bar"><i id="tkBar" data-s="${st0}" data-e="${en}"></i></div>
+        ${takenFor(live.id) ? '<p class="tk-ok">In your journal — the result will be filled in automatically.</p>' : '<button class="btn pri tk-go" id="sgLog">I took this trade</button>'}`;
+      const lg = $('#sgLog'); if (lg) lg.onclick = () => takeSignal(live);
+    } else {
+      $('#sgNow').innerHTML = `<div class="tk-h"><span class="tk-idle"><i></i>Waiting for the next signal</span></div>
+        <p class="note" style="margin:10px 0 14px">New signals appear here automatically. Keep this page open.</p>
+        ${last ? `<div class="tk-last"><span class="note">Last signal</span><span>${assetIcon(sigPair(last.pair).base)}<b>${esc(sigPair(last.pair).base)}</b></span><span class="${last.direction === 'UP' ? 'win' : 'loss'}">${last.direction}</span><span class="pill ${(SIG_PILL[last.status] || SIG_PILL.na)[1]}">${(SIG_PILL[last.status] || SIG_PILL.na)[0]}</span></div>` : ''}`;
+    }
+    drawList();
   };
-  const tick = () => $$('[data-cd]').forEach((el) => { const s = Math.max(0, Math.round((+el.dataset.cd - Date.now()) / 1000)); el.textContent = Math.floor(s / 60) + ':' + pad(s % 60); });
+  const tick = () => {
+    const b = $('#tkBar'); if (!b) return;
+    const st0 = +b.dataset.s, en = +b.dataset.e, now = Date.now();
+    const sec = (t) => { const x = Math.max(0, Math.round((t - now) / 1000)); return Math.floor(x / 60) + ':' + pad(x % 60); };
+    $('#tkPh').textContent = now < st0 ? 'Starts in' : now < en ? 'Ends in' : 'Result';
+    $('#tkCd').textContent = now < st0 ? sec(st0) : now < en ? sec(en) : 'Checking…';
+    b.style.width = (now < st0 ? 0 : Math.min(100, ((now - st0) / (en - st0)) * 100)) + '%';
+  };
   await draw(); tick();
   stopSignals();
   window._sigDraw = () => draw().then(tick);
-  signalAnalytics($('#sgAn'));
+  if (adm) signalAnalytics($('#sgAn'));
   let n = 0;
   SIG_T = setInterval(() => { if (VIEW !== 'signals') return stopSignals(); tick(); if (++n % 30 === 0) draw().then(tick); }, 1000);
 }
@@ -1807,14 +1828,14 @@ async function loadLive() {
     const was = LIVE.is_live; LIVE = p.new || LIVE;
     if (!MODE) return;
     shell();
-    if (LIVE.is_live && !was) toast('🔴 We are live now — open the Live page to watch.', 'ok');
+    if (LIVE.is_live && !was) toast('We are live now — open the Live page to watch.', 'ok');
     if (VIEW === 'live') liveView();
     if (VIEW === 'dashboard') liveBanner();
   }).subscribe();
 }
 function liveBanner() {
   const el = $('#liveBanner'); if (!el) return;
-  el.innerHTML = LIVE.is_live ? `<div class="banner" style="border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1);display:flex;align-items:center;gap:12px"><span style="flex:1">🔴 <b>Live now:</b> ${esc(LIVE.title || 'Ansh Trader G live session')}</span><button class="btn pri sm" id="lvGo">Watch</button></div>` : '';
+  el.innerHTML = LIVE.is_live ? `<div class="banner" style="border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1);display:flex;align-items:center;gap:12px"><span style="flex:1"><b>Live now:</b> ${esc(LIVE.title || 'Ansh Trader G live session')}</span><button class="btn pri sm" id="lvGo">Watch</button></div>` : '';
   const g = $('#lvGo'); if (g) g.onclick = () => go('live');
 }
 function liveView() {
@@ -1827,7 +1848,7 @@ function liveView() {
 async function smartFilterAdmin(host) {
   const { data } = await sb.from('bot_settings').select('*').eq('id', 1).maybeSingle();
   const c = data || { auto_filter: true, min_signals: 8, min_winrate: 45, lookback_days: 14 };
-  host.innerHTML = `<h3>🧠 Bot smart filter</h3>
+  host.innerHTML = `<h3>Bot smart filter</h3>
     <p class="note" style="margin-bottom:10px">The bot pauses hours and pairs whose recent signals lost too often. Paused ones come back on their own when the window moves on.</p>
     <div class="row"><label class="f chk" style="flex:0 0 auto"><input type="checkbox" id="sfOn" ${c.auto_filter ? 'checked' : ''}> Filter on</label>
       <label class="f">Pause below win %<input class="i mono" type="number" min="30" max="70" id="sfW" value="${c.min_winrate}"></label>
@@ -1875,11 +1896,11 @@ async function spinCard(host, ch) {
   host.hidden = false;
   const { data: mine } = await sb.from('fund_spins').select('*').eq('challenge_id', ch.id).eq('user_id', USER.id).maybeSingle();
   const total = segs.reduce((a, x) => a + Math.max(0, +x.weight || 0), 0) || 1;
-  host.innerHTML = `<h3>🎡 Fund Spin <span class="note">1 spin per week</span></h3>
-    <div class="spin-w"><div class="wheel"><span class="ptr"></span>${wheelSVG(segs)}<span class="hub">✦</span></div>
+  host.innerHTML = `<h3>Fund Spin <span class="note">1 spin per week</span></h3>
+    <div class="spin-w"><div class="wheel"><span class="ptr"></span>${wheelSVG(segs)}<span class="hub"></span></div>
     <div><p class="note">Spin to see how much fund you can get this week. Then pass the quiz and the interview to receive it.</p>
       <div class="odds">${segs.map((x) => `<div><b>${esc(x.label)}</b><span class="muted">${num((100 * Math.max(0, +x.weight || 0)) / total, 0)}% chance</span></div>`).join('')}</div>
-      <div id="spRes">${mine ? `<div class="banner ok" style="margin:0">🎉 Your fund this week: <b>${esc(mine.label)}</b> — now apply below.</div>` : `<button class="btn pri" id="spGo" style="padding:11px 22px" ${ch.status === 'open' ? '' : 'disabled'}>✦ Spin now</button>`}</div>
+      <div id="spRes">${mine ? `<div class="banner ok" style="margin:0">Your fund this week: <b>${esc(mine.label)}</b> — now apply below.</div>` : `<button class="btn pri" id="spGo" style="padding:11px 22px" ${ch.status === 'open' ? '' : 'disabled'}>Spin now</button>`}</div>
       <p class="note" style="margin-top:8px">The result is picked at random by the server — nobody can change it.</p></div></div>`;
   const svgEl = $('#whSvg', host), n = segs.length;
   if (mine) svgEl.style.transform = `rotate(${360 - ((mine.segment_index + 0.5) * 360) / n}deg)`;
@@ -1887,10 +1908,10 @@ async function spinCard(host, ch) {
   if (b) b.onclick = async () => {
     b.disabled = true; b.textContent = 'Spinning…';
     const { data, error } = await sb.rpc('spin_fund', { p_challenge: ch.id });
-    if (error) { b.disabled = false; b.textContent = '✦ Spin now'; return toast(error.message, 'bad'); }
+    if (error) { b.disabled = false; b.textContent = 'Spin now'; return toast(error.message, 'bad'); }
     const r = data[0];
     svgEl.style.transform = `rotate(${360 * 6 + 360 - ((r.segment_index + 0.5) * 360) / n}deg)`;
-    setTimeout(() => { $('#spRes', host).innerHTML = `<div class="banner ok" style="margin:0">🎉 Your fund this week: <b>${esc(r.label)}</b> — now apply below.</div>`; toast(`You got ${r.label}! Now pass the quiz and interview.`, 'ok'); }, 4800);
+    setTimeout(() => { $('#spRes', host).innerHTML = `<div class="banner ok" style="margin:0">Your fund this week: <b>${esc(r.label)}</b> — now apply below.</div>`; toast(`You got ${r.label}! Now pass the quiz and interview.`, 'ok'); }, 4800);
   };
 }
 const segsToText = (segs) => (segs || []).map((x) => `${x.amount}:${x.weight}`).join(', ');
@@ -1927,14 +1948,14 @@ async function loadAnnouncements() {
   ANN = data || [];
   if (!ANN_CH) ANN_CH = sb.channel('ann-live').on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, async (p) => {
     await loadAnnouncements();
-    if (p.eventType === 'INSERT' && MODE) toast('🔔 ' + (p.new.title || 'New announcement'), 'ok');
+    if (p.eventType === 'INSERT' && MODE) toast('' + (p.new.title || 'New announcement'), 'ok');
     if (MODE) shell();
   }).subscribe();
 }
 function bellModal() {
   localStorage.setItem('atg_ann_seen_' + USER.id, String(Date.now()));
   shell();
-  modal(`<header><h2>🔔 Announcements</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+  modal(`<header><h2>Announcements</h2><button class="ib" data-close aria-label="Close">✕</button></header>
     <div class="bd">${ANN.length ? `<div class="ins">${ANN.map((a) => `<div><b>${esc(a.title)}</b>${a.body ? `<p style="white-space:pre-line">${esc(a.body)}</p>` : ''}<p style="font-size:11px">${new Date(a.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p></div>`).join('')}</div>` : '<p class="empty">No announcements yet.</p>'}</div>`);
 }
 
@@ -1989,7 +2010,7 @@ async function smartFilterBox() {
   const f = data || {};
   if (!f.enabled) return '<p class="note" style="margin-top:10px">Smart filter is off.</p>';
   const hrs = f.hours_blocked || [], prs = f.pairs_blocked || [];
-  return `<div class="banner info" style="margin:12px 0 0">🧠 <b>Smart filter on.</b> The bot skips hours and pairs that won less than ${f.min_winrate}% in the last ${f.lookback_days} days (min ${f.min_signals} signals).
+  return `<div class="banner info" style="margin:12px 0 0"><b>Smart filter on.</b> The bot skips hours and pairs that won less than ${f.min_winrate}% in the last ${f.lookback_days} days (min ${f.min_signals} signals).
     <div style="margin-top:6px">Paused hours (IST): ${hrs.length ? hrs.map((h) => `<b>${pad(h.hour)}:00</b> <span class="muted">(${num(h.wr, 0)}%)</span>`).join(', ') : '<span class="muted">none</span>'}</div>
     <div>Paused pairs: ${prs.length ? prs.map((p) => `<b>${esc(p.pair)}</b> <span class="muted">(${num(p.wr, 0)}%)</span>`).join(', ') : '<span class="muted">none</span>'}</div></div>`;
 }
@@ -2007,7 +2028,7 @@ async function signalAnalytics(host) {
   const all2 = grp(() => 'all')[0];
   host.innerHTML = `<h3>Signal analytics <span class="note">Last 30 days · ${all2.n} finished signals · ${num(all2.wr, 1)}% win · break-even ≈ 54%</span></h3>
     <div class="grid g2">${table('By pair', grp((r) => r.pair))}${table('By hour (IST)', grp((r) => pad(istHour(r.start_at)) + ':00'))}${table('By direction', grp((r) => (r.direction === 'UP' ? '▲ UP' : '▼ DOWN')), 1)}${table('Normal vs MTG', grp((r) => (r.mtg ? 'MTG step ' + r.mtg : 'First entry')), 1)}</div>
-    <p class="note" style="margin-top:10px">Green = above break-even.</p><div id="sfBox"></div>`;
+    <p class="note" style="margin-top:10px">Green = above break-even. Only you (admin) can see this section.</p><div id="sfBox"></div>`;
   smartFilterBox().then((h) => { const b = $('#sfBox', host); if (b) b.innerHTML = h; }).catch(() => {});
 }
 
@@ -2025,8 +2046,8 @@ async function leaderboardView() {
   const sign = (r) => (+r.net > 0 ? '+' : +r.net < 0 ? '−' : '') + esc(r.currency || '₹') + num(Math.abs(r.net), 0);
   const minN = LBP2 === 'day' ? 3 : 10;
   $('#lbMain').innerHTML = `<div class="panel lb-me"><span class="av" style="width:40px;height:40px">${esc(initials(DB.settings.name))}</span><div style="flex:1"><b>${esc(DB.settings.name)}</b><div class="note">Your position · ${me ? '#' + me.rank : `not ranked (min ${minN} trades)`}</div></div>${me ? `<b class="mono ${cls(+me.roi)}" style="font-size:18px">${+me.roi > 0 ? '+' : ''}${num(me.roi, 1)}%</b>` : ''}</div>
-    ${top.length ? `<div class="podium2 mt">${[1, 0, 2].filter((i) => top[i]).map((i) => { const r = top[i]; return `<div class="pd p${i + 1}">${i === 0 ? '<div class="crown">👑</div>' : ''}<span class="av">${esc(initials(r.display_name))}</span><b>${esc(r.display_name)}</b><span class="mono ${cls(+r.roi)}">${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</span><div class="pd-bar">#${i + 1}</div></div>`; }).join('')}</div>` : ''}
-    <div class="panel mt"><h3>Top traders <span class="note">${data.length} ranked</span></h3>${data.length ? `<div class="lb-list">${data.slice(0, 50).map((r) => `<div class="lb-row${r.is_me ? ' me' : ''}"><span class="lb-rk">${r.rank <= 3 ? ['👑', '🥈', '🥉'][r.rank - 1] : r.rank}</span><span class="av">${esc(initials(r.display_name))}</span><span class="lb-nm"><b>${esc(r.display_name)}</b><small>${num(r.win_rate || 0, 0)}% accuracy · ${r.trades} trades</small></span><span class="lb-v"><b class="mono ${cls(+r.roi)}">${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</b><small class="${cls(+r.net)}">${sign(r)}</small></span></div>`).join('')}</div>` : '<p class="empty">No one is ranked yet. Be the first!</p>'}</div>`;
+    ${top.length ? `<div class="podium2 mt">${[1, 0, 2].filter((i) => top[i]).map((i) => { const r = top[i]; return `<div class="pd p${i + 1}"><span class="av">${esc(initials(r.display_name))}</span><b>${esc(r.display_name)}</b><span class="mono ${cls(+r.roi)}">${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</span><div class="pd-bar">#${i + 1}</div></div>`; }).join('')}</div>` : ''}
+    <div class="panel mt"><h3>Top traders <span class="note">${data.length} ranked</span></h3>${data.length ? `<div class="lb-list">${data.slice(0, 50).map((r) => `<div class="lb-row${r.is_me ? ' me' : ''}"><span class="lb-rk">${r.rank}</span><span class="av">${esc(initials(r.display_name))}</span><span class="lb-nm"><b>${esc(r.display_name)}</b><small>${num(r.win_rate || 0, 0)}% accuracy · ${r.trades} trades</small></span><span class="lb-v"><b class="mono ${cls(+r.roi)}">${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</b><small class="${cls(+r.net)}">${sign(r)}</small></span></div>`).join('')}</div>` : '<p class="empty">No one is ranked yet. Be the first!</p>'}</div>`;
   const totm = (last.data || [])[0];
   $('#lbSide').innerHTML = `<div class="panel totm"><span class="ch-badge">Featured</span><h3 style="margin:10px 0 2px">Trader of the Month</h3><p class="note">${MON[(new Date().getMonth() + 11) % 12]} — highest ROI wins the crown</p>
       <button class="totm-crown" id="totmBtn">${TOTM_SHOWN && totm ? `<div class="crown" style="font-size:34px">👑</div><b style="font-size:18px">${esc(totm.display_name)}</b><span class="mono win">${+totm.roi > 0 ? '+' : ''}${num(totm.roi, 1)}% ROI</span>` : '<div class="crown" style="font-size:40px">👑</div><span class="note">Tap the crown to reveal the winner</span>'}</button></div>
@@ -2039,7 +2060,7 @@ async function adminTop(host) {
   const [st, an] = await Promise.all([sb.rpc('admin_stats'), sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(10)]);
   const s = (st.data && st.data[0]) || {};
   host.innerHTML = `<div class="grid g4">${[['Members', s.members, `+${s.new_7d || 0} this week`], ['New today', s.new_today, 'sign-ups'], ['Active today', s.active_today, `${s.active_7d || 0} in 7 days`], ['Trades today', s.trades_today, `${s.signals_today || 0} signals today`]].map(([l, v, sub]) => `<div class="panel kpi"><div class="lbl">${l}</div><div class="val">${v ?? '—'}</div><div class="sub">${sub}</div></div>`).join('')}</div>
-    <div class="panel mt"><h3>🔔 Send announcement <span class="note">Every member sees it in the bell</span></h3>
+    <div class="panel mt"><h3>Send announcement <span class="note">Every member sees it in the bell</span></h3>
       <div class="row"><label class="f" style="flex:1 1 200px">Title<input class="i" id="anT" maxlength="100" placeholder="e.g. Live today at 9 PM"></label><label class="f" style="flex:2 1 260px">Message (optional)<input class="i" id="anB" maxlength="1000" placeholder="Details…"></label><button class="btn pri" id="anGo" style="flex:0 0 auto">Send</button></div>
       ${(an.data || []).length ? `<div class="ins" style="margin-top:12px">${an.data.map((a) => `<div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:1"><b>${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ''}</span><button class="btn sm dan" data-an="${a.id}">Delete</button></div>`).join('')}</div>` : ''}</div>`;
   $('#anGo').onclick = async () => {
@@ -2054,7 +2075,7 @@ async function adminTop(host) {
 /* ================= Hindi / English ================= */
 const HI = {
   'Dashboard': 'Dashboard', 'Quotex Signals': 'Quotex Signals', 'Trade History': 'Trade History', 'Calendar': 'Calendar', 'Analytics': 'Analytics',
-  'Smart Coach': 'Smart Coach', 'Money Management': 'Paisa Management', 'Funded Challenge': 'Funded Challenge', 'Live': 'Live', 'Leaderboard': 'Leaderboard',
+  'Money Management': 'Paisa Management', 'Funded Challenge': 'Funded Challenge', 'Live': 'Live', 'Leaderboard': 'Leaderboard',
   'Rules': 'Niyam', 'Settings': 'Settings', 'Admin': 'Admin', 'Member': 'Member', 'More': 'Aur',
   "Here's your trading performance overview": 'Aapki trading ka poora haal', 'Today': 'Aaj', 'Current balance': 'Abhi ka balance', 'Total P&L': 'Kul Profit/Loss',
   'Win rate': 'Jeet %', 'Streak': 'Lagatar', 'Biggest win': 'Sabse badi jeet', 'Best day': 'Sabse achha din', 'Equity curve': 'Balance graph',
@@ -2067,14 +2088,14 @@ const HI = {
   'Last 7 days': 'Pichhle 7 din', 'Last 30 days': 'Pichhle 30 din', 'All time': 'Shuru se ab tak', 'This month': 'Is mahine',
   'I took this trade': 'Maine yeh trade liya', 'Add to my journal': 'Journal mein jodo', 'Waiting for the next setup…': 'Agle signal ka intezaar…',
   'Weekly Funded Challenge': 'Weekly Funded Challenge', 'Apply for this week': 'Is hafte apply karo', 'How it works': 'Kaise kaam karta hai',
-  'Your eligibility': 'Aapki yogyata', 'Hall of fame': 'Hall of fame', 'Rules & safety': 'Niyam aur suraksha', 'Fund Spin': 'Fund Spin', '✦ Spin now': '✦ Spin karo',
+  'Your eligibility': 'Aapki yogyata', 'Hall of fame': 'Hall of fame', 'Rules & safety': 'Niyam aur suraksha', 'Fund Spin': 'Fund Spin', 'Spin now': '✦ Spin karo',
   'Top traders': 'Top traders', 'Trader of the Month': 'Mahine ka Trader', 'How does the ranking work?': 'Ranking kaise hoti hai?',
   'Save settings': 'Settings save karo', 'Account': 'Account', 'Log out': 'Log out', 'Change password': 'Password badlo',
   'Profile & defaults': 'Profile aur default', 'Daily risk limits': 'Roz ki risk limit', 'Lists': 'Lists', 'Data': 'Data',
   'Save': 'Save', 'Cancel': 'Cancel', 'Delete': 'Delete', 'Update': 'Update', 'Save trade': 'Trade save karo', 'New trade': 'Naya trade', 'Edit trade': 'Trade badlo',
   'Notes': 'Notes', 'Emotion': 'Mood', 'Strategy / setup': 'Strategy / setup', 'Mistakes (if any)': 'Galtiyan (agar hui)', 'Select trade pair': 'Trade pair chuno',
   'Currencies': 'Currencies', 'Crypto': 'Crypto', 'Commodities': 'Commodities', 'Stocks': 'Stocks', 'Search': 'Dhundho',
-  'Install app': 'App install karo', 'Announcements': 'Suchnayein', '📲 Install app': '📲 App install karo', '🔔 Announcements': '🔔 Suchnayein',
+  'Install app': 'App install karo', 'Announcements': 'Suchnayein', 'Install app': 'App install karo', 'Announcements': 'Suchnayein',
   'Good morning,': 'Good morning,', 'Good afternoon,': 'Namaste,', 'Good evening,': 'Shubh sandhya,',
   'Watch our live sessions here': 'Hamare live session yahan dekho', 'Live signals from our Quotex bot': 'Hamare Quotex bot ke live signals',
   'All your trades — filter, edit and export': 'Aapke saare trades — filter, edit aur export', 'Daily results and journal notes': 'Roz ke result aur journal notes',
@@ -2134,11 +2155,11 @@ async function challengeView() {
   const status = ch ? CH_STATUS[ch.status] : null;
   const preview = Math.round(25 * Math.min(Math.max(((+st.win_rate || 0) - 45) / 25, 0), 1) + 20 * (+st.green_days || 0) / 100 + 15 * Math.min(+st.discipline || 0, 100) / 100);
   const appBox = !ch ? '<div class="banner info">The next challenge has not been announced yet. Keep logging your trades and following your rules — they count towards selection.</div>'
-    : mine ? `<div class="banner ${mine.status === 'selected' ? 'ok' : mine.status === 'rejected' ? 'bad' : 'info'}">${mine.status === 'selected' ? '🎉 <b>You are selected!</b> We will contact you on Telegram' + (mine.telegram ? ` (${esc(mine.telegram)})` : '') + '.' : mine.status === 'interview' ? `🎤 <b>Interview scheduled</b>${mine.interview_at ? ' — ' + new Date(mine.interview_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${mine.interview_note ? `<br><span class="muted">${esc(mine.interview_note)}</span>` : ''}` : mine.status === 'shortlisted' ? '⭐ <b>You are shortlisted.</b> Interview details coming soon.' : mine.status === 'rejected' ? 'Not selected this week. Try again next week.' : '✓ <b>Application received.</b> Score <b>' + mine.score + '/100</b> · quiz ' + mine.quiz_score + '/10'}</div>`
+    : mine ? `<div class="banner ${mine.status === 'selected' ? 'ok' : mine.status === 'rejected' ? 'bad' : 'info'}">${mine.status === 'selected' ? '<b>You are selected!</b> We will contact you on Telegram' + (mine.telegram ? ` (${esc(mine.telegram)})` : '') + '.' : mine.status === 'interview' ? `<b>Interview scheduled</b>${mine.interview_at ? ' — ' + new Date(mine.interview_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${mine.interview_note ? `<br><span class="muted">${esc(mine.interview_note)}</span>` : ''}` : mine.status === 'shortlisted' ? '<b>You are shortlisted.</b> Interview details coming soon.' : mine.status === 'rejected' ? 'Not selected this week. Try again next week.' : '✓ <b>Application received.</b> Score <b>' + mine.score + '/100</b> · quiz ' + mine.quiz_score + '/10'}</div>`
     : ch.status === 'open' ? `<button class="btn gold" id="chApply" ${okT ? '' : 'disabled'} style="padding:11px 20px">Apply for this week</button>${okT ? '' : `<p class="note" style="margin-top:8px">Log at least ${minT} trades in the last 30 days to apply.</p>`}`
     : '<div class="banner info">Applications for this week are closed.</div>';
   v.innerHTML = `<div class="ch-hero">
-      <span class="ch-badge">🏆 Weekly Funded Challenge</span>
+      <span class="ch-badge">Weekly Funded Challenge</span>
       <h2>${ch ? esc(ch.title) : 'Weekly Funded Challenge'}</h2>
       <p>Every week one skilled member trades our account and keeps <b style="color:var(--ink)">100% of the profit</b>.</p>
       ${ch ? `<div class="ch-stats"><div><span>Week</span><b>${weekLabel(ch.week_start)}</b></div><div><span>Account</span><b>${esc(ch.account_size || '—')}</b></div><div><span>Status</span><b class="${status[1]}">${status[0]}</b></div>${ch.winner_name && ch.status !== 'open' ? `<div><span>Trader</span><b class="gold">${esc(ch.winner_name)}</b></div>` : ''}</div>` : ''}
@@ -2440,7 +2461,7 @@ function showLanding() {
   ];
   const cal = 'wwlwnwwlwwlnwwwlwwnlwwwlwnwwlww';
   h.innerHTML = `<nav class="ln-nav"><div class="ln-in">
-      <a class="brand" href="#" data-top><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" data-top><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       <div class="ln-links">${[['features', 'Features'], ['challenge', 'Funded Challenge'], ['security', 'Security'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
       <button class="btn ghost pill hide-m" data-auth="login">Log in</button><button class="btn white pill" data-auth="signup">Start now</button>
     </div></nav>
@@ -2455,7 +2476,7 @@ function showLanding() {
       </div>
       <div class="mock-w">
         <div class="mock" aria-label="Product preview with sample data">
-          <div class="mock-top"><span class="brand" style="padding:0"><span class="logo" style="width:26px;height:26px;font-size:10px">AG</span></span>
+          <div class="mock-top"><span class="brand" style="padding:0"><span class="logo" style="width:26px;height:26px"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span></span>
             <span>EUR/USD (OTC)<b>1.0842</b></span><span>Win rate<b style="color:#a855f7">61.2%</b></span><span>Net P&amp;L<b style="color:#3ad29f">+₹4,280</b></span><span class="hm2">Trade Score<b>78 / 100</b></span><span class="hm2" style="margin-left:auto">Sample data</span></div>
           <div class="mock-body">
             <div class="mock-side">
@@ -2466,7 +2487,7 @@ function showLanding() {
               <div class="mock-btns"><span class="u">▲ UP</span><span class="d">▼ DOWN</span></div>
               <div class="mock-btns"><span class="u" style="background:linear-gradient(180deg,#3ad29f,#1fb47f);color:#04150e">WIN</span><span class="d">LOSS</span></div>
               <div class="row2" style="margin-top:6px"><span>Today</span><b style="color:#3ad29f">+₹255.00</b></div>
-              <div class="row2"><span>Streak</span><b style="color:#a855f7">🔥 4 wins</b></div>
+              <div class="row2"><span>Streak</span><b style="color:#a855f7">4 wins</b></div>
             </div>
             <div class="mock-ch" id="mockCh">${candlesSVG()}</div>
           </div>
@@ -2474,7 +2495,7 @@ function showLanding() {
         <div class="fog"></div>
       </div>
     </header>
-    <div class="trust"><p>Everything a binary options trader needs — in one place</p><div class="mq"><div class="mq-t">${[0, 1].map(() => ['Trade Score', 'Smart Coach', 'Equity curve', 'Calendar journal', 'Weekly Funded Challenge', 'Leaderboard', 'Money management', 'Share cards', 'CSV import'].map((x) => `<span>${x}</span>`).join('')).join('')}</div></div></div>
+    <div class="trust"><p>Everything a binary options trader needs — in one place</p><div class="mq"><div class="mq-t">${[0, 1].map(() => ['Trade Score', 'Live signals', 'Equity curve', 'Calendar journal', 'Weekly Funded Challenge', 'Leaderboard', 'Money management', 'Share cards', 'CSV import'].map((x) => `<span>${x}</span>`).join('')).join('')}</div></div></div>
 
     <section class="ln-sec" id="ln-features"><div class="ln-in">
       <div class="ln-h rv"><span class="ln-tag">• Why us</span><h2>Why traders choose our journal</h2><p>Built specifically for binary options traders who want clarity, discipline and real progress.</p></div>
@@ -2485,7 +2506,7 @@ function showLanding() {
         </div>
         <div class="gauge-c rv"><h3>Trade Score</h3><small>Your trading habits, scored 0–100</small>${gaugeSVG(78)}<div class="gv">78</div><small>Win rate · Consistency · Discipline · Risk · Recovery · Overtrading</small></div>
         <div class="col">
-          <div class="gcard rv"><h4>Smart Coach ${ic('coach')}</h4><p>Automatic insights: weak hours, revenge trades, martingale and overtrading.</p></div>
+          <div class="gcard rv"><h4>Live signals ${ic('signals')}</h4><p>Signals from our Quotex bot with results checked automatically.</p></div>
           <div class="gcard rv"><h4>Risk alerts ${ic('pulse')}</h4><p>Daily loss limit, profit target and losing-streak warnings while you trade.</p></div>
         </div>
       </div>
@@ -2493,7 +2514,7 @@ function showLanding() {
 
     <section class="ln-sec" id="ln-challenge" style="padding-top:0"><div class="ln-in">
       <div class="fund rv">
-        <div><span class="ln-tag">🏆 Weekly Funded Challenge</span>
+        <div><span class="ln-tag">Weekly Funded Challenge</span>
           <h2>Skill gets funded.<br><span class="gold-t">You keep 100% of the profit.</span></h2>
           <p>Every week one member trades our funded account live. No lucky draw — selection is based on what you know and how you trade.</p>
           <div class="ln-cta" style="justify-content:flex-start"><button class="btn pri pill" data-auth="signup">Join and apply →</button></div></div>
@@ -2509,15 +2530,15 @@ function showLanding() {
     <section class="ln-sec" id="ln-security"><div class="ln-in">
       <div class="ln-h rv"><span class="ln-tag">• Why trust us</span><h2>Security &amp; privacy you can trust</h2><p>Your journal is private, your account is protected, and we never touch your broker login.</p></div>
       <div class="sec-grid">
-        <div class="col"><div class="gcard rv"><div class="sec-i">🔒</div><h4 style="justify-content:center">Private by default</h4><p>Only you can see your trades — enforced by the database.</p></div><div class="gcard rv"><div class="sec-i">✉️</div><h4 style="justify-content:center">Gmail sign-in</h4><p>One account per Gmail address. No anonymous access.</p></div></div>
+        <div class="col"><div class="gcard rv"><div class="sec-i">${ic('admin')}</div><h4 style="justify-content:center">Private by default</h4><p>Only you can see your trades — enforced by the database.</p></div><div class="gcard rv"><div class="sec-i">${ic('settings')}</div><h4 style="justify-content:center">Gmail sign-in</h4><p>One account per Gmail address. No anonymous access.</p></div></div>
         <div class="shield-c rv">${SHIELD}<h3>We never ask for your Quotex password, OTP or money</h3><p>Fake accounts use the Ansh Trader G name to scam people. If anyone asks you for a password or payment, it is a fraud.</p><a class="btn ghost pill" href="../">View fraud notice</a></div>
-        <div class="col"><div class="gcard rv"><div class="sec-i">🛡️</div><h4 style="justify-content:center">Server-checked results</h4><p>P&amp;L and challenge scores are calculated on the server, not typed in.</p></div><div class="gcard rv"><div class="sec-i">🚫</div><h4 style="justify-content:center">No data selling</h4><p>Your data is used only to run your journal — never sold or shared.</p></div></div>
+        <div class="col"><div class="gcard rv"><div class="sec-i">${ic('rules')}</div><h4 style="justify-content:center">Server-checked results</h4><p>P&amp;L and challenge scores are calculated on the server, not typed in.</p></div><div class="gcard rv"><div class="sec-i">${ic('wallet')}</div><h4 style="justify-content:center">No data selling</h4><p>Your data is used only to run your journal — never sold or shared.</p></div></div>
       </div>
     </div></section>
 
     <section class="ln-sec" style="padding-top:0"><div class="ln-in">
       <div class="free-c rv"><span class="ln-tag">✦ Free forever</span><div class="amt gold-t">₹0</div><p class="note">for every member · no card required</p>
-        <ul><li>Unlimited trades and cloud sync</li><li>Dashboard, Trade Score and Smart Coach</li><li>Reports, calendar and money management</li><li>Leaderboard and share cards</li><li>Weekly Funded Challenge eligibility</li></ul>
+        <ul><li>Unlimited trades and cloud sync</li><li>Dashboard, Trade Score and live signals</li><li>Reports, calendar and money management</li><li>Leaderboard and share cards</li><li>Weekly Funded Challenge eligibility</li></ul>
         <button class="btn pri pill" data-auth="signup" style="width:100%;padding:13px">Create free account</button></div>
     </div></section>
 
@@ -2528,7 +2549,7 @@ function showLanding() {
     </div></section>
 
     <footer class="ln-foot"><div class="ln-in">
-      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a><p class="note">The trading journal of the Ansh Trader G community. Log every trade, find your edge, get funded.</p></div>
+      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a><p class="note">The trading journal of the Ansh Trader G community. Log every trade, find your edge, get funded.</p></div>
       <div><h5>Product</h5>${[['features', 'Features'], ['challenge', 'Funded Challenge'], ['security', 'Security'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
       <div><h5>Safety</h5><a href="../">Fraud notice</a><a href="../#official">Official channels</a><a href="../#disclaimer">Disclaimer</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a></div>
       <div><h5>Account</h5><button data-auth="login">Log in</button><button data-auth="signup">Create account</button></div>
@@ -2585,7 +2606,7 @@ function showAuth(mode = 'login') {
   const h = $('#authHost'); h.hidden = false;
   const su = mode === 'signup', fg = mode === 'forgot';
   h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="af" novalidate>
-      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       ${fg ? '<h2>Reset your password</h2><p class="note">Enter your Gmail address and we will send you a reset link.</p>'
         : `<h2>${su ? 'Create your account' : 'Welcome back'}</h2><p class="note">${su ? 'Free for members. Gmail addresses only.' : 'Log in to your trading journal.'}</p>
            <button type="button" class="gbtn" id="aG">${GICON}Continue with Google</button><div class="or">or</div>
@@ -2660,7 +2681,7 @@ function showAuth(mode = 'login') {
 function showOtp() {
   const h = $('#authHost');
   h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="of" novalidate>
-      <a class="brand" href="#" id="oHome" style="padding:0 0 4px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" id="oHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       <h2>Log in with a code</h2><p class="note">No password needed — we email you a one-time code.</p>
       <label class="f">Gmail address<input class="i" id="oE" type="email" autocomplete="email" placeholder="you@gmail.com"></label>
       <label class="f" id="oCW" hidden>Code from your email<input class="i mono" id="oC" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="12345678" style="font-size:20px;letter-spacing:4px;text-align:center"></label>
