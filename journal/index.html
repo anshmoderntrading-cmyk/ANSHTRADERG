@@ -575,6 +575,7 @@ function save() {
 /* ================= cloud (Supabase) ================= */
 const SB_URL = 'https://zwnqdyvwyqixmyhejxdo.supabase.co';
 const SB_KEY = 'sb_publishable_kf_JPta6uNR_UGg-5CkGAA_v2Sq-Yjn';
+const BOOT_URL = { h: location.hash, s: location.search }; // read before supabase-js handles the URL
 const sb = window.supabase && window.supabase.createClient ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 let MODE = null, USER = null, PROFILE = null;
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
@@ -2560,6 +2561,17 @@ const authMsg = (m) => {
   return k;
 };
 const GICON = '<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+function authUrlError() {
+  const h = BOOT_URL.h.startsWith('#') ? BOOT_URL.h.slice(1) : '';
+  const p = new URLSearchParams(h + '&' + BOOT_URL.s.slice(1));
+  const e = p.get('error'), d = p.get('error_description') || '', c = p.get('error_code') || '';
+  if (!e && !d) return null;
+  history.replaceState(null, '', location.pathname);
+  if (/otp_expired|expired|invalid/i.test(c + ' ' + d)) return 'This link has expired or was already used. Log in again, or ask for a new link.';
+  if (/only gmail|database error saving new user/i.test(d)) return 'Only Gmail accounts can register.';
+  if (/access_denied/i.test(e) && !d) return 'Sign-in was cancelled.';
+  return authMsg(d || e);
+}
 let GOOGLE_ON = null;
 async function googleEnabled() {
   if (GOOGLE_ON !== null) return GOOGLE_ON;
@@ -2593,6 +2605,16 @@ function showAuth(mode = 'login') {
   $$('#authHost [data-m]').forEach((b) => (b.onclick = () => showAuth(b.dataset.m)));
   const ao = $('#aOtp'); if (ao) ao.onclick = showOtp;
   const err = (m, ok) => { const e = $('#aErr'); e.className = ok ? 'okm' : 'err'; e.textContent = m; };
+  const resendBtn = (email) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lnk'; b.style.marginTop = '6px'; b.textContent = 'Resend confirmation email';
+    b.onclick = async () => {
+      b.disabled = true;
+      const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: JOURNAL_URL } });
+      err(error ? authMsg(error.message) : '✓ Sent again. Check your Gmail inbox and spam.', !error);
+    };
+    $('#aErr').append(document.createElement('br'), b);
+  };
   const g = $('#aG');
   if (g) g.onclick = async () => {
     if (!sb) return err('Sign-in service did not load. Please refresh.');
@@ -2625,12 +2647,12 @@ function showAuth(mode = 'login') {
       busy(false);
       if (error) return err(authMsg(error.message));
       if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return err('An account with this email already exists. Please log in.');
-      if (!data.session) return err('✓ Account created! Open the confirmation link sent to your Gmail, then log in.', true);
+      if (!data.session) { err('✓ Account created! Open the confirmation link sent to your Gmail, then log in.', true); resendBtn(email); return; }
       return startCloud(data.session.user);
     }
     const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
     busy(false);
-    if (error) return err(authMsg(error.message));
+    if (error) { err(authMsg(error.message)); if (/email not confirmed/i.test(error.message)) resendBtn(email); return; }
     startCloud(data.user);
   };
   setTimeout(() => { const f = $(su ? '#aN' : '#aE'); if (f && innerWidth > 820) f.focus(); }, 50);
@@ -2759,6 +2781,8 @@ window.addEventListener('resize', () => {
       if (data.session) return startCloud(data.session.user);
     } catch (e) { /* offline: fall through */ }
   }
+  const ue = authUrlError();
+  if (ue) { showAuth('login'); const e = $('#aErr'); if (e) { e.className = 'err'; e.textContent = ue; } return; }
   if (location.hash === '#login' || location.hash === '#signup') return showAuth(location.hash.slice(1));
   showLanding();
 })();
