@@ -7,7 +7,8 @@
 <meta name="description" content="Ansh Trader G Journal — a free, professional trading journal for Quotex and binary options traders. Analytics, Trade Score, live signals, leaderboard and a weekly funded account challenge.">
 <title>Ansh Trader G — Quotex Trading Journal</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="ATG Journal">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#07050d;--panel:#100c1a;--panel2:#171226;--panel3:#1e1730;--line:#241c3a;--line2:#352a52;--ink:#f1eefb;--mute:#9a93b5;
@@ -44,7 +45,7 @@ a{color:var(--cyan)}
 .app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
 .rail{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;text-decoration:none;color:var(--ink)}
-.logo{width:34px;height:34px;border-radius:10px;background:#7c3aed;display:grid;place-items:center;font:700 13px var(--f-head);color:var(--on-gold,#ffffff);flex:none;box-shadow:0 4px 14px rgba(168,85,247,.35)}
+.logo{width:34px;height:34px;border-radius:9px;background:#ffffff;display:grid;place-items:center;padding:3px;overflow:hidden;flex:none;box-shadow:0 4px 14px rgba(168,85,247,.35)}
 .brand b{font:700 13px/1.15 var(--f-head);letter-spacing:.2px;white-space:nowrap}
 .brand small{display:block;font:600 9.5px var(--f-body);letter-spacing:2.2px;color:var(--mute);text-transform:uppercase;margin-top:3px}
 .grp{font-size:10.5px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute);padding:14px 12px 6px;opacity:.8}
@@ -508,6 +509,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
   .sg-x{display:none}.sg-a{grid-column:1/-1;text-align:left}.sg-a:empty{display:none}
   .sg-t{font-size:11.5px}.sg-p .flags{display:none}
 }
+.logo img{width:100%;height:100%;object-fit:contain;display:block}
 </style>
 </head>
 <body>
@@ -932,7 +934,7 @@ const isAdmin = () => !!(PROFILE && PROFILE.is_admin);
 const initials = (n) => String(n || 'T').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 function shell() {
   const navBtn = (k) => (k === 'admin' && !isAdmin() ? '' : `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k]}${k === 'live' && LIVE.is_live ? '<span class="pill-new">LIVE</span>' : ''}</button>`);
-  $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+  $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
     <div style="height:6px"></div>${NAV.map(([g, ks]) => ks.map(navBtn).join('')).join('')}
     <div class="sp"></div>
     ${isStandalone() ? '' : '<button class="btn install" id="railInst">Install app</button>'}
@@ -1663,7 +1665,9 @@ function shareView() {
   };
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(draw);
 }
+const LOGO_IMG = new Image(); LOGO_IMG.src = 'icons/logo-mark.png';
 function drawShareCard(cv) {
+  if (!LOGO_IMG.complete) LOGO_IMG.onload = () => drawShareCard(cv);
   const x = cv.getContext('2d'), W = cv.width, H = cv.height, dark = SHARE.look === 'dark';
   const [from, label] = sharePeriod(SHARE.period);
   const tr = all().filter((t) => t.ts >= from), s = stats(tr);
@@ -1675,10 +1679,9 @@ function drawShareCard(cv) {
   const glow = (cx, cy, r, col) => { const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); };
   glow(W / 2, 0, 700, 'rgba(168,85,247,.28)'); glow(W, H, 700, 'rgba(124,58,237,.16)');
   const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
-  g = x.createLinearGradient(80, 80, 180, 180); g.addColorStop(0, '#d8b4fe'); g.addColorStop(0.5, '#a855f7'); g.addColorStop(1, '#7c3aed');
-  x.fillStyle = g; rr(80, 80, 100, 100, 26); x.fill();
-  x.fillStyle = '#ffffff'; x.font = F(900, 42, 'Orbitron'); x.textAlign = 'center'; x.fillText('AG', 130, 145);
-  x.textAlign = 'left'; x.fillStyle = C.ink; x.font = F(900, 38, 'Orbitron'); x.fillText('ANSH TRADER G', 206, 126);
+  x.fillStyle = '#ffffff'; rr(80, 80, 100, 100, 24); x.fill();
+  if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) x.drawImage(LOGO_IMG, 88, 88, 84, 84);
+  x.textAlign = 'left'; x.fillStyle = C.ink; x.font = F(800, 40); x.fillText('ANSH TRADER G', 206, 126);
   x.fillStyle = C.mute; x.font = F(600, 22); x.fillText('T R A D I N G   J O U R N A L', 208, 164);
   x.fillStyle = C.mute; x.font = F(500, 32); x.fillText(label, 80, 296);
   x.fillStyle = C.ink; x.font = F(700, 50); x.fillText((DB.settings.name || 'Trader').slice(0, 24), 80, 360);
@@ -2458,7 +2461,7 @@ function showLanding() {
   ];
   const cal = 'wwlwnwwlwwlnwwwlwwnlwwwlwnwwlww';
   h.innerHTML = `<nav class="ln-nav"><div class="ln-in">
-      <a class="brand" href="#" data-top><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" data-top><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       <div class="ln-links">${[['features', 'Features'], ['challenge', 'Funded Challenge'], ['security', 'Security'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
       <button class="btn ghost pill hide-m" data-auth="login">Log in</button><button class="btn white pill" data-auth="signup">Start now</button>
     </div></nav>
@@ -2473,7 +2476,7 @@ function showLanding() {
       </div>
       <div class="mock-w">
         <div class="mock" aria-label="Product preview with sample data">
-          <div class="mock-top"><span class="brand" style="padding:0"><span class="logo" style="width:26px;height:26px;font-size:10px">AG</span></span>
+          <div class="mock-top"><span class="brand" style="padding:0"><span class="logo" style="width:26px;height:26px"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span></span>
             <span>EUR/USD (OTC)<b>1.0842</b></span><span>Win rate<b style="color:#a855f7">61.2%</b></span><span>Net P&amp;L<b style="color:#3ad29f">+₹4,280</b></span><span class="hm2">Trade Score<b>78 / 100</b></span><span class="hm2" style="margin-left:auto">Sample data</span></div>
           <div class="mock-body">
             <div class="mock-side">
@@ -2546,7 +2549,7 @@ function showLanding() {
     </div></section>
 
     <footer class="ln-foot"><div class="ln-in">
-      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a><p class="note">The trading journal of the Ansh Trader G community. Log every trade, find your edge, get funded.</p></div>
+      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a><p class="note">The trading journal of the Ansh Trader G community. Log every trade, find your edge, get funded.</p></div>
       <div><h5>Product</h5>${[['features', 'Features'], ['challenge', 'Funded Challenge'], ['security', 'Security'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
       <div><h5>Safety</h5><a href="../">Fraud notice</a><a href="../#official">Official channels</a><a href="../#disclaimer">Disclaimer</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a></div>
       <div><h5>Account</h5><button data-auth="login">Log in</button><button data-auth="signup">Create account</button></div>
@@ -2603,7 +2606,7 @@ function showAuth(mode = 'login') {
   const h = $('#authHost'); h.hidden = false;
   const su = mode === 'signup', fg = mode === 'forgot';
   h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="af" novalidate>
-      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       ${fg ? '<h2>Reset your password</h2><p class="note">Enter your Gmail address and we will send you a reset link.</p>'
         : `<h2>${su ? 'Create your account' : 'Welcome back'}</h2><p class="note">${su ? 'Free for members. Gmail addresses only.' : 'Log in to your trading journal.'}</p>
            <button type="button" class="gbtn" id="aG">${GICON}Continue with Google</button><div class="or">or</div>
@@ -2678,7 +2681,7 @@ function showAuth(mode = 'login') {
 function showOtp() {
   const h = $('#authHost');
   h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="of" novalidate>
-      <a class="brand" href="#" id="oHome" style="padding:0 0 4px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" id="oHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       <h2>Log in with a code</h2><p class="note">No password needed — we email you a one-time code.</p>
       <label class="f">Gmail address<input class="i" id="oE" type="email" autocomplete="email" placeholder="you@gmail.com"></label>
       <label class="f" id="oCW" hidden>Code from your email<input class="i mono" id="oC" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="12345678" style="font-size:20px;letter-spacing:4px;text-align:center"></label>
