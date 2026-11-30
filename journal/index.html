@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#060605">
+<meta name="theme-color" content="#07050d">
 <meta name="description" content="Ansh Trader G Journal — a free, professional trading journal for Quotex and binary options traders. Analytics, Trade Score, Smart Coach, leaderboard and a weekly funded account challenge.">
 <title>Ansh Trader G — Quotex Trading Journal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,15 +11,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#060605;--panel:#0e0d0a;--panel2:#15140f;--panel3:#1c1a14;--line:#211f18;--line2:#302c22;--ink:#f2efe6;--mute:#8f8a7e;
-  --blue:#f5c542;--cyan:#ffd970;--violet:#d99a0b;--gold:#f5c542;--on-gold:#1a1405;
+  --bg:#07050d;--panel:#100c1a;--panel2:#171226;--panel3:#1e1730;--line:#241c3a;--line2:#352a52;--ink:#f1eefb;--mute:#9a93b5;
+  --blue:#a855f7;--cyan:#d8b4fe;--violet:#7c3aed;--gold:#fbbf24;--on-gold:#ffffff;
   --win:#1fb47f;--winbg:rgba(31,180,127,.12);--loss:#f0524f;--lossbg:rgba(240,82,79,.12);--draw:#9aa0c0;--warn:#f5b400;
   --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.35);
   --f-head:'Orbitron',sans-serif;--f-body:'Inter',system-ui,-apple-system,sans-serif;--f-mono:'JetBrains Mono',ui-monospace,monospace;
 }
 [data-theme=light]{
-  --bg:#f7f5ef;--panel:#ffffff;--panel2:#f3f0e7;--panel3:#ebe6d8;--line:#e8e2d2;--line2:#d9d1bb;--ink:#17150f;--mute:#6b6556;
-  --blue:#b8860b;--cyan:#9a6c00;--violet:#8a5a00;--win:#0f9d6b;--winbg:rgba(15,157,107,.1);--loss:#d93a36;--lossbg:rgba(217,58,54,.09);--draw:#6d7290;--gold:#b7862a;
+  --bg:#f6f4fb;--panel:#ffffff;--panel2:#f1eef9;--panel3:#e7e2f4;--line:#e4def2;--line2:#d3cbe8;--ink:#15121f;--mute:#625c7a;
+  --blue:#7c3aed;--cyan:#6d28d9;--violet:#5b21b6;--gold:#b45309;--win:#0f9d6b;--winbg:rgba(15,157,107,.1);--loss:#d93a36;--lossbg:rgba(217,58,54,.09);--draw:#6d7290;--gold:#b7862a;
   --shadow:0 1px 2px rgba(20,30,80,.05),0 6px 20px rgba(20,30,80,.05);
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
@@ -37,19 +37,19 @@ a{color:var(--cyan)}
 .app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
 .rail{position:sticky;top:0;height:100vh;background:var(--panel);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:2px;overflow:auto}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;text-decoration:none;color:var(--ink)}
-.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--blue),var(--violet));display:grid;place-items:center;font:900 13px var(--f-head);color:var(--on-gold,#1a1405);flex:none;box-shadow:0 4px 14px rgba(245,197,66,.35)}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--blue),var(--violet));display:grid;place-items:center;font:900 13px var(--f-head);color:var(--on-gold,#ffffff);flex:none;box-shadow:0 4px 14px rgba(168,85,247,.35)}
 .brand b{font:900 12px/1.1 var(--f-head);letter-spacing:.8px;white-space:nowrap}
 .brand small{display:block;font:600 9.5px var(--f-body);letter-spacing:2.2px;color:var(--mute);text-transform:uppercase;margin-top:3px}
 .grp{font-size:10.5px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:var(--mute);padding:14px 12px 6px;opacity:.8}
 .nav{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:9px;border:0;background:none;color:var(--mute);font-weight:500;font-size:13px;text-align:left;width:100%}
 .nav svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .nav:hover{background:var(--panel2);color:var(--ink)}
-.nav.on{background:var(--panel2);color:var(--ink);box-shadow:inset 2px 0 0 var(--blue)}
+.nav.on{background:linear-gradient(90deg,rgba(168,85,247,.3),rgba(168,85,247,.08));color:var(--ink);box-shadow:inset 0 0 0 1px rgba(168,85,247,.35),0 0 22px rgba(168,85,247,.18)}
 .nav.on svg{stroke:var(--blue)}
-.nav .pill-new{margin-left:auto;font-size:8.5px;font-weight:700;letter-spacing:.6px;padding:2px 6px;border-radius:5px;background:linear-gradient(90deg,var(--gold),#f3d48b);color:#1a1405}
+.nav .pill-new{margin-left:auto;font-size:8.5px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:6px;background:linear-gradient(90deg,#a855f7,#ec4899);color:#fff;box-shadow:0 0 12px rgba(168,85,247,.45)}
 .rail .sp{flex:1}
 .who{margin:10px 2px 0;padding:10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);display:flex;align-items:center;gap:10px}
-.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#1a1405;background:linear-gradient(135deg,var(--blue),var(--violet));flex:none}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#ffffff;background:linear-gradient(135deg,var(--blue),var(--violet));flex:none}
 .who .nm{flex:1;overflow:hidden}.who .nm b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who .nm span{font-size:11px;color:var(--mute)}
 main{padding:22px 28px 90px;max-width:1320px;width:100%}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
@@ -61,9 +61,9 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line2);background:var(--panel);padding:8px 14px;border-radius:9px;font-weight:600;font-size:12.5px;white-space:nowrap;text-decoration:none;color:var(--ink)}
 .btn:hover{border-color:var(--blue)}
 .btn:disabled{opacity:.55;cursor:default}
-.btn.pri{background:linear-gradient(180deg,#ffd666,#e6a817);border-color:transparent;color:#1a1405;box-shadow:0 4px 14px rgba(245,197,66,.3)}
+.btn.pri{background:linear-gradient(135deg,#a855f7,#7c3aed);border-color:transparent;color:#ffffff;box-shadow:0 4px 14px rgba(168,85,247,.3)}
 .btn.pri:hover{filter:brightness(1.08)}
-.btn.gold{background:linear-gradient(180deg,#f0c777,#d9a443);border-color:transparent;color:#1a1405;box-shadow:0 4px 14px rgba(232,184,90,.25)}
+.btn.gold{background:linear-gradient(180deg,#c084fc,#9333ea);border-color:transparent;color:#ffffff;box-shadow:0 4px 14px rgba(168,85,247,.25)}
 .btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
 .btn.dan{color:var(--loss)}.btn.dan:hover{border-color:var(--loss)}
 .btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -76,7 +76,7 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
 .g21{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
 .mt{margin-top:12px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow),0 0 0 1px rgba(168,85,247,.04)}
 .panel h3{font-size:13.5px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:8px;justify-content:space-between}
 .panel h3 .note{font-weight:400}
 .note{font-size:12px;color:var(--mute)}
@@ -86,7 +86,7 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 .banner.bad{background:var(--lossbg);border-color:color-mix(in srgb,var(--loss) 50%,transparent)}
 .banner.ok{background:var(--winbg);border-color:color-mix(in srgb,var(--win) 50%,transparent)}
 .banner.wr{background:rgba(245,180,0,.1);border-color:rgba(245,180,0,.45)}
-.banner.info{background:rgba(245,197,66,.1);border-color:rgba(245,197,66,.4)}
+.banner.info{background:rgba(168,85,247,.1);border-color:rgba(168,85,247,.4)}
 
 /* overview strip */
 .ov{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
@@ -97,7 +97,7 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 .ov .val{font:600 19px/1.3 var(--f-mono);letter-spacing:-.03em;margin-top:4px}
 .ov .sub{font-size:11.5px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ov .act{position:absolute;top:10px;right:10px}
-.ov .hl{background:radial-gradient(260px 120px at 0% 0%,rgba(245,197,66,.13),transparent 70%)}
+.ov .hl{background:radial-gradient(260px 120px at 0% 0%,rgba(168,85,247,.13),transparent 70%)}
 .kpi .lbl{font-size:11.5px;color:var(--mute);font-weight:500}
 .kpi .val{font:600 20px/1.3 var(--f-mono);margin-top:4px;letter-spacing:-.03em}
 .kpi .sub{font-size:11.5px;color:var(--mute);margin-top:2px}
@@ -105,7 +105,7 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 /* forms */
 label.f{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--mute);font-weight:500}
 input.i,select.i,textarea.i{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);font-size:13.5px;width:100%;outline:0}
-input.i:focus,select.i:focus,textarea.i:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(245,197,66,.15)}
+input.i:focus,select.i:focus,textarea.i:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(168,85,247,.15)}
 textarea.i{resize:vertical;min-height:64px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .row>*{flex:1 1 120px}
@@ -115,7 +115,7 @@ textarea.i{resize:vertical;min-height:64px}
 .tog button{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:12.5px;color:var(--mute)}
 .tog button.on.up{background:var(--winbg);border-color:var(--win);color:var(--win)}
 .tog button.on.down{background:var(--lossbg);border-color:var(--loss);color:var(--loss)}
-.tog button.on.n{background:rgba(245,197,66,.13);border-color:var(--blue);color:var(--ink)}
+.tog button.on.n{background:rgba(168,85,247,.13);border-color:var(--blue);color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:4px 10px;font-size:12px;color:var(--mute)}
 .chip.on{border-color:var(--loss);color:var(--loss);background:var(--lossbg)}
@@ -135,10 +135,10 @@ td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 tr:last-child td{border-bottom:0}
 td.r,th.r{text-align:right}
 tbody tr:hover{background:var(--panel2)}
-tr.me td{background:rgba(245,197,66,.1)}
+tr.me td{background:rgba(168,85,247,.1)}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;letter-spacing:.3px}
 .pill.win{background:var(--winbg)}.pill.loss{background:var(--lossbg)}.pill.draw{background:var(--panel2)}
-.pill.gold{background:rgba(232,184,90,.14)}.pill.blue{background:rgba(245,197,66,.14);color:var(--blue)}
+.pill.gold{background:rgba(168,85,247,.14)}.pill.blue{background:rgba(168,85,247,.14);color:var(--blue)}
 .dir{font-weight:700;font-size:11.5px}
 .medal{font-size:16px}
 
@@ -190,10 +190,10 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .hm i{aspect-ratio:1;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
 
 /* challenge */
-.ch-hero{position:relative;overflow:hidden;border-radius:16px;border:1px solid rgba(232,184,90,.35);padding:22px;background:radial-gradient(600px 260px at 100% 0%,rgba(232,184,90,.16),transparent 60%),radial-gradient(500px 260px at 0% 100%,rgba(245,197,66,.14),transparent 60%),var(--panel)}
+.ch-hero{position:relative;overflow:hidden;border-radius:16px;border:1px solid rgba(168,85,247,.35);padding:22px;background:radial-gradient(600px 260px at 100% 0%,rgba(168,85,247,.16),transparent 60%),radial-gradient(500px 260px at 0% 100%,rgba(168,85,247,.14),transparent 60%),var(--panel)}
 .ch-hero h2{font-size:22px;letter-spacing:-.02em;margin:8px 0 6px}
 .ch-hero p{color:var(--mute);max-width:640px}
-.ch-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--gold);background:rgba(232,184,90,.12);border:1px solid rgba(232,184,90,.35);padding:4px 10px;border-radius:99px}
+.ch-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--gold);background:rgba(168,85,247,.12);border:1px solid rgba(168,85,247,.35);padding:4px 10px;border-radius:99px}
 .ch-stats{display:flex;gap:26px;flex-wrap:wrap;margin-top:16px}
 .ch-stats div span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.8px}
 .ch-stats div b{font:600 17px var(--f-mono)}
@@ -204,7 +204,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .req div span{flex:1}
 .steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:s}
 .steps4 div{padding:12px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px}
-.steps4 div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,var(--gold),#f3d48b);color:#1a1405;font:800 12px var(--f-mono);margin-bottom:8px}
+.steps4 div::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(135deg,#a855f7,#ec4899);color:#ffffff;font:800 12px var(--f-mono);margin-bottom:8px}
 .steps4 b{display:block;font-size:13px;margin-bottom:2px}.steps4 span{color:var(--mute)}
 .qz{display:grid;gap:14px}
 .qz .q{padding:12px;border-radius:11px;border:1px solid var(--line);background:var(--panel2)}
@@ -232,125 +232,125 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* landing (black & gold) */
-#landHost{min-height:100vh;overflow-x:clip;background:#050505;color:#f4f1e8}
-#landHost .note,#landHost .muted{color:#9a958a}
+#landHost{min-height:100vh;overflow-x:clip;background:#07050d;color:#f1eefb}
+#landHost .note,#landHost .muted{color:#9a93b5}
 .ln-in{max-width:1180px;margin:0 auto;padding:0 22px}
 .ln-nav{position:fixed;top:14px;left:0;right:0;z-index:40;pointer-events:none}
-.ln-nav .ln-in{display:flex;align-items:center;gap:10px;height:56px;max-width:920px;padding:0 8px 0 16px;border-radius:99px;background:rgba(14,13,10,.72);border:1px solid rgba(255,215,110,.16);backdrop-filter:blur(14px);pointer-events:auto;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.ln-nav .ln-in{display:flex;align-items:center;gap:10px;height:56px;max-width:920px;padding:0 8px 0 16px;border-radius:99px;background:rgba(14,13,10,.72);border:1px solid rgba(168,85,247,.16);backdrop-filter:blur(14px);pointer-events:auto;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 .ln-nav .brand{padding:0;margin-right:auto}
 .ln-links{display:flex;gap:2px}
-.ln-links button{background:none;border:0;color:#b9b3a4;font-weight:500;padding:8px 12px;border-radius:99px;font-size:13px}
+.ln-links button{background:none;border:0;color:#bab3d6;font-weight:500;padding:8px 12px;border-radius:99px;font-size:13px}
 .ln-links button:hover{color:#fff}
 .btn.pill{border-radius:99px}
 .ln-nav .btn{padding:8px 16px;font-size:13px}
-.btn.ghost{background:transparent;border-color:rgba(255,215,110,.28);color:#f4f1e8}
-.btn.ghost:hover{border-color:#f5c542;background:rgba(245,197,66,.06)}
-.btn.white{background:#f4f1e8;color:#111;border-color:transparent}
+.btn.ghost{background:transparent;border-color:rgba(168,85,247,.28);color:#f1eefb}
+.btn.ghost:hover{border-color:#a855f7;background:rgba(168,85,247,.06)}
+.btn.white{background:#f1eefb;color:#111;border-color:transparent}
 /* hero */
 .ln-hero{position:relative;padding:150px 0 0;text-align:center;overflow:hidden;isolation:isolate}
-.rays{position:absolute;inset:-10% -10% 30%;z-index:-1;pointer-events:none;background:radial-gradient(60% 55% at 50% 0%,rgba(245,197,66,.42),rgba(245,197,66,.08) 45%,transparent 70%)}
-.rays i{position:absolute;top:-10%;width:2px;height:85%;background:linear-gradient(180deg,rgba(255,226,140,.0),rgba(255,214,102,.55),rgba(255,214,102,0));filter:blur(1.5px);animation:ray 7s ease-in-out infinite}
+.rays{position:absolute;inset:-10% -10% 30%;z-index:-1;pointer-events:none;background:radial-gradient(60% 55% at 50% 0%,rgba(168,85,247,.42),rgba(168,85,247,.08) 45%,transparent 70%)}
+.rays i{position:absolute;top:-10%;width:2px;height:85%;background:linear-gradient(180deg,rgba(216,180,254,.0),rgba(192,132,252,.55),rgba(192,132,252,0));filter:blur(1.5px);animation:ray 7s ease-in-out infinite}
 .rays i:nth-child(odd){width:7px;filter:blur(9px);opacity:.55}
 @keyframes ray{50%{opacity:.25;transform:scaleY(.92)}}
-.ln-tag{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;border:1px solid rgba(255,215,110,.3);background:rgba(245,197,66,.08);font-size:11.5px;font-weight:600;letter-spacing:.3px;color:#f7d77a}
-.ln-hero h1{font:700 clamp(36px,5.6vw,66px)/1.04 var(--f-body);letter-spacing:-.045em;margin:20px auto 16px;max-width:860px;color:#fbf8ef}
-.gold-t{background:linear-gradient(180deg,#fff3c4 0%,#f5c542 55%,#c98d0c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.ln-hero p.lead{font-size:16.5px;color:#a8a294;max-width:600px;margin:0 auto;line-height:1.6}
+.ln-tag{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:99px;border:1px solid rgba(168,85,247,.3);background:rgba(168,85,247,.08);font-size:11.5px;font-weight:600;letter-spacing:.3px;color:#d8b4fe}
+.ln-hero h1{font:700 clamp(36px,5.6vw,66px)/1.04 var(--f-body);letter-spacing:-.045em;margin:20px auto 16px;max-width:860px;color:#faf8ff}
+.gold-t{background:linear-gradient(180deg,#f5edff 0%,#a855f7 55%,#6d28d9 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ln-hero p.lead{font-size:16.5px;color:#a9a2c4;max-width:600px;margin:0 auto;line-height:1.6}
 .ln-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px;justify-content:center}
 .ln-cta .btn{padding:12px 22px;font-size:14px}
-.ln-trust{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:20px;font-size:12.5px;color:#8f8a7e}
-.ln-trust b{color:#f5c542}
+.ln-trust{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:20px;font-size:12.5px;color:#9a93b5}
+.ln-trust b{color:#a855f7}
 /* product mockup */
 .mock-w{position:relative;max-width:1060px;margin:64px auto 0;padding:0 22px}
-.mock-w::before{content:'';position:absolute;left:8%;right:8%;top:-40px;height:200px;background:radial-gradient(50% 60% at 50% 50%,rgba(245,197,66,.35),transparent 70%);filter:blur(30px);z-index:-1}
-.mock{border-radius:18px 18px 0 0;border:1px solid rgba(255,215,110,.22);border-bottom:0;background:linear-gradient(180deg,#121009,#0a0907);box-shadow:0 -10px 60px rgba(245,197,66,.12);overflow:hidden;text-align:left}
-.mock-top{display:flex;align-items:center;gap:18px;padding:12px 16px;border-bottom:1px solid rgba(255,215,110,.1);font-size:11px;color:#8f8a7e;flex-wrap:wrap}
-.mock-top b{display:block;color:#f4f1e8;font:600 12.5px var(--f-mono)}
+.mock-w::before{content:'';position:absolute;left:8%;right:8%;top:-40px;height:200px;background:radial-gradient(50% 60% at 50% 50%,rgba(168,85,247,.35),transparent 70%);filter:blur(30px);z-index:-1}
+.mock{border-radius:18px 18px 0 0;border:1px solid rgba(168,85,247,.22);border-bottom:0;background:linear-gradient(180deg,#140e22,#0c0816);box-shadow:0 -10px 60px rgba(168,85,247,.12);overflow:hidden;text-align:left}
+.mock-top{display:flex;align-items:center;gap:18px;padding:12px 16px;border-bottom:1px solid rgba(168,85,247,.1);font-size:11px;color:#9a93b5;flex-wrap:wrap}
+.mock-top b{display:block;color:#f1eefb;font:600 12.5px var(--f-mono)}
 .mock-body{display:grid;grid-template-columns:230px 1fr;min-height:300px}
-.mock-side{border-right:1px solid rgba(255,215,110,.1);padding:14px;display:grid;gap:10px;align-content:start}
-.mock-side .row2{display:flex;justify-content:space-between;font-size:11.5px;color:#8f8a7e}
-.mock-side .row2 b{color:#f4f1e8;font-family:var(--f-mono)}
+.mock-side{border-right:1px solid rgba(168,85,247,.1);padding:14px;display:grid;gap:10px;align-content:start}
+.mock-side .row2{display:flex;justify-content:space-between;font-size:11.5px;color:#9a93b5}
+.mock-side .row2 b{color:#f1eefb;font-family:var(--f-mono)}
 .mock-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .mock-btns span{padding:9px;border-radius:9px;text-align:center;font-weight:700;font-size:12px}
-.mock-btns .u{background:linear-gradient(180deg,#ffd666,#e6a817);color:#1a1405}
-.mock-btns .d{background:#1b1912;color:#b9b3a4;border:1px solid rgba(255,215,110,.15)}
+.mock-btns .u{background:linear-gradient(180deg,#c084fc,#9333ea);color:#ffffff}
+.mock-btns .d{background:#1d1633;color:#bab3d6;border:1px solid rgba(168,85,247,.15)}
 .mock-ch{padding:12px 14px;position:relative}
 .mock-ch svg{display:block;width:100%;height:270px}
-.fog{position:absolute;left:-5%;right:-5%;bottom:-40px;height:180px;background:radial-gradient(50% 70% at 50% 100%,rgba(255,214,102,.55),rgba(245,197,66,.15) 45%,transparent 75%);filter:blur(18px);pointer-events:none}
-.coin{position:absolute;z-index:3;filter:drop-shadow(0 20px 40px rgba(0,0,0,.6)) drop-shadow(0 0 30px rgba(245,197,66,.35));animation:coin 6s ease-in-out infinite}
+.fog{position:absolute;left:-5%;right:-5%;bottom:-40px;height:180px;background:radial-gradient(50% 70% at 50% 100%,rgba(192,132,252,.55),rgba(168,85,247,.15) 45%,transparent 75%);filter:blur(18px);pointer-events:none}
+.coin{position:absolute;z-index:3;filter:drop-shadow(0 20px 40px rgba(0,0,0,.6)) drop-shadow(0 0 30px rgba(168,85,247,.35));animation:coin 6s ease-in-out infinite}
 .coin.c1{left:-10px;top:40px;width:150px;transform:rotate(-14deg)}
 .coin.c2{right:-6px;bottom:30px;width:120px;animation-delay:-3s}
 @keyframes coin{50%{translate:0 -12px}}
 /* sections */
 .ln-sec{padding:96px 0;position:relative}
 .ln-h{text-align:center;max-width:700px;margin:0 auto 46px}
-.ln-h h2{font:700 clamp(28px,3.6vw,42px)/1.12 var(--f-body);letter-spacing:-.035em;margin:12px 0 10px;color:#fbf8ef}
-.ln-h p{color:#9a958a;font-size:15.5px}
-.trust{border-block:1px solid rgba(255,215,110,.1);background:#080806;padding:26px 0;text-align:center}
-.trust p{font-size:13px;color:#8f8a7e;margin-bottom:16px}
+.ln-h h2{font:700 clamp(28px,3.6vw,42px)/1.12 var(--f-body);letter-spacing:-.035em;margin:12px 0 10px;color:#faf8ff}
+.ln-h p{color:#9a93b5;font-size:15.5px}
+.trust{border-block:1px solid rgba(168,85,247,.1);background:#0a0714;padding:26px 0;text-align:center}
+.trust p{font-size:13px;color:#9a93b5;margin-bottom:16px}
 .mq{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-.mq-t{display:flex;gap:46px;width:max-content;animation:mq 40s linear infinite;color:#6f6a5e;font-weight:600;font-size:14px}
-.mq-t span::before{content:'◆';margin-right:12px;color:#f5c542;font-size:9px;vertical-align:2px}
+.mq-t{display:flex;gap:46px;width:max-content;animation:mq 40s linear infinite;color:#6f6890;font-weight:600;font-size:14px}
+.mq-t span::before{content:'◆';margin-right:12px;color:#a855f7;font-size:9px;vertical-align:2px}
 @keyframes mq{to{transform:translateX(-50%)}}
-.gcard{background:linear-gradient(180deg,#100f0b,#0b0a08);border:1px solid rgba(255,215,110,.12);border-radius:18px;padding:20px;transition:border-color .2s,transform .2s}
-.gcard:hover{border-color:rgba(255,215,110,.32);transform:translateY(-2px)}
-.gcard h4{font-size:15px;color:#f4f1e8;margin:2px 0 6px;display:flex;justify-content:space-between;gap:8px}
-.gcard h4 svg{width:18px;height:18px;stroke:#f5c542;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.gcard p{color:#8f8a7e;font-size:12.8px}
+.gcard{background:linear-gradient(180deg,#120d1f,#0d0917);border:1px solid rgba(168,85,247,.12);border-radius:18px;padding:20px;transition:border-color .2s,transform .2s}
+.gcard:hover{border-color:rgba(168,85,247,.32);transform:translateY(-2px)}
+.gcard h4{font-size:15px;color:#f1eefb;margin:2px 0 6px;display:flex;justify-content:space-between;gap:8px}
+.gcard h4 svg{width:18px;height:18px;stroke:#a855f7;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.gcard p{color:#9a93b5;font-size:12.8px}
 .why{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;align-items:stretch}
 .why .col{display:grid;gap:14px}
-.gauge-c{border-radius:22px;padding:22px;background:linear-gradient(180deg,#ffd666,#f5c542 40%,#d99a0b);color:#1a1405;text-align:center;box-shadow:0 20px 70px rgba(245,197,66,.25);display:flex;flex-direction:column;justify-content:center}
+.gauge-c{border-radius:22px;padding:22px;background:linear-gradient(180deg,#c084fc,#a855f7 40%,#7c3aed);color:#ffffff;text-align:center;box-shadow:0 20px 70px rgba(168,85,247,.25);display:flex;flex-direction:column;justify-content:center}
 .gauge-c h3{font-size:17px;margin-bottom:2px}
 .gauge-c small{font-weight:600;opacity:.7}
 .gauge-c svg{width:100%;max-width:300px;margin:8px auto 0;display:block}
 .gauge-c .gv{font:800 34px var(--f-mono);margin-top:-6px}
 .bento{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
 .bento .gcard{padding:22px}
-.bento .art{height:190px;border-radius:14px;background:#090806;border:1px solid rgba(255,215,110,.1);margin-bottom:16px;display:grid;place-items:center;overflow:hidden;position:relative}
-.bento .art.goldbg{background:radial-gradient(60% 70% at 50% 100%,rgba(255,214,102,.55),rgba(245,197,66,.1) 60%,transparent),#0c0b08}
-.bento h3{font-size:17px;color:#f4f1e8;margin-bottom:4px;letter-spacing:-.02em}
-.bento p{color:#8f8a7e}
-.ai-orb{width:86px;height:86px;border-radius:24px;display:grid;place-items:center;font:800 24px var(--f-mono);color:#1a1405;background:linear-gradient(180deg,#ffe08a,#f5c542 50%,#c98d0c);box-shadow:0 0 0 8px rgba(245,197,66,.08),0 0 60px rgba(245,197,66,.5)}
+.bento .art{height:190px;border-radius:14px;background:#0b0815;border:1px solid rgba(168,85,247,.1);margin-bottom:16px;display:grid;place-items:center;overflow:hidden;position:relative}
+.bento .art.goldbg{background:radial-gradient(60% 70% at 50% 100%,rgba(192,132,252,.55),rgba(168,85,247,.1) 60%,transparent),#0e0a19}
+.bento h3{font-size:17px;color:#f1eefb;margin-bottom:4px;letter-spacing:-.02em}
+.bento p{color:#9a93b5}
+.ai-orb{width:86px;height:86px;border-radius:24px;display:grid;place-items:center;font:800 24px var(--f-mono);color:#ffffff;background:linear-gradient(180deg,#d8b4fe,#a855f7 50%,#6d28d9);box-shadow:0 0 0 8px rgba(168,85,247,.08),0 0 60px rgba(168,85,247,.5)}
 .mini-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;width:86%}
-.mini-cal i{height:18px;border-radius:5px;background:#16140f}
-.mini-cal i.w{background:linear-gradient(180deg,#ffd666,#d99a0b)}
+.mini-cal i{height:18px;border-radius:5px;background:#1a1430}
+.mini-cal i.w{background:linear-gradient(180deg,#c084fc,#7c3aed)}
 .mini-cal i.l{background:#3a1616}
 .sec-grid{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:14px}
 .sec-grid .col{display:grid;gap:14px}
-.sec-i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;background:radial-gradient(circle at 35% 30%,#ffe08a,#f5c542 50%,#a8740a);box-shadow:0 0 30px rgba(245,197,66,.35);font-size:18px}
+.sec-i{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;background:radial-gradient(circle at 35% 30%,#d8b4fe,#a855f7 50%,#a8740a);box-shadow:0 0 30px rgba(168,85,247,.35);font-size:18px}
 .sec-grid .gcard{text-align:center;display:flex;flex-direction:column;justify-content:center}
-.shield-c{border-radius:22px;padding:26px;border:1px solid rgba(255,215,110,.35);background:radial-gradient(80% 60% at 50% 0%,rgba(245,197,66,.35),transparent 70%),#0e0d09;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-.shield-c svg{width:110px;filter:drop-shadow(0 0 30px rgba(245,197,66,.5))}
-.shield-c h3{font-size:19px;color:#fbf8ef}
-.shield-c p{color:#a8a294}
-.fund{border-radius:26px;padding:44px;position:relative;overflow:hidden;border:1px solid rgba(255,215,110,.3);background:radial-gradient(70% 90% at 100% 0%,rgba(245,197,66,.28),transparent 60%),radial-gradient(60% 80% at 0% 100%,rgba(245,197,66,.12),transparent 60%),#0c0b08;display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:center}
-.fund h2{font:700 clamp(28px,3.4vw,40px)/1.1 var(--f-body);letter-spacing:-.035em;color:#fbf8ef;margin:14px 0 12px}
-.fund p{color:#a8a294;font-size:15px}
+.shield-c{border-radius:22px;padding:26px;border:1px solid rgba(168,85,247,.35);background:radial-gradient(80% 60% at 50% 0%,rgba(168,85,247,.35),transparent 70%),#100b1c;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.shield-c svg{width:110px;filter:drop-shadow(0 0 30px rgba(168,85,247,.5))}
+.shield-c h3{font-size:19px;color:#faf8ff}
+.shield-c p{color:#a9a2c4}
+.fund{border-radius:26px;padding:44px;position:relative;overflow:hidden;border:1px solid rgba(168,85,247,.3);background:radial-gradient(70% 90% at 100% 0%,rgba(168,85,247,.28),transparent 60%),radial-gradient(60% 80% at 0% 100%,rgba(168,85,247,.12),transparent 60%),#0e0a19;display:grid;grid-template-columns:1.1fr 1fr;gap:30px;align-items:center}
+.fund h2{font:700 clamp(28px,3.4vw,40px)/1.1 var(--f-body);letter-spacing:-.035em;color:#faf8ff;margin:14px 0 12px}
+.fund p{color:#a9a2c4;font-size:15px}
 .fund ol{list-style:none;display:grid;gap:12px;counter-reset:f}
-.fund li{display:flex;gap:12px;align-items:flex-start;color:#a8a294;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,215,110,.12)}
-.fund li::before{counter-increment:f;content:counter(f);flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(180deg,#ffd666,#d99a0b);color:#1a1405;font:800 12px var(--f-mono)}
-.fund li b{color:#f4f1e8;display:block}
+.fund li{display:flex;gap:12px;align-items:flex-start;color:#a9a2c4;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(168,85,247,.12)}
+.fund li::before{counter-increment:f;content:counter(f);flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(180deg,#c084fc,#7c3aed);color:#ffffff;font:800 12px var(--f-mono)}
+.fund li b{color:#f1eefb;display:block}
 .fund .coin{position:absolute;opacity:.9}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;counter-reset:s}
-.steps .gcard::before{counter-increment:s;content:'0' counter(s);display:block;font:700 13px var(--f-mono);color:#f5c542;margin-bottom:14px;letter-spacing:1px}
-.free-c{max-width:460px;margin:0 auto;border-radius:24px;padding:30px;text-align:center;border:1px solid rgba(255,215,110,.35);background:radial-gradient(80% 50% at 50% 0%,rgba(245,197,66,.22),transparent 70%),#0e0d09;box-shadow:0 30px 80px rgba(245,197,66,.1)}
+.steps .gcard::before{counter-increment:s;content:'0' counter(s);display:block;font:700 13px var(--f-mono);color:#a855f7;margin-bottom:14px;letter-spacing:1px}
+.free-c{max-width:460px;margin:0 auto;border-radius:24px;padding:30px;text-align:center;border:1px solid rgba(168,85,247,.35);background:radial-gradient(80% 50% at 50% 0%,rgba(168,85,247,.22),transparent 70%),#100b1c;box-shadow:0 30px 80px rgba(168,85,247,.1)}
 .free-c .amt{font:800 60px var(--f-mono);letter-spacing:-.04em;margin:4px 0}
-.free-c ul{list-style:none;text-align:left;display:grid;gap:10px;margin:22px 0 26px;color:#b9b3a4}
-.free-c li::before{content:'✦';color:#f5c542;margin-right:10px}
+.free-c ul{list-style:none;text-align:left;display:grid;gap:10px;margin:22px 0 26px;color:#bab3d6}
+.free-c li::before{content:'✦';color:#a855f7;margin-right:10px}
 .faq{max-width:780px;margin:0 auto;display:grid;gap:10px}
-.faq details{background:#0d0c09;border:1px solid rgba(255,215,110,.12);border-radius:14px;padding:2px 18px}
-.faq summary{cursor:pointer;font-weight:600;padding:15px 0;list-style:none;display:flex;justify-content:space-between;gap:10px;color:#f4f1e8}
-.faq summary::after{content:'+';color:#f5c542;font-size:20px;line-height:1}
+.faq details{background:#0f0b1b;border:1px solid rgba(168,85,247,.12);border-radius:14px;padding:2px 18px}
+.faq summary{cursor:pointer;font-weight:600;padding:15px 0;list-style:none;display:flex;justify-content:space-between;gap:10px;color:#f1eefb}
+.faq summary::after{content:'+';color:#a855f7;font-size:20px;line-height:1}
 .faq details[open] summary::after{content:'−'}
-.faq p{color:#9a958a;padding-bottom:15px}
-.ln-final{text-align:center;padding:70px 20px;border-radius:28px;position:relative;overflow:hidden;background:radial-gradient(60% 80% at 50% 120%,rgba(255,214,102,.5),rgba(245,197,66,.08) 60%,transparent),#0b0a07;border:1px solid rgba(255,215,110,.18)}
-.ln-final h2{font:700 clamp(28px,3.8vw,44px)/1.08 var(--f-body);letter-spacing:-.04em;color:#fbf8ef}
-.ln-foot{border-top:1px solid rgba(255,215,110,.1);padding:44px 0 30px;margin-top:80px}
+.faq p{color:#9a93b5;padding-bottom:15px}
+.ln-final{text-align:center;padding:70px 20px;border-radius:28px;position:relative;overflow:hidden;background:radial-gradient(60% 80% at 50% 120%,rgba(192,132,252,.5),rgba(168,85,247,.08) 60%,transparent),#0d0917;border:1px solid rgba(168,85,247,.18)}
+.ln-final h2{font:700 clamp(28px,3.8vw,44px)/1.08 var(--f-body);letter-spacing:-.04em;color:#faf8ff}
+.ln-foot{border-top:1px solid rgba(168,85,247,.1);padding:44px 0 30px;margin-top:80px}
 .ln-foot .ln-in{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:24px}
-.ln-foot h5{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8f8a7e;margin-bottom:10px}
-.ln-foot a,.ln-foot button{display:block;background:none;border:0;padding:3px 0;color:#d8d3c6;text-decoration:none;font-size:13.5px;text-align:left}
-.ln-foot a:hover,.ln-foot button:hover{color:#f5c542}
-.ln-legal{max-width:1180px;margin:26px auto 0;padding:18px 22px 0;border-top:1px solid rgba(255,215,110,.08);font-size:11.5px;color:#6f6a5e}
+.ln-foot h5{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#9a93b5;margin-bottom:10px}
+.ln-foot a,.ln-foot button{display:block;background:none;border:0;padding:3px 0;color:#d9d3ee;text-decoration:none;font-size:13.5px;text-align:left}
+.ln-foot a:hover,.ln-foot button:hover{color:#a855f7}
+.ln-legal{max-width:1180px;margin:26px auto 0;padding:18px 22px 0;border-top:1px solid rgba(168,85,247,.08);font-size:11.5px;color:#6f6890}
 .rv{opacity:0;transform:translateY(16px);transition:opacity .7s,transform .7s}
 .rv.in{opacity:1;transform:none}
 @media (max-width:980px){.why,.sec-grid,.bento,.fund{grid-template-columns:1fr}.mock-body{grid-template-columns:1fr}.mock-side{display:none}.ln-foot .ln-in{grid-template-columns:1fr 1fr}.coin.c1{width:100px;left:-14px;top:-30px}.coin.c2{width:84px}}
@@ -358,11 +358,11 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 @media (prefers-reduced-motion:reduce){.mq-t,.coin,.rays i{animation:none}.rv{opacity:1;transform:none;transition:none}}
 
 /* auth */
-.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(800px 500px at 10% 0%,rgba(245,197,66,.18),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(217,154,11,.14),transparent 60%)}
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(800px 500px at 10% 0%,rgba(168,85,247,.18),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(124,58,237,.14),transparent 60%)}
 .au-card{width:min(410px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.4);display:grid;gap:13px}
 .au-card h2{font-size:20px;letter-spacing:-.02em}
 .au-card .seg{width:100%}.au-card .seg button{flex:1}
-.auth-wrap{background:radial-gradient(60% 50% at 50% 0%,rgba(245,197,66,.25),transparent 70%),#050505!important}
+.auth-wrap{background:radial-gradient(60% 50% at 50% 0%,rgba(168,85,247,.25),transparent 70%),#07050d!important}
 .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:#1f1f1f;font-weight:600;font-size:14px}
 .gbtn:hover{filter:brightness(.96)}
 .gbtn svg{width:18px;height:18px}
@@ -387,7 +387,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
   .mbar button{border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;padding:4px 6px;flex:1}
   .mbar button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .mbar button.on{color:var(--blue)}
-  .mbar .add span{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--violet));display:grid;place-items:center;margin-top:-18px;box-shadow:0 8px 20px rgba(245,197,66,.4);color:#1a1405}
+  .mbar .add span{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--violet));display:grid;place-items:center;margin-top:-18px;box-shadow:0 8px 20px rgba(168,85,247,.4);color:#ffffff}
   .day{min-height:54px;padding:5px}.day .dp{font-size:10px}.day .dc{display:none}
   .top h1{font-size:18px}
   #toast{bottom:84px}
@@ -801,21 +801,22 @@ Object.assign(ICONS, {
   challenge: '<path d="M12 15a6 6 0 006-6V3H6v6a6 6 0 006 6zM9 21h6M12 15v6"/><path d="M18 5h3v2a3 3 0 01-3 3M6 5H3v2a3 3 0 003 3"/>',
   admin: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   logout: '<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',
+  live: '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
   signals: '<path d="M2 12h3l3-8 4 16 3-8h3"/><circle cx="20.5" cy="12" r="1.5"/>',
   google: '',
 });
 
 /* ================= UI shell ================= */
-const VIEWS = { dashboard: 'Dashboard', signals: 'Live Signals', trades: 'Trade History', calendar: 'Calendar', reports: 'Reports', coach: 'Smart Coach', money: 'Money Management', challenge: 'Funded Challenge', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings', admin: 'Admin' };
-const NAV = [['Overview', ['dashboard', 'signals', 'trades', 'calendar']], ['Analytics', ['reports', 'coach', 'money']], ['Community', ['challenge', 'leaderboard', 'share']], ['Account', ['rules', 'settings', 'admin']]];
-const SUBS = { signals: 'Live signals from our Quotex signal bot', trades: 'All your trades — filter, edit and export', calendar: 'Daily results and journal notes', reports: 'Where your edge comes from', coach: 'Insights from your own trades', money: 'Position sizing and risk planning', challenge: 'Trade our funded account — keep 100% of the profit', leaderboard: 'Top traders by ROI', share: 'Turn your results into an image', rules: 'Discipline builds consistency', settings: 'Profile, limits and data', admin: 'Manage the weekly challenge' };
+const VIEWS = { dashboard: 'Dashboard', signals: 'Quotex Signals', trades: 'Trade History', calendar: 'Calendar', reports: 'Analytics', coach: 'Smart Coach', money: 'Money Management', challenge: 'Funded Challenge', live: 'Live', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings', admin: 'Admin' };
+const NAV = [['', ['dashboard', 'signals', 'trades', 'calendar', 'reports', 'coach', 'money', 'challenge', 'live', 'leaderboard', 'rules', 'settings', 'admin']]];
+const SUBS = { live: 'Watch our live sessions here', signals: 'Live signals from our Quotex bot', trades: 'All your trades — filter, edit and export', calendar: 'Daily results and journal notes', reports: 'Where your edge comes from', coach: 'Insights from your own trades', money: 'Position sizing and risk planning', challenge: 'Trade our funded account — keep 100% of the profit', leaderboard: 'Top traders by ROI', share: 'Turn your results into an image', rules: 'Discipline builds consistency', settings: 'Profile, limits and data', admin: 'Manage the weekly challenge' };
 let VIEW = 'dashboard';
 const isAdmin = () => !!(PROFILE && PROFILE.is_admin);
 const initials = (n) => String(n || 'T').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 function shell() {
-  const navBtn = (k) => (k === 'admin' && !isAdmin() ? '' : `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k]}${k === 'challenge' ? '<span class="pill-new">NEW</span>' : k === 'signals' ? '<span class="pill-new" style="background:linear-gradient(90deg,#1fb47f,#3ad29f);color:#04150e">LIVE</span>' : ''}</button>`);
+  const navBtn = (k) => (k === 'admin' && !isAdmin() ? '' : `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k]}${k === 'challenge' || k === 'signals' || k === 'leaderboard' ? '<span class="pill-new">HOT</span>' : k === 'live' && LIVE.is_live ? '<span class="pill-new" style="background:#ef4444">● LIVE</span>' : ''}</button>`);
   $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
-    ${NAV.map(([g, ks]) => `<div class="grp">${g}</div>${ks.map(navBtn).join('')}`).join('')}
+    <div style="height:6px"></div>${NAV.map(([g, ks]) => ks.map(navBtn).join('')).join('')}
     <div class="sp"></div>
     <div class="who"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${isAdmin() ? 'Admin' : 'Member'}</span></span><button class="ib sm" id="railOut" title="Log out" aria-label="Log out">${svg('logout')}</button></div>`;
   $('#mbar').innerHTML = ['dashboard', 'signals', 'add', 'challenge', 'more'].map((k) => k === 'add'
@@ -831,7 +832,7 @@ function shell() {
 }
 function moreMenu() {
   modal(`<header><h2>Menu</h2><button class="ib" data-close aria-label="Close">✕</button></header>
-    <div class="bd" style="gap:2px">${NAV.map(([g, ks]) => `<div class="grp" style="padding-left:4px">${g}</div>${ks.filter((k) => k !== 'admin' || isAdmin()).map((k) => `<button class="nav${k === VIEW ? ' on' : ''}" data-mv="${k}">${svg(k)}${VIEWS[k]}</button>`).join('')}`).join('')}
+    <div class="bd" style="gap:2px">${NAV.map(([g, ks]) => `${ks.filter((k) => k !== 'admin' || isAdmin()).map((k) => `<button class="nav${k === VIEW ? ' on' : ''}" data-mv="${k}">${svg(k)}${VIEWS[k]}</button>`).join('')}`).join('')}
     <div class="who" style="margin:12px 0 0"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${esc(USER.email)}</span></span><button class="btn sm" id="mOut">Log out</button></div></div>`);
   $$('[data-mv]').forEach((b) => (b.onclick = () => { closeModal(); go(b.dataset.mv); }));
   $('#mOut').onclick = () => { closeModal(); logout(); };
@@ -851,7 +852,7 @@ function render() {
   $('#title').innerHTML = VIEW === 'dashboard' ? `${greet()}, <span class="grad">${esc(DB.settings.name)}</span><small>Here's your trading performance overview</small>` : VIEWS[VIEW] + `<small>${SUBS[VIEW] || ''}</small>`;
   hideTip();
   if (VIEW !== 'signals') stopSignals();
-  ({ dashboard, signals: signalsView, trades: tradesView, calendar: calendarView, reports, coach: coachView, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
+  ({ dashboard, live: liveView, signals: signalsView, trades: tradesView, calendar: calendarView, reports, coach: coachView, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
 }
 
 /* ================= dashboard ================= */
@@ -954,7 +955,7 @@ function dashboard() {
   const fmtDay = (k) => { const d = new Date(k + 'T12:00'); return d.getDate() + ' ' + MON[d.getMonth()]; };
   const scCol = (v) => (v >= 70 ? 'var(--win)' : v >= 45 ? 'var(--warn)' : 'var(--loss)');
   const shareBtn = (p) => `<button class="ib sm act" data-share="${p}" title="Create share card" aria-label="Share">${svg('share')}</button>`;
-  $('#view').innerHTML = `${limitBanner(ts)}<div id="chBanner"></div>
+  $('#view').innerHTML = `${limitBanner(ts)}<div id="liveBanner"></div><div id="chBanner"></div>
   <div class="ov">
     <div class="hl"><div class="lbl">Today</div><div class="val ${cls(ts.net)}">${money(ts.net)}</div><div class="sub">${ts.n ? `${ts.n} trades · ${ts.w}W / ${ts.l}L` : new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</div>${shareBtn('today')}</div>
     <div><div class="lbl">Current balance</div><div class="val">${bal < 0 ? '−' : ''}${cur()}${num(Math.abs(bal), 2)}</div><div class="sub">ROI <span class="${cls(s.net)}">${pct(s.roi)}</span> · start ${cur()}${num(st.startBalance, 0)}</div></div>
@@ -991,9 +992,10 @@ function dashboard() {
     return { v: run, label: fmtDate(t.ts).split(' ').slice(0, 2).join(' '), tip: `<div style="font-weight:600">#${i + 1} · ${esc(t.asset)} · ${fmtDate(t.ts)}</div>Trade: <b class="${cls(t.pnl)}">${money(t.pnl)}</b><br>Total: <b class="${cls(run)}">${money(run)}</b>` };
   }));
   lineChart($('#eq'), pts, 250);
+  liveBanner();
   currentChallenge().then((ch) => {
     const el = $('#chBanner'); if (!el || !ch || ch.status !== 'open') return;
-    el.innerHTML = `<div class="banner" style="border-color:rgba(232,184,90,.45);background:rgba(232,184,90,.08);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1">🏆 <b>This week's Funded Challenge is open.</b> <span class="muted">Trade our ${esc(ch.account_size || 'funded')} account live and keep 100% of the profit.</span></span><button class="btn gold sm" id="chGo">Apply now</button></div>`;
+    el.innerHTML = `<div class="banner" style="border-color:rgba(168,85,247,.45);background:rgba(168,85,247,.08);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1">🏆 <b>This week's Funded Challenge is open.</b> <span class="muted">Trade our ${esc(ch.account_size || 'funded')} account live and keep 100% of the profit.</span></span><button class="btn gold sm" id="chGo">Apply now</button></div>`;
     $('#chGo').onclick = () => go('challenge');
   });
 }
@@ -1510,17 +1512,17 @@ function drawShareCard(cv) {
   const x = cv.getContext('2d'), W = cv.width, H = cv.height, dark = SHARE.look === 'dark';
   const [from, label] = sharePeriod(SHARE.period);
   const tr = all().filter((t) => t.ts >= from), s = stats(tr);
-  const C = dark ? { bg1: '#060605', bg2: '#17140b', ink: '#eceef6', mute: '#878ca3', panel: 'rgba(255,255,255,.05)', line: 'rgba(255,255,255,.1)', win: '#1fb47f', loss: '#f0524f' }
-    : { bg1: '#ffffff', bg2: '#fbf4dd', ink: '#13141b', mute: '#626678', panel: 'rgba(20,30,80,.04)', line: 'rgba(20,30,80,.1)', win: '#0f9d6b', loss: '#d93a36' };
+  const C = dark ? { bg1: '#07050d', bg2: '#1a1030', ink: '#eceef6', mute: '#878ca3', panel: 'rgba(255,255,255,.05)', line: 'rgba(255,255,255,.1)', win: '#1fb47f', loss: '#f0524f' }
+    : { bg1: '#ffffff', bg2: '#f3e8ff', ink: '#13141b', mute: '#626678', panel: 'rgba(20,30,80,.04)', line: 'rgba(20,30,80,.1)', win: '#0f9d6b', loss: '#d93a36' };
   const F = (w, sz, fam = 'Inter') => `${w} ${sz}px ${fam}, system-ui, sans-serif`;
   let g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, C.bg1); g.addColorStop(1, C.bg2);
   x.fillStyle = g; x.fillRect(0, 0, W, H);
   const glow = (cx, cy, r, col) => { const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, W, H); };
-  glow(W / 2, 0, 700, 'rgba(245,197,66,.28)'); glow(W, H, 700, 'rgba(217,154,11,.16)');
+  glow(W / 2, 0, 700, 'rgba(168,85,247,.28)'); glow(W, H, 700, 'rgba(124,58,237,.16)');
   const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect ? x.roundRect(X, Y, w, h, r) : x.rect(X, Y, w, h); };
-  g = x.createLinearGradient(80, 80, 180, 180); g.addColorStop(0, '#ffe08a'); g.addColorStop(0.5, '#f5c542'); g.addColorStop(1, '#d99a0b');
+  g = x.createLinearGradient(80, 80, 180, 180); g.addColorStop(0, '#d8b4fe'); g.addColorStop(0.5, '#a855f7'); g.addColorStop(1, '#7c3aed');
   x.fillStyle = g; rr(80, 80, 100, 100, 26); x.fill();
-  x.fillStyle = '#1a1405'; x.font = F(900, 42, 'Orbitron'); x.textAlign = 'center'; x.fillText('AG', 130, 145);
+  x.fillStyle = '#ffffff'; x.font = F(900, 42, 'Orbitron'); x.textAlign = 'center'; x.fillText('AG', 130, 145);
   x.textAlign = 'left'; x.fillStyle = C.ink; x.font = F(900, 38, 'Orbitron'); x.fillText('ANSH TRADER G', 206, 126);
   x.fillStyle = C.mute; x.font = F(600, 22); x.fillText('T R A D I N G   J O U R N A L', 208, 164);
   x.fillStyle = C.mute; x.font = F(500, 32); x.fillText(label, 80, 296);
@@ -1621,6 +1623,56 @@ async function botKeyPanel(host) {
   };
 }
 
+/* ================= live ================= */
+let LIVE = { is_live: false, youtube_url: '', title: '' }, LIVE_CH = null;
+function ytEmbed(url) {
+  const u = String(url || '').trim();
+  let m = u.match(/(?:youtu\.be\/|v=|\/live\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+  if (m) return 'https://www.youtube-nocookie.com/embed/' + m[1] + '?autoplay=1&rel=0';
+  m = u.match(/\/channel\/(UC[A-Za-z0-9_-]{20,})/);
+  if (m) return 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + m[1] + '&autoplay=1';
+  return '';
+}
+async function loadLive() {
+  const { data } = await sb.from('site_live').select('*').eq('id', 1).maybeSingle();
+  if (data) LIVE = data;
+  if (!LIVE_CH) LIVE_CH = sb.channel('site-live').on('postgres_changes', { event: '*', schema: 'public', table: 'site_live' }, (p) => {
+    const was = LIVE.is_live; LIVE = p.new || LIVE;
+    if (!MODE) return;
+    shell();
+    if (LIVE.is_live && !was) toast('🔴 We are live now — open the Live page to watch.', 'ok');
+    if (VIEW === 'live') liveView();
+    if (VIEW === 'dashboard') liveBanner();
+  }).subscribe();
+}
+function liveBanner() {
+  const el = $('#liveBanner'); if (!el) return;
+  el.innerHTML = LIVE.is_live ? `<div class="banner" style="border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1);display:flex;align-items:center;gap:12px"><span style="flex:1">🔴 <b>Live now:</b> ${esc(LIVE.title || 'Ansh Trader G live session')}</span><button class="btn pri sm" id="lvGo">Watch</button></div>` : '';
+  const g = $('#lvGo'); if (g) g.onclick = () => go('live');
+}
+function liveView() {
+  const src = ytEmbed(LIVE.youtube_url);
+  $('#view').innerHTML = LIVE.is_live && src
+    ? `<div class="panel" style="padding:0;overflow:hidden"><div style="position:relative;padding-top:56.25%;background:#000"><iframe src="${esc(src)}" title="Live" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+       <div style="padding:14px 16px;display:flex;align-items:center;gap:10px"><span class="pill loss">● LIVE</span><b>${esc(LIVE.title || 'Live session')}</b></div></div>`
+    : `<div class="panel"><div class="empty"><b>No live session right now</b>When we go live, a red LIVE badge appears in the menu and you can watch here.</div></div>`;
+}
+function liveAdminPanel(host) {
+  host.innerHTML = `<h3>Go live ${LIVE.is_live ? '<span class="pill loss">● LIVE</span>' : ''}</h3>
+    <p class="note" style="margin-bottom:10px">Start a YouTube Live (phone or PC), paste its link here and press Go live. All members can watch inside the website.</p>
+    <div class="row"><label class="f" style="flex:2 1 220px">YouTube Live link<input class="i" id="lvU" maxlength="200" placeholder="https://youtube.com/live/..." value="${esc(LIVE.youtube_url)}"></label><label class="f">Title<input class="i" id="lvT" maxlength="100" placeholder="e.g. Funded trader interview" value="${esc(LIVE.title)}"></label></div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn pri" id="lvOn">Go live</button><button class="btn dan" id="lvOff" ${LIVE.is_live ? '' : 'disabled'}>End live</button></div>`;
+  const save = async (on) => {
+    const url = $('#lvU').value.trim();
+    if (on && !ytEmbed(url)) return toast('Paste a valid YouTube video or live link.', 'bad');
+    const r = await sb.from('site_live').update({ is_live: on, youtube_url: url, title: $('#lvT').value.trim(), updated_at: new Date().toISOString() }).eq('id', 1).select().single();
+    if (r.error) return sbErr(r.error, 'Live');
+    LIVE = r.data; shell(); liveAdminPanel(host); toast(on ? 'You are live — members can watch now.' : 'Live ended.', 'ok');
+  };
+  $('#lvOn').onclick = () => save(true);
+  $('#lvOff').onclick = () => save(false);
+}
+
 /* ================= funded challenge ================= */
 let CH_CACHE = null;
 async function currentChallenge(force) {
@@ -1649,21 +1701,21 @@ async function challengeView() {
   const status = ch ? CH_STATUS[ch.status] : null;
   const preview = Math.round(25 * Math.min(Math.max(((+st.win_rate || 0) - 45) / 25, 0), 1) + 20 * (+st.green_days || 0) / 100 + 15 * Math.min(+st.discipline || 0, 100) / 100);
   const appBox = !ch ? '<div class="banner info">The next challenge has not been announced yet. Keep logging your trades and following your rules — they count towards selection.</div>'
-    : mine ? `<div class="banner ${mine.status === 'selected' ? 'ok' : mine.status === 'rejected' ? 'bad' : 'info'}">${mine.status === 'selected' ? '🎉 <b>You have been selected</b> for this week. Our team will contact you on Telegram' + (mine.telegram ? ` (${esc(mine.telegram)})` : '') + '.' : mine.status === 'shortlisted' ? '⭐ <b>You are on the shortlist.</b> The final trader will be announced soon.' : mine.status === 'rejected' ? 'Not selected this week. Keep improving — you can apply again next week.' : '✓ <b>Application received.</b> Selection score: <b>' + mine.score + '/100</b> (quiz ' + mine.quiz_score + '/10).'}</div>`
+    : mine ? `<div class="banner ${mine.status === 'selected' ? 'ok' : mine.status === 'rejected' ? 'bad' : 'info'}">${mine.status === 'selected' ? '🎉 <b>You are selected!</b> We will contact you on Telegram' + (mine.telegram ? ` (${esc(mine.telegram)})` : '') + '.' : mine.status === 'interview' ? `🎤 <b>Interview scheduled</b>${mine.interview_at ? ' — ' + new Date(mine.interview_at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}${mine.interview_note ? `<br><span class="muted">${esc(mine.interview_note)}</span>` : ''}` : mine.status === 'shortlisted' ? '⭐ <b>You are shortlisted.</b> Interview details coming soon.' : mine.status === 'rejected' ? 'Not selected this week. Try again next week.' : '✓ <b>Application received.</b> Score <b>' + mine.score + '/100</b> · quiz ' + mine.quiz_score + '/10'}</div>`
     : ch.status === 'open' ? `<button class="btn gold" id="chApply" ${okT ? '' : 'disabled'} style="padding:11px 20px">Apply for this week</button>${okT ? '' : `<p class="note" style="margin-top:8px">Log at least ${minT} trades in the last 30 days to apply.</p>`}`
     : '<div class="banner info">Applications for this week are closed.</div>';
   v.innerHTML = `<div class="ch-hero">
       <span class="ch-badge">🏆 Weekly Funded Challenge</span>
       <h2>${ch ? esc(ch.title) : 'Weekly Funded Challenge'}</h2>
-      <p>Every week one skilled member trades our funded account live — and keeps <b style="color:var(--ink)">100% of the profit</b>. No lucky draw: the trader is chosen on knowledge, consistency and discipline.</p>
+      <p>Every week one skilled member trades our account and keeps <b style="color:var(--ink)">100% of the profit</b>.</p>
       ${ch ? `<div class="ch-stats"><div><span>Week</span><b>${weekLabel(ch.week_start)}</b></div><div><span>Account</span><b>${esc(ch.account_size || '—')}</b></div><div><span>Status</span><b class="${status[1]}">${status[0]}</b></div>${ch.winner_name && ch.status !== 'open' ? `<div><span>Trader</span><b class="gold">${esc(ch.winner_name)}</b></div>` : ''}</div>` : ''}
       <div style="margin-top:18px">${appBox}</div>
     </div>
     <div class="panel mt"><h3>How it works</h3><div class="steps4">
-      <div><b>Apply</b><span>Pass a 10-question trading knowledge quiz. Your journal stats are checked automatically.</span></div>
-      <div><b>Get shortlisted</b><span>Highest selection scores are shortlisted: knowledge 40%, win rate 25%, consistency 20%, discipline 15%.</span></div>
-      <div><b>Trade live</b><span>The selected trader trades our funded account live for one week under our risk rules.</span></div>
-      <div><b>Keep the profit</b><span>100% of the week's profit is paid to the trader. Losses are covered by us.</span></div>
+      <div><b>Quiz</b><span>10 random questions</span></div>
+      <div><b>Shortlist</b><span>Best scores</span></div>
+      <div><b>Interview</b><span>Personal call with us</span></div>
+      <div><b>Trade</b><span>Keep 100% profit</span></div>
     </div></div>
     <div class="grid g2 mt">
       <div class="panel"><h3>Your eligibility <span class="note">Last 30 days · computed by the server</span></h3>
@@ -1674,7 +1726,7 @@ async function challengeView() {
           <div class="${(+st.discipline || 0) >= 50 ? 'ok' : 'no'}"><i>${(+st.discipline || 0) >= 50 ? '✓' : '·'}</i><span>Rules followed</span><b class="mono">${st.discipline == null ? '—' : num(st.discipline, 0) + '%'}</b></div>
           <div class="no"><i>?</i><span>Knowledge quiz (pass ${ch ? ch.quiz_pass : 7}/10)</span><b class="mono">${mine ? mine.quiz_score + '/10' : 'at apply'}</b></div>
         </div>
-        <p class="note" style="margin-top:10px">Score before the quiz: <b>${preview}/60</b>. The quiz adds up to 40 points.</p>
+
       </div>
       <div class="panel"><h3>Hall of fame</h3>
         ${hof.data && hof.data.length ? `<div class="tw"><table><thead><tr><th>Week</th><th>Trader</th><th class="r">Profit</th></tr></thead><tbody>${hof.data.map((h) => `<tr><td class="muted">${weekLabel(h.week_start)}</td><td><b>${esc(h.winner_name || '—')}</b></td><td class="r mono ${cls(+h.result_pnl)}">${h.result_pnl == null ? '—' : esc(h.account_size && /\$/.test(h.account_size) ? '$' : '₹') + num(Math.abs(h.result_pnl), 2)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">The first funded trader will appear here.</p>'}
@@ -1683,27 +1735,25 @@ async function challengeView() {
     <div class="panel mt"><h3>Rules &amp; safety</h3>
       <div class="note" style="display:grid;gap:6px;font-size:12.5px">
         ${ch && ch.details ? `<p style="color:var(--ink);white-space:pre-line">${esc(ch.details)}</p>` : ''}
-        <p>• One application per member per week. Selection is final.</p>
-        <p>• Account access is arranged privately by the Ansh Trader G team. <b style="color:var(--ink)">We will never ask for your own Quotex password, OTP or any payment.</b> Anyone who does is a scammer.</p>
-        <p>• Journal stats are self-reported; the team may ask for screenshots of your trade history before selection.</p>
-        <p>• Trading binary options involves high risk. This challenge is for education and community — it is not investment advice.</p>
+        <p>• One application per week. Final selection after a personal interview.</p>
+        <p>• <b style="color:var(--ink)">We never ask for your password, OTP or any payment.</b></p>
+        <p>• Trading involves high risk. Not investment advice.</p>
       </div></div>`;
   const ap = $('#chApply'); if (ap) ap.onclick = () => applyModal(ch);
 }
 async function applyModal(ch) {
-  const { data: qs, error } = await sb.rpc('get_quiz');
+  const { data: qs, error } = await sb.rpc('get_quiz', { p_challenge: ch.id });
   if (error || !qs) return toast('Could not load the quiz. Please try again.', 'bad');
   modal(`<header><h2>Apply — ${esc(ch.title)}</h2><button class="ib" data-close aria-label="Close">✕</button></header>
-    <div class="bd"><p class="note">Answer all ${qs.length} questions. You need ${ch.quiz_pass}/${qs.length} to qualify. One attempt per week.</p>
+    <div class="bd"><p class="note">${qs.length} questions picked just for you. Pass mark ${ch.quiz_pass}/${qs.length}. One attempt per week.</p>
       <div class="qz">${qs.map((q, i) => `<div class="q"><b>${i + 1}. ${esc(q.q)}</b>${q.options.map((o, j) => `<label><input type="radio" name="q${q.id}" value="${j + 1}"> ${esc(o)}</label>`).join('')}</div>`).join('')}</div>
       <label class="f">Telegram username (so we can contact you)<input class="i" id="apTg" maxlength="40" placeholder="@username"></label>
       <label class="f">Why should we select you? (optional)<textarea class="i" id="apMsg" maxlength="600" placeholder="Your strategy, experience and how you manage risk"></textarea></label>
       <div class="err" id="apErr"></div></div>
     <footer><button class="btn" data-close>Cancel</button><button class="btn gold" id="apGo">Submit application</button></footer>`);
   $('#apGo').onclick = async () => {
-    const answers = [], ids = qs.map((q) => q.id), maxId = Math.max(...ids);
-    for (let i = 1; i <= maxId; i++) answers.push(0);
-    for (const q of qs) { const c = $(`input[name="q${q.id}"]:checked`); if (!c) return ($('#apErr').textContent = 'Please answer every question.'); answers[q.id - 1] = +c.value; }
+    const answers = {};
+    for (const q of qs) { const c = $(`input[name="q${q.id}"]:checked`); if (!c) return ($('#apErr').textContent = 'Please answer every question.'); answers[q.id] = +c.value; }
     const tg = $('#apTg').value.trim();
     if (!/^@?[A-Za-z0-9_]{4,32}$/.test(tg)) return ($('#apErr').textContent = 'Enter a valid Telegram username.');
     $('#apGo').disabled = true; $('#apGo').textContent = 'Submitting…';
@@ -1738,14 +1788,30 @@ async function adminView() {
         <label class="f">Note (shown in Hall of fame)<input class="i" id="aN" maxlength="500" value="${esc(ch.result_note)}"></label>
         <button class="btn pri" id="aDone">Save result &amp; mark completed</button></div>` : '<p class="empty">Select a trader from the applications first.</p>'}
     </div></div>
+    <div class="panel mt" id="liveAdm"></div>
     <div class="panel mt" id="botKey"></div>
     <div class="panel mt"><h3>Applications <span class="note">${apps.data ? apps.data.length : 0} this week · sorted by selection score</span></h3>
       ${apps.data && apps.data.length ? `<div class="tw"><table><thead><tr><th>#</th><th>Member</th><th>Telegram</th><th class="r">Score</th><th class="r">Quiz</th><th class="r">Trades</th><th class="r">Win %</th><th class="r">ROI</th><th class="r">Green days</th><th class="r">Rules</th><th>Status</th><th></th></tr></thead><tbody>
       ${apps.data.map((a, i) => `<tr><td class="mono">${i + 1}</td><td><b>${esc(a.display_name)}</b>${a.message ? `<div class="note" style="max-width:260px;white-space:normal">${esc(a.message)}</div>` : ''}</td><td>${esc(a.telegram)}</td><td class="r mono"><b>${a.score}</b></td><td class="r mono">${a.quiz_score}/10</td><td class="r mono">${a.trades_30d}</td><td class="r mono">${a.win_rate ?? '—'}%</td><td class="r mono ${cls(+a.roi)}">${a.roi ?? '—'}%</td><td class="r mono">${a.green_days ?? '—'}%</td><td class="r mono">${a.discipline ?? '—'}%</td>
-        <td><span class="pill ${a.status === 'selected' ? 'win' : a.status === 'shortlisted' ? 'gold' : a.status === 'rejected' ? 'loss' : 'blue'}">${a.status.toUpperCase()}</span></td>
-        <td class="r" style="display:flex;gap:4px;justify-content:flex-end"><button class="btn sm" data-ap="shortlisted" data-id="${a.id}">Shortlist</button><button class="btn sm gold" data-ap="selected" data-id="${a.id}">Select</button><button class="btn sm dan" data-ap="rejected" data-id="${a.id}">Reject</button></td></tr>`).join('')}
+        <td><span class="pill ${a.status === 'selected' ? 'win' : a.status === 'shortlisted' || a.status === 'interview' ? 'gold' : a.status === 'rejected' ? 'loss' : 'blue'}">${a.status.toUpperCase()}</span>${a.status === 'interview' && a.interview_at ? `<div class="note">${new Date(a.interview_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>` : ''}</td>
+        <td class="r" style="display:flex;gap:4px;justify-content:flex-end"><button class="btn sm" data-ap="shortlisted" data-id="${a.id}">Shortlist</button><button class="btn sm" data-iv="${a.id}">Interview</button><button class="btn sm gold" data-ap="selected" data-id="${a.id}">Select</button><button class="btn sm dan" data-ap="rejected" data-id="${a.id}">Reject</button></td></tr>`).join('')}
       </tbody></table></div>` : '<p class="empty">No applications yet.</p>'}</div>`;
   botKeyPanel($('#botKey'));
+  liveAdminPanel($('#liveAdm'));
+  $$('[data-iv]').forEach((b) => (b.onclick = () => {
+    const a = apps.data.find((x) => x.id === b.dataset.iv);
+    modal(`<header><h2>Interview — ${esc(a.display_name)}</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+      <div class="bd"><label class="f">Date &amp; time<input class="i" type="datetime-local" id="ivT" value="${a.interview_at ? toLocalInput(Date.parse(a.interview_at)) : ''}"></label>
+      <label class="f">Message for the member (call link, Telegram, instructions)<input class="i" id="ivN" maxlength="300" value="${esc(a.interview_note || '')}" placeholder="e.g. Google Meet link or: we will call you on Telegram"></label></div>
+      <footer><button class="btn" data-close>Cancel</button><button class="btn pri" id="ivGo">Schedule interview</button></footer>`);
+    $('#ivGo').onclick = async () => {
+      const t = $('#ivT').value;
+      if (!t) return toast('Pick a date and time.', 'bad');
+      const r = await sb.from('challenge_applications').update({ status: 'interview', interview_at: new Date(t).toISOString(), interview_note: $('#ivN').value.trim() }).eq('id', a.id);
+      if (r.error) return sbErr(r.error, 'Interview');
+      closeModal(); toast('Interview scheduled — the member can see it now.', 'ok'); adminView();
+    };
+  }));
   const form = () => ({ title: $('#aT').value.trim() || 'Weekly Funded Challenge', week_start: $('#aW').value || mondayKey(), account_size: $('#aS').value.trim(), min_trades: Math.max(0, Math.round(+$('#aM').value || 0)), quiz_pass: Math.min(10, Math.max(0, Math.round(+$('#aQ').value || 0))), status: $('#aSt').value, details: $('#aD').value.trim() });
   const done = (r, msg) => { if (r.error) return sbErr(r.error, 'Admin'); CH_CACHE = null; toast(msg, 'ok'); adminView(); };
   const s1 = $('#aSave'); if (s1) s1.onclick = async () => done(await sb.from('challenges').update(form()).eq('id', ch.id), 'Challenge saved.');
@@ -1886,8 +1952,8 @@ let landTimers = [];
 function stopLanding() { landTimers.forEach(clearInterval); landTimers = []; if (window._landObs) window._landObs.disconnect(); }
 function coinSVG(sym, id) {
   return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs>
-    <radialGradient id="cg${id}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff4c2"/><stop offset=".35" stop-color="#ffd24d"/><stop offset=".75" stop-color="#d89a0b"/><stop offset="1" stop-color="#8a5a00"/></radialGradient>
-    <linearGradient id="cr${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#c88a06"/><stop offset="1" stop-color="#7a4f00"/></linearGradient></defs>
+    <radialGradient id="cg${id}" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff4c2"/><stop offset=".35" stop-color="#ffd24d"/><stop offset=".75" stop-color="#d89a0b"/><stop offset="1" stop-color="#5b21b6"/></radialGradient>
+    <linearGradient id="cr${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9d5ff"/><stop offset=".5" stop-color="#c88a06"/><stop offset="1" stop-color="#7a4f00"/></linearGradient></defs>
     <circle cx="100" cy="100" r="97" fill="url(#cr${id})"/><circle cx="100" cy="100" r="83" fill="url(#cg${id})"/>
     <circle cx="100" cy="100" r="72" fill="none" stroke="#a87304" stroke-width="3" opacity=".55"/>
     <text x="103" y="131" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="86" fill="#8c5c00" opacity=".75">${sym}</text>
@@ -1899,23 +1965,23 @@ function candlesSVG(n = 72) {
   for (let i = 0; i < n; i++) { const o = p, c = o + (Math.random() - 0.45) * 6, hi = Math.max(o, c) + Math.random() * 3, lo = Math.min(o, c) - Math.random() * 3; cs.push([o, c, hi, lo]); p = c; }
   const mn = Math.min(...cs.map((x) => x[3])), mx = Math.max(...cs.map((x) => x[2]));
   const Y = (v) => 14 + (H - 30) * (1 - (v - mn) / (mx - mn || 1)), sw = W / n;
-  const grid = [0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(255,215,110,.07)"/>`).join('');
-  const body = cs.map(([o, c, hi, lo], i) => { const x = i * sw + sw / 2, up = c >= o, col = up ? '#f5c542' : '#6b5626'; return `<line x1="${x}" x2="${x}" y1="${Y(hi)}" y2="${Y(lo)}" stroke="${col}" stroke-width="1.2"/><rect x="${x - sw * 0.32}" y="${Y(Math.max(o, c))}" width="${sw * 0.64}" height="${Math.max(1.5, Math.abs(Y(o) - Y(c)))}" rx="1" fill="${col}"/>`; }).join('');
+  const grid = [0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${H * f}" y2="${H * f}" stroke="rgba(168,85,247,.07)"/>`).join('');
+  const body = cs.map(([o, c, hi, lo], i) => { const x = i * sw + sw / 2, up = c >= o, col = up ? '#a855f7' : '#3d2d63'; return `<line x1="${x}" x2="${x}" y1="${Y(hi)}" y2="${Y(lo)}" stroke="${col}" stroke-width="1.2"/><rect x="${x - sw * 0.32}" y="${Y(Math.max(o, c))}" width="${sw * 0.64}" height="${Math.max(1.5, Math.abs(Y(o) - Y(c)))}" rx="1" fill="${col}"/>`; }).join('');
   const last = cs[cs.length - 1][1];
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${body}<line x1="0" x2="${W}" y1="${Y(last)}" y2="${Y(last)}" stroke="#f5c542" stroke-dasharray="4 4" opacity=".6"/><rect x="${W - 62}" y="${Y(last) - 10}" width="58" height="20" rx="5" fill="#f5c542"/><text x="${W - 33}" y="${Y(last) + 4}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" fill="#1a1405">1.0842</text></svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${body}<line x1="0" x2="${W}" y1="${Y(last)}" y2="${Y(last)}" stroke="#a855f7" stroke-dasharray="4 4" opacity=".6"/><rect x="${W - 62}" y="${Y(last) - 10}" width="58" height="20" rx="5" fill="#a855f7"/><text x="${W - 33}" y="${Y(last) + 4}" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700" fill="#ffffff">1.0842</text></svg>`;
 }
 function gaugeSVG(v) {
   const cx = 150, cy = 140, R = 110, a = (d) => Math.PI * (1 - d / 100);
   const arc = (f, t) => { const x1 = cx + R * Math.cos(a(f)), y1 = cy - R * Math.sin(a(f)), x2 = cx + R * Math.cos(a(t)), y2 = cy - R * Math.sin(a(t)); return `M${x1},${y1} A${R},${R} 0 0 1 ${x2},${y2}`; };
   const nx = cx + (R - 22) * Math.cos(a(v)), ny = cy - (R - 22) * Math.sin(a(v));
-  return `<svg viewBox="0 0 300 160"><path d="${arc(0, 100)}" fill="none" stroke="rgba(26,20,5,.16)" stroke-width="20" stroke-linecap="round"/>
-    <path d="${arc(0, v)}" fill="none" stroke="#1a1405" stroke-width="20" stroke-linecap="round"/>
-    ${[0, 25, 50, 75, 100].map((d) => { const x = cx + (R + 18) * Math.cos(a(d)), y = cy - (R + 18) * Math.sin(a(d)); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Inter" font-size="10" font-weight="700" fill="rgba(26,20,5,.55)">${d}</text>`; }).join('')}
-    <line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#1a1405" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="10" fill="#1a1405"/><circle cx="${cx}" cy="${cy}" r="4" fill="#f5c542"/></svg>`;
+  return `<svg viewBox="0 0 300 160"><path d="${arc(0, 100)}" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="20" stroke-linecap="round"/>
+    <path d="${arc(0, v)}" fill="none" stroke="#ffffff" stroke-width="20" stroke-linecap="round"/>
+    ${[0, 25, 50, 75, 100].map((d) => { const x = cx + (R + 18) * Math.cos(a(d)), y = cy - (R + 18) * Math.sin(a(d)); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Inter" font-size="10" font-weight="700" fill="rgba(255,255,255,.55)">${d}</text>`; }).join('')}
+    <line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="10" fill="#ffffff"/><circle cx="${cx}" cy="${cy}" r="4" fill="#a855f7"/></svg>`;
 }
-const SHIELD = `<svg viewBox="0 0 120 140" aria-hidden="true"><defs><linearGradient id="shg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#a86f03"/></linearGradient></defs>
-  <path d="M60 6l48 18v38c0 34-21 58-48 70C33 120 12 96 12 62V24z" fill="#14110a" stroke="url(#shg)" stroke-width="5"/>
-  <rect x="40" y="60" width="40" height="32" rx="6" fill="url(#shg)"/><path d="M47 60v-9a13 13 0 0126 0v9" fill="none" stroke="url(#shg)" stroke-width="6"/><circle cx="60" cy="75" r="5" fill="#14110a"/></svg>`;
+const SHIELD = `<svg viewBox="0 0 120 140" aria-hidden="true"><defs><linearGradient id="shg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d5ff"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#a86f03"/></linearGradient></defs>
+  <path d="M60 6l48 18v38c0 34-21 58-48 70C33 120 12 96 12 62V24z" fill="#160f26" stroke="url(#shg)" stroke-width="5"/>
+  <rect x="40" y="60" width="40" height="32" rx="6" fill="url(#shg)"/><path d="M47 60v-9a13 13 0 0126 0v9" fill="none" stroke="url(#shg)" stroke-width="6"/><circle cx="60" cy="75" r="5" fill="#160f26"/></svg>`;
 function showLanding() {
   stopLanding();
   $('#bootLoad').hidden = true; $('.app').hidden = true; $('#mbar').hidden = true; $('#authHost').hidden = true; closeModal();
@@ -1927,9 +1993,7 @@ function showLanding() {
     ['Is it really free?', 'Yes. Every feature is free for every member — no plans, no card, no hidden charges.'],
     ['How does the Weekly Funded Challenge work?', 'Each week members apply by passing a 10-question trading quiz. Applicants are scored on knowledge, win rate, consistency and discipline from their journal. The selected trader trades our funded account live for one week and keeps 100% of the profit.'],
     ['Do you ask for my Quotex password?', 'Never. You sign in with your Gmail account. Anyone asking for your Quotex password, OTP or money in the name of Ansh Trader G is a scammer.'],
-    ['How do trades get into the journal?', 'Quotex has no public API, so you log each trade with one tap after it closes, or import many at once from a CSV file. P&L is calculated automatically.'],
     ['Who can see my trades?', 'Only you. The leaderboard shows only your display name, number of trades, win rate and ROI — and you can hide yourself in Settings.'],
-    ['Does it give signals or guarantee profit?', 'No. It is a journal and analytics tool. Trading involves high risk and nothing can guarantee profit.'],
   ];
   const cal = 'wwlwnwwlwwlnwwwlwwnlwwwlwnwwlww';
   h.innerHTML = `<nav class="ln-nav"><div class="ln-in">
@@ -1947,10 +2011,9 @@ function showLanding() {
         <div class="ln-trust"><span><b>✓</b> Free for members</span><span><b>✓</b> Sign in with Gmail</span><span><b>✓</b> We never ask for your Quotex password</span></div>
       </div>
       <div class="mock-w">
-        <div class="coin c1">${coinSVG('₹', 'a')}</div><div class="coin c2">${coinSVG('$', 'b')}</div>
         <div class="mock" aria-label="Product preview with sample data">
           <div class="mock-top"><span class="brand" style="padding:0"><span class="logo" style="width:26px;height:26px;font-size:10px">AG</span></span>
-            <span>EUR/USD (OTC)<b>1.0842</b></span><span>Win rate<b style="color:#f5c542">61.2%</b></span><span>Net P&amp;L<b style="color:#3ad29f">+₹4,280</b></span><span class="hm2">Trade Score<b>78 / 100</b></span><span class="hm2" style="margin-left:auto">Sample data</span></div>
+            <span>EUR/USD (OTC)<b>1.0842</b></span><span>Win rate<b style="color:#a855f7">61.2%</b></span><span>Net P&amp;L<b style="color:#3ad29f">+₹4,280</b></span><span class="hm2">Trade Score<b>78 / 100</b></span><span class="hm2" style="margin-left:auto">Sample data</span></div>
           <div class="mock-body">
             <div class="mock-side">
               <div class="row2"><span>Asset</span><b>EUR/USD (OTC)</b></div>
@@ -1960,7 +2023,7 @@ function showLanding() {
               <div class="mock-btns"><span class="u">▲ UP</span><span class="d">▼ DOWN</span></div>
               <div class="mock-btns"><span class="u" style="background:linear-gradient(180deg,#3ad29f,#1fb47f);color:#04150e">WIN</span><span class="d">LOSS</span></div>
               <div class="row2" style="margin-top:6px"><span>Today</span><b style="color:#3ad29f">+₹255.00</b></div>
-              <div class="row2"><span>Streak</span><b style="color:#f5c542">🔥 4 wins</b></div>
+              <div class="row2"><span>Streak</span><b style="color:#a855f7">🔥 4 wins</b></div>
             </div>
             <div class="mock-ch" id="mockCh">${candlesSVG()}</div>
           </div>
@@ -1985,19 +2048,8 @@ function showLanding() {
       </div>
     </div></section>
 
-    <section class="ln-sec" style="padding-top:0"><div class="ln-in">
-      <div class="ln-h rv"><span class="ln-tag">• Key features</span><h2>Features built for Quotex traders</h2><p>Every tool you need to review, improve and grow — previews use sample data.</p></div>
-      <div class="bento">
-        <div class="gcard rv"><div class="art" style="padding:10px">${candlesSVG(48)}</div><h3>Equity curve &amp; performance dashboard</h3><p>Today, balance, P&amp;L, win rate, streaks, biggest win and best day — with a 12-month activity heatmap.</p></div>
-        <div class="gcard rv"><div class="art goldbg"><div class="ai-orb">AI</div></div><h3>Smart Coach</h3><p>Turns your own trade history into clear, actionable advice.</p></div>
-        <div class="gcard rv"><div class="art"><div class="mini-cal">${[...cal].map((c) => `<i class="${c === 'w' ? 'w' : c === 'l' ? 'l' : ''}"></i>`).join('')}</div></div><h3>Calendar journal</h3><p>Every day coloured by result, with notes on what you saw and felt.</p></div>
-        <div class="gcard rv"><div class="art goldbg" style="gap:10px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:0">${[['#2', 62], ['#1', 88], ['#3', 46]].map(([t, hh]) => `<div style="width:62px;height:${hh}%;border-radius:12px 12px 0 0;background:linear-gradient(180deg,#ffe08a,#d99a0b);display:grid;place-items:start center;padding-top:8px;font:800 15px var(--f-mono);color:#1a1405">${t}</div>`).join('')}</div><h3>Leaderboard &amp; share cards</h3><p>Rank on ROI against other members and share your results as a clean image.</p></div>
-      </div>
-    </div></section>
-
     <section class="ln-sec" id="ln-challenge" style="padding-top:0"><div class="ln-in">
       <div class="fund rv">
-        <div class="coin" style="right:-30px;top:-40px;width:150px">${coinSVG('$', 'c')}</div>
         <div><span class="ln-tag">🏆 Weekly Funded Challenge</span>
           <h2>Skill gets funded.<br><span class="gold-t">You keep 100% of the profit.</span></h2>
           <p>Every week one member trades our funded account live. No lucky draw — selection is based on what you know and how you trade.</p>
@@ -2021,13 +2073,7 @@ function showLanding() {
     </div></section>
 
     <section class="ln-sec" style="padding-top:0"><div class="ln-in">
-      <div class="ln-h rv"><span class="ln-tag">• How it works</span><h2>Start in under a minute</h2></div>
-      <div class="steps">
-        <div class="gcard rv"><h4>Sign in with Gmail</h4><p>Create your free account with your Gmail address. No card, no Quotex password.</p></div>
-        <div class="gcard rv"><h4>Log every trade</h4><p>After each trade on Quotex, tap WIN or LOSS — or import your history from CSV.</p></div>
-        <div class="gcard rv"><h4>Improve and get funded</h4><p>Use your Trade Score and Smart Coach to improve, then apply for the weekly funded account.</p></div>
-      </div>
-      <div class="free-c rv" style="margin-top:56px"><span class="ln-tag">✦ Free forever</span><div class="amt gold-t">₹0</div><p class="note">for every member · no card required</p>
+      <div class="free-c rv"><span class="ln-tag">✦ Free forever</span><div class="amt gold-t">₹0</div><p class="note">for every member · no card required</p>
         <ul><li>Unlimited trades and cloud sync</li><li>Dashboard, Trade Score and Smart Coach</li><li>Reports, calendar and money management</li><li>Leaderboard and share cards</li><li>Weekly Funded Challenge eligibility</li></ul>
         <button class="btn pri pill" data-auth="signup" style="width:100%;padding:13px">Create free account</button></div>
     </div></section>
@@ -2165,6 +2211,7 @@ function newPasswordModal(recovery) {
 async function logout() {
   if (sb) await sb.auth.signOut();
   stopSignals();
+  if (LIVE_CH) { sb.removeChannel(LIVE_CH); LIVE_CH = null; }
   USER = null; PROFILE = null; MODE = null; DB = null; CH_CACHE = null;
   showLanding();
 }
@@ -2181,7 +2228,7 @@ async function startCloud(user) {
   stopLanding(); $('#landHost').hidden = true; $('#authHost').hidden = true; $('.app').hidden = true;
   const bl = $('#bootLoad'); bl.hidden = false; bl.innerHTML = '<div><div class="spin"></div>Loading your journal…</div>';
   MODE = 'cloud'; USER = user;
-  try { await cloudLoad(); }
+  try { await cloudLoad(); await loadLive(); }
   catch (e) {
     starting = false; MODE = null; USER = null;
     bl.innerHTML = `<div style="text-align:center;padding:20px"><p class="err" style="margin-bottom:12px">Could not load your data: ${esc(authMsg(e.message || e))}</p><button class="btn pri" onclick="location.reload()">Try again</button> <button class="btn" id="blOut">Log out</button></div>`;
