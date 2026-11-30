@@ -1,0 +1,147 @@
+diff --git a/bot.py b/bot.py
+index 22c7839..35276b1 100644
+--- a/bot.py
++++ b/bot.py
+@@ -1042,5 +1042,6 @@ if __name__ == "__main__":
+     if QX is not None:
+         print("Logging in to Quotex... (if a code arrives by email, send it to the bot on Telegram)")
+         QX.connect_forever()
++        website.start_asset_sync(QX)
+     threading.Thread(target=scanner_loop, daemon=True).start()
+     poll_updates()
+diff --git a/quotex_data.py b/quotex_data.py
+index 3be4893..eeb4d35 100644
+--- a/quotex_data.py
++++ b/quotex_data.py
+@@ -235,6 +235,42 @@ class QuotexFeed:
+             print("pair list error:", e)
+             return []
+ 
++    async def _all_assets(self):
++        async with self.lock:
++            inst = await self.client.get_instruments() or []
++            out = []
++            for i in inst:
++                try:
++                    sym, is_open = str(i[1]), bool(i[14])
++                except Exception:
++                    continue
++                name = i[2] if len(i) > 2 and isinstance(i[2], str) and i[2].strip() else sym
++                kind = i[3] if len(i) > 3 and isinstance(i[3], str) else ""
++                p = None
++                try:
++                    p = self.client.get_payout_by_asset(sym, "1")
++                except Exception:
++                    pass
++                if p in (None, "", 0) and len(i) > 5:
++                    p = i[5]
++                try:
++                    p = float(p)
++                except (TypeError, ValueError):
++                    p = None
++                if p is not None and 0 < p <= 1:
++                    p *= 100
++                out.append({"symbol": sym, "name": name, "kind": kind,
++                            "payout": int(round(p)) if p else None, "open": is_open})
++            return out
++
++    def all_assets(self):
++        """Every Quotex instrument with its 1-minute payout % and open/closed state (for the website)."""
++        try:
++            return self._run(self._all_assets(), timeout=60)
++        except Exception as e:
++            print("asset list error:", e)
++            return []
++
+     def is_open(self, asset):
+         try:
+             return self._run(self._is_open(asset), timeout=30)
+diff --git a/website.py b/website.py
+index f57ec75..7a1ee86 100644
+--- a/website.py
++++ b/website.py
+@@ -9,7 +9,9 @@ If they are missing, or the website is down, the bot keeps working normally (Tel
+ """
+ import json
+ import os
++import re
+ import threading
++import time
+ import urllib.request
+ from datetime import datetime, timezone
+ 
+@@ -69,3 +71,74 @@ def post_result(site_id, result, entry=None, exit_price=None):
+             print("website: result not sent:", e)
+ 
+     threading.Thread(target=run, daemon=True).start()
++
++
++# ---------- live Quotex asset list + payouts for the website's "Select trade pair" ----------
++_METALS = ("XAU", "XAG", "XPT", "XPD", "BRENT", "WTI", "OIL", "GAS", "UKBRENT", "USCRUDE")
++
++
++def _display(sym, name):
++    n = str(name or "").strip()
++    if n and n != sym:
++        return n[:40]
++    otc = sym.lower().endswith("_otc")
++    base = re.sub(r"_otc$", "", sym, flags=re.I).lstrip("#")
++    if re.fullmatch(r"[A-Z]{6}", base):
++        base = base[:3] + "/" + base[3:]
++    return (base + (" (OTC)" if otc else ""))[:40]
++
++
++def _category(sym, kind):
++    k = str(kind or "").lower()
++    if "crypto" in k:
++        return "crypto"
++    if "commod" in k or "metal" in k or "energy" in k:
++        return "commodities"
++    if "stock" in k or "share" in k or "index" in k or "indice" in k:
++        return "stocks"
++    if "curr" in k or "forex" in k:
++        return "currencies"
++    base = re.sub(r"_otc$", "", str(sym), flags=re.I).lstrip("#").upper()
++    if base.startswith(_METALS):
++        return "commodities"
++    if re.fullmatch(r"[A-Z]{6}", base):
++        return "crypto" if base[:3] in ("BTC", "ETH", "LTC", "XRP", "SOL", "DOG", "ADA", "BNB", "TON", "AVA", "LIN", "DOT", "SHI", "TRX", "DAS", "ETC", "BCH") else "currencies"
++    return "stocks"
++
++
++def post_assets(items):
++    if not enabled() or not items:
++        return
++    def pct(p):
++        try:
++            p = float(p)
++        except (TypeError, ValueError):
++            return None
++        p = p * 100 if 0 < p <= 1 else p
++        return int(round(p)) if 0 < p <= 200 else None
++
++    rows = [{"name": _display(i["symbol"], i.get("name")), "category": _category(i["symbol"], i.get("kind")),
++             "payout": pct(i.get("payout")), "is_open": bool(i.get("open"))} for i in items]
++    try:
++        n = _rpc("bot_post_assets", {"p_key": _cfg()[2], "p_items": rows[:800]})
++        print(f"website: {n} Quotex assets/payouts updated")
++    except Exception as e:
++        print("website: assets not sent:", e)
++
++
++def start_asset_sync(qx, every_s=300):
++    """Every 5 minutes send Quotex's asset list + payouts to the website (background thread)."""
++    if not enabled() or qx is None:
++        return
++
++    def loop():
++        time.sleep(30)
++        while True:
++            try:
++                if getattr(qx, "connected", False):
++                    post_assets(qx.all_assets())
++            except Exception as e:
++                print("website: asset sync error:", e)
++            time.sleep(every_s)
++
++    threading.Thread(target=loop, daemon=True).start()

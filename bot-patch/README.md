@@ -38,3 +38,16 @@ Signals now appear on the website under **Live Signals**, with live accuracy for
 30 days and all time.
 
 Generating a new key on the website disables the old one immediately.
+
+## Update: live Quotex assets and payouts (for the "Select trade pair" list)
+
+If you already applied the first patch, apply only this update:
+
+```bash
+cd ~/signal_bot
+curl -sL https://raw.githubusercontent.com/anshmoderntrading-cmyk/ANSHTRADERG/main/bot-patch/signal_bot_assets_update.patch | git apply
+```
+
+Then restart the bot. Every 5 minutes it sends Quotex's asset list with live payouts to the website
+(Termux shows `website: N Quotex assets/payouts updated`). New installs can use
+`signal_bot_website.patch`, which now includes this update.
