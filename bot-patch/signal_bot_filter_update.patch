@@ -1,0 +1,72 @@
+diff --git a/bot.py b/bot.py
+index 35276b1..c1f56d3 100644
+--- a/bot.py
++++ b/bot.py
+@@ -760,6 +760,11 @@ def best_signal(now_ms):
+     fallback = (strict and config.MAX_WAIT_MINUTES > 0
+                 and time.time() - last_signal["t"] >= config.MAX_WAIT_MINUTES * 60 - 30)
+     syms = current_symbols()
++    paused, why_paused = website.blocked_hour()
++    if paused:
++        last_scan["text"] = f"{time.strftime('%H:%M')} -> smart filter: {why_paused}"
++        print(time.strftime("%H:%M"), "smart filter:", why_paused)
++        return None
+     if not syms:
+         last_scan["text"] = f"{time.strftime('%H:%M')} -> no pairs with payout >= {config.MIN_PAYOUT}% right now"
+     for k, sym in enumerate(syms, 1):
+@@ -784,6 +789,9 @@ def best_signal(now_ms):
+             if pair_is_weak(sym):
+                 stats["weak_pair"] += 1
+                 continue
++            if website.blocked_pair(pair_name(sym)):
++                stats["weak_pair"] += 1
++                continue
+             force = not config.QUALITY_ONLY
+             if active_strategy() == "ob":
+                 sig = analyze_ob(sym, df)
+diff --git a/website.py b/website.py
+index 7a1ee86..a66f1c0 100644
+--- a/website.py
++++ b/website.py
+@@ -142,3 +142,41 @@ def start_asset_sync(qx, every_s=300):
+             time.sleep(every_s)
+ 
+     threading.Thread(target=loop, daemon=True).start()
++
++
++# ---------- smart filter: skip pairs / IST hours whose recent signals lost too often ----------
++_filter = {"t": 0, "data": None}
++
++
++def get_filter():
++    """Weak pairs and hours from the website (cached 10 min). None if the website is not set up."""
++    if not enabled():
++        return None
++    if time.time() - _filter["t"] < 600 and _filter["data"] is not None:
++        return _filter["data"]
++    try:
++        _filter["data"] = _rpc("bot_get_filter", {"p_key": _cfg()[2]}) or None
++    except Exception as e:
++        print("website: filter not loaded:", e)
++    _filter["t"] = time.time()
++    return _filter["data"]
++
++
++def blocked_hour(now_utc=None):
++    """Returns (True, text) when the current IST hour is paused by the smart filter."""
++    f = get_filter()
++    if not f or not f.get("enabled"):
++        return False, ""
++    now_utc = now_utc or datetime.now(timezone.utc)
++    hr = (now_utc.hour * 60 + now_utc.minute + 330) // 60 % 24
++    for h in f.get("hours_blocked") or []:
++        if int(h.get("hour", -1)) == hr:
++            return True, f"{hr:02d}:00 IST paused ({h.get('wr')}% win in last {f.get('lookback_days')} days)"
++    return False, ""
++
++
++def blocked_pair(name):
++    f = get_filter()
++    if not f or not f.get("enabled"):
++        return False
++    return any(str(p.get("pair")) == str(name) for p in (f.get("pairs_blocked") or []))

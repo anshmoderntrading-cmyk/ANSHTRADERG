@@ -51,3 +51,17 @@ curl -sL https://raw.githubusercontent.com/anshmoderntrading-cmyk/ANSHTRADERG/ma
 Then restart the bot. Every 5 minutes it sends Quotex's asset list with live payouts to the website
 (Termux shows `website: N Quotex assets/payouts updated`). New installs can use
 `signal_bot_website.patch`, which now includes this update.
+
+## Update: smart filter (better accuracy)
+
+If you already applied the earlier patches, apply only this update:
+
+```bash
+cd ~/signal_bot
+curl -sL https://raw.githubusercontent.com/anshmoderntrading-cmyk/ANSHTRADERG/main/bot-patch/signal_bot_filter_update.patch | git apply
+```
+
+Then restart the bot. Every 10 minutes it asks the website which IST hours and pairs lost too often
+in the recent window (Admin → **Bot smart filter**), and it skips them. Termux shows
+`11:00 IST paused (...)` during a paused hour. Paused hours and pairs come back on their own when
+their results improve. New installs can use `signal_bot_website.patch`, which includes this update.

@@ -23,7 +23,7 @@ index 6267188..3dd952b 100644
 +SITE_ANON_KEY=
 +SITE_BOT_KEY=
 diff --git a/bot.py b/bot.py
-index c787c7b..35276b1 100644
+index c787c7b..c1f56d3 100644
 --- a/bot.py
 +++ b/bot.py
 @@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -34,7 +34,29 @@ index c787c7b..35276b1 100644
  from data import get_klines, closed_candles, is_fresh
  from strategy import analyze, analyze_v2
  from rules import signal_now
-@@ -873,6 +874,7 @@ def check_result(sym, sig, start_ms, msg_ids):
+@@ -759,6 +760,11 @@ def best_signal(now_ms):
+     fallback = (strict and config.MAX_WAIT_MINUTES > 0
+                 and time.time() - last_signal["t"] >= config.MAX_WAIT_MINUTES * 60 - 30)
+     syms = current_symbols()
++    paused, why_paused = website.blocked_hour()
++    if paused:
++        last_scan["text"] = f"{time.strftime('%H:%M')} -> smart filter: {why_paused}"
++        print(time.strftime("%H:%M"), "smart filter:", why_paused)
++        return None
+     if not syms:
+         last_scan["text"] = f"{time.strftime('%H:%M')} -> no pairs with payout >= {config.MIN_PAYOUT}% right now"
+     for k, sym in enumerate(syms, 1):
+@@ -783,6 +789,9 @@ def best_signal(now_ms):
+             if pair_is_weak(sym):
+                 stats["weak_pair"] += 1
+                 continue
++            if website.blocked_pair(pair_name(sym)):
++                stats["weak_pair"] += 1
++                continue
+             force = not config.QUALITY_ONLY
+             if active_strategy() == "ob":
+                 sig = analyze_ob(sym, df)
+@@ -873,6 +882,7 @@ def check_result(sym, sig, start_ms, msg_ids):
          print(time.strftime("%H:%M"), "result NOT available for", sym)
          for cid, mid in msg_ids.items():
              send(cid, "⚠️ Result not available (Quotex sent no price data for this candle)", reply_to=mid)
@@ -42,7 +64,7 @@ index c787c7b..35276b1 100644
          return None
      if exit_price == entry:
          res = "draw"
-@@ -882,6 +884,7 @@ def check_result(sym, sig, start_ms, msg_ids):
+@@ -882,6 +892,7 @@ def check_result(sym, sig, start_ms, msg_ids):
          res = "loss"
      print(time.strftime("%H:%M"), "result", sym, sig["direction"], entry, "->", exit_price, res.upper())
      log_result(sym, sig, start_ms, expiry, entry, exit_price, res)
@@ -50,7 +72,7 @@ index c787c7b..35276b1 100644
      mtg_next = res == "loss" and sig.get("mtg_allowed")    # a MTG trade will follow -> sequence not finished
      with lock:
          s = state["session"]
-@@ -980,6 +983,7 @@ def _scanner_loop():
+@@ -980,6 +991,7 @@ def _scanner_loop():
              if mid:
                  msg_ids[cid] = mid
          sig["mtg_allowed"] = bool(state.get("mtg")) and config.MTG_STEPS > 0
@@ -58,7 +80,7 @@ index c787c7b..35276b1 100644
          res = check_result(sym, sig, start_s * 1000, msg_ids)  # waits until the trade is finished
          end_s = start_s + expiry * 60
          step = 0
-@@ -989,6 +993,7 @@ def _scanner_loop():
+@@ -989,6 +1001,7 @@ def _scanner_loop():
              # the bot only posts the final result, as a reply to the original signal
              m_start = end_s
              m_sig = dict(sig, mtg=step, mtg_allowed=step < config.MTG_STEPS)
@@ -66,7 +88,7 @@ index c787c7b..35276b1 100644
              res = check_result(sym, m_sig, m_start * 1000, msg_ids)
              end_s = m_start + expiry * 60
          next_start_min = end_s + config.GAP_MINUTES * 60
-@@ -1037,5 +1042,6 @@ if __name__ == "__main__":
+@@ -1037,5 +1050,6 @@ if __name__ == "__main__":
      if QX is not None:
          print("Logging in to Quotex... (if a code arrives by email, send it to the bot on Telegram)")
          QX.connect_forever()
@@ -122,10 +144,10 @@ index 3be4893..eeb4d35 100644
              return self._run(self._is_open(asset), timeout=30)
 diff --git a/website.py b/website.py
 new file mode 100644
-index 0000000..7a1ee86
+index 0000000..a66f1c0
 --- /dev/null
 +++ b/website.py
-@@ -0,0 +1,144 @@
+@@ -0,0 +1,182 @@
 +"""
 +Send every signal and its result to the Ansh Trader G website (Live Signals page).
 +
@@ -270,3 +292,41 @@ index 0000000..7a1ee86
 +            time.sleep(every_s)
 +
 +    threading.Thread(target=loop, daemon=True).start()
++
++
++# ---------- smart filter: skip pairs / IST hours whose recent signals lost too often ----------
++_filter = {"t": 0, "data": None}
++
++
++def get_filter():
++    """Weak pairs and hours from the website (cached 10 min). None if the website is not set up."""
++    if not enabled():
++        return None
++    if time.time() - _filter["t"] < 600 and _filter["data"] is not None:
++        return _filter["data"]
++    try:
++        _filter["data"] = _rpc("bot_get_filter", {"p_key": _cfg()[2]}) or None
++    except Exception as e:
++        print("website: filter not loaded:", e)
++    _filter["t"] = time.time()
++    return _filter["data"]
++
++
++def blocked_hour(now_utc=None):
++    """Returns (True, text) when the current IST hour is paused by the smart filter."""
++    f = get_filter()
++    if not f or not f.get("enabled"):
++        return False, ""
++    now_utc = now_utc or datetime.now(timezone.utc)
++    hr = (now_utc.hour * 60 + now_utc.minute + 330) // 60 % 24
++    for h in f.get("hours_blocked") or []:
++        if int(h.get("hour", -1)) == hr:
++            return True, f"{hr:02d}:00 IST paused ({h.get('wr')}% win in last {f.get('lookback_days')} days)"
++    return False, ""
++
++
++def blocked_pair(name):
++    f = get_filter()
++    if not f or not f.get("enabled"):
++        return False
++    return any(str(p.get("pair")) == str(name) for p in (f.get("pairs_blocked") or []))
