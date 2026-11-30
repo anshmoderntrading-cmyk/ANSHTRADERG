@@ -510,6 +510,30 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
   .sg-t{font-size:11.5px}.sg-p .flags{display:none}
 }
 .logo img{width:100%;height:100%;object-fit:contain;display:block}
+.ses-in .f{min-width:120px}
+.ses{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.ses-next{display:flex;flex-direction:column;min-width:150px}
+.ses-next b{font-size:34px;font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.ses-next small{font-size:12px;font-weight:600}
+.ses-mid{flex:1;display:grid;gap:6px;min-width:220px}
+.ses-dots{display:flex;gap:5px;flex-wrap:wrap}
+.ses-dots i{width:16px;height:16px;border-radius:4px;border:1px solid var(--line2);background:var(--panel2)}
+.ses-dots i.w{background:var(--win);border-color:var(--win)}.ses-dots i.l{background:var(--loss);border-color:var(--loss)}
+.ses-btn{display:flex;gap:10px}
+.ses-btn .btn{min-width:110px;padding:14px 18px;font-size:15px;font-weight:700}
+.btn.sW{background:var(--winbg);color:var(--win);border-color:color-mix(in srgb,var(--win) 45%,transparent)}
+.btn.sL{background:var(--lossbg);color:var(--loss);border-color:color-mix(in srgb,var(--loss) 45%,transparent)}
+@media (max-width:820px){.ses-btn{width:100%}.ses-btn .btn{flex:1}}
+.bc{display:grid;gap:10px}
+.bc-r{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:10px}
+.bc-r>span{font-size:12.5px;color:var(--mute);font-weight:500}
+.bc-r .tog{flex-wrap:wrap}.bc-r .tog button{flex:0 1 auto;min-width:64px}
+.bc-in{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}.bc-in .i{width:80px}
+.bc-pairs{display:flex;flex-wrap:wrap;gap:6px}
+.bc-p{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.bc-p small{color:var(--mute);font-weight:500}.bc-p.low{opacity:.5}
+.bc-p.on{border-color:var(--blue);background:rgba(124,58,237,.16)}
+@media (max-width:820px){.bc-r{grid-template-columns:1fr;gap:5px}}
 </style>
 </head>
 <body>
@@ -1574,10 +1598,84 @@ function rulesView() {
 
 /* ================= money management ================= */
 let MM = null;
+/* ---- session plan: win K of N trades = profit (Masaniello) ---- */
+function sesMath(N, K, pay) {
+  const q = 1 / (1 + pay / 100), memo = {};
+  let P = 0; const C = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i; return r; };
+  for (let i = K; i <= N; i++) P += C(N, i) * q ** i * (1 - q) ** (N - i);
+  const M = 1 / P;
+  const val = (n, w) => {
+    if (w >= K) return M;
+    if (n - w > N - K) return 0;
+    const k = n + ',' + w;
+    return memo[k] ?? (memo[k] = q * val(n + 1, w + 1) + (1 - q) * val(n + 1, w));
+  };
+  return { M, stake: (bank, n, w) => bank * (1 - val(n + 1, w) / val(n, w)) };
+}
+const SES_KEY = () => 'atg_session_' + (USER ? USER.id : 'x');
+function sesLoad() { try { return JSON.parse(localStorage.getItem(SES_KEY())) || null; } catch (e) { return null; } }
+function sesSave(x) { if (x) localStorage.setItem(SES_KEY(), JSON.stringify(x)); else localStorage.removeItem(SES_KEY()); }
+function sesState(x) {
+  const m = sesMath(x.N, x.K, x.pay);
+  let bank = x.B, n = 0, w = 0;
+  for (const r of x.hist) {
+    const st = Math.min(bank, Math.max(1, Math.round(m.stake(bank, n, w))));
+    bank = r === 'W' ? bank + st * x.pay / 100 : bank - st; n++; if (r === 'W') w++;
+  }
+  const done = w >= x.K, failed = !done && n - w > x.N - x.K;
+  const next = done || failed ? 0 : Math.min(bank, Math.max(1, Math.round(m.stake(bank, n, w))));
+  return { m, bank, n, w, l: n - w, done, failed, next, allIn: !done && !failed && next >= Math.floor(bank) };
+}
+function sessionPanel(host) {
+  const x = sesLoad();
+  if (!x) {
+    const d = { B: Math.round(Math.min(1000, Math.max(100, (MM && MM.bal) || 1000))), N: 10, K: 5, pay: DB.settings.defPayout || 85 };
+    host.innerHTML = `<h3>Session plan <span class="note">Win ${d.K} of ${d.N} trades = profit</span></h3>
+      <div class="row ses-in">
+        <label class="f">Session amount (${cur()})<input class="i mono" type="number" min="10" step="1" id="sB" value="${d.B}"></label>
+        <label class="f">Trades<input class="i mono" type="number" min="2" max="30" step="1" id="sN" value="${d.N}"></label>
+        <label class="f">Wins needed<input class="i mono" type="number" min="1" max="30" step="1" id="sK" value="${d.K}"></label>
+        <label class="f">Payout %<input class="i mono" type="number" min="50" max="100" step="1" id="sP" value="${d.pay}"></label>
+        <button class="btn pri" id="sGo" style="flex:0 0 auto;align-self:end">Start session</button>
+      </div>
+      <p class="note" id="sInfo" style="margin-top:10px"></p>`;
+    const read = () => ({ B: Math.round(+$('#sB').value), N: Math.round(+$('#sN').value), K: Math.round(+$('#sK').value), pay: +$('#sP').value, hist: [] });
+    const info = () => {
+      const v = read();
+      if (!(v.B >= 10 && v.N >= 2 && v.N <= 30 && v.K >= 1 && v.K <= v.N && v.pay >= 50 && v.pay <= 100)) return ($('#sInfo').textContent = 'Check the numbers.');
+      const m = sesMath(v.N, v.K, v.pay);
+      $('#sInfo').innerHTML = `Win <b>${v.K} of ${v.N}</b> → about <b class="win">+${cur()}${num(v.B * (m.M - 1), 0)}</b>. Win ${v.K - 1} or fewer → <b class="loss">−${cur()}${num(v.B, 0)}</b> (the whole session amount). First trade: <b>${cur()}${num(Math.round(m.stake(v.B, 0, 0)), 0)}</b>.`;
+      host.querySelector('h3 .note').textContent = `Win ${v.K} of ${v.N} trades = profit`;
+    };
+    $$('#sB,#sN,#sK,#sP').forEach((i) => (i.oninput = info)); info();
+    $('#sGo').onclick = () => { const v = read(); if (!(v.B >= 10 && v.N >= 2 && v.N <= 30 && v.K >= 1 && v.K <= v.N && v.pay >= 50 && v.pay <= 100)) return toast('Check the numbers.', 'bad'); sesSave(v); sessionPanel(host); };
+    return;
+  }
+  const st = sesState(x), pl = st.bank - x.B;
+  const dots = Array.from({ length: x.N }, (_, i) => `<i class="${x.hist[i] === 'W' ? 'w' : x.hist[i] === 'L' ? 'l' : ''}"></i>`).join('');
+  host.innerHTML = `<h3>Session plan <span class="note">Win ${x.K} of ${x.N} · ${cur()}${num(x.B, 0)} · ${x.pay}% payout</span></h3>
+    ${st.done ? `<div class="banner ok" style="margin:0 0 12px">Session complete: <b>+${cur()}${num(pl, 0)}</b>. Stop trading for today.</div>`
+      : st.failed ? `<div class="banner bad" style="margin:0 0 12px">Session lost: <b>−${cur()}${num(x.B - st.bank, 0)}</b>. Stop trading for today.</div>` : ''}
+    <div class="ses">
+      ${st.done || st.failed ? '' : `<div class="ses-next"><span class="note">Next trade</span><b class="mono">${cur()}${num(st.next, 0)}</b>${st.allIn ? '<small class="loss">Last chance — this trade must win</small>' : ''}</div>`}
+      <div class="ses-mid">
+        <div class="ses-dots">${dots}</div>
+        <div class="note">${st.done || st.failed ? `Finished after ${st.n} trades` : `Trade ${st.n + 1} of ${x.N}`} · <span class="win">${st.w} ${st.w === 1 ? 'win' : 'wins'}</span> · <span class="loss">${st.l} ${st.l === 1 ? 'loss' : 'losses'}</span> ${st.done || st.failed ? '' : ` · need ${x.K - st.w} more ${x.K - st.w === 1 ? 'win' : 'wins'}`}</div>
+        <div class="note">Session balance <b class="mono ${cls(pl)}">${cur()}${num(st.bank, 0)}</b></div>
+      </div>
+      ${st.done || st.failed ? '' : '<div class="ses-btn"><button class="btn sW" id="sW">WIN</button><button class="btn sL" id="sL">LOSS</button></div>'}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">${x.hist.length ? '<button class="btn sm" id="sU">Undo</button>' : ''}<button class="btn sm" id="sR">New session</button></div>`;
+  const push = (r) => { x.hist.push(r); sesSave(x); sessionPanel(host); };
+  if ($('#sW')) { $('#sW').onclick = () => push('W'); $('#sL').onclick = () => push('L'); }
+  if ($('#sU')) $('#sU').onclick = () => { x.hist.pop(); sesSave(x); sessionPanel(host); };
+  $('#sR').onclick = () => { if (!st.done && !st.failed && x.hist.length && !confirm('End this session and start a new one?')) return; sesSave(null); sessionPanel(host); };
+}
 function moneyView() {
   const s = stats(all());
   MM = MM || { bal: Math.max(0, (+DB.settings.startBalance || 0) + s.net) || 1000, risk: 2, payout: DB.settings.defPayout || 85, wr: isFinite(s.wr) && s.n >= 20 ? +s.wr.toFixed(1) : 60, tpd: 10, days: 20, stopL: 3 };
-  $('#view').innerHTML = `<div class="grid g21">
+  $('#view').innerHTML = `<div class="panel" id="sesP"></div>
+  <div class="grid g21 mt">
     <div class="panel"><h3>Position sizing calculator</h3>
       <div class="grid" style="gap:12px">
         <div class="row"><label class="f">Balance (${cur()})<input class="i mono" type="number" min="0" step="any" id="mB" value="${MM.bal}"></label>
@@ -1596,6 +1694,7 @@ function moneyView() {
     <div class="panel"><h3>Compounding projection <span class="note">Amount re-sized each day</span></h3><div class="chart" id="mC"></div><div class="tw" id="mTab" style="max-height:300px;overflow:auto;margin-top:10px"></div></div>
     <div class="panel"><h3>The martingale trap <span class="note">Doubling after a loss</span></h3><div id="mMart"></div></div>
   </div>`;
+  sessionPanel($('#sesP'));
   const calc = () => {
     const g = (id) => +$('#' + id).value;
     MM = { bal: g('mB'), risk: g('mR'), payout: g('mP'), wr: g('mW'), tpd: Math.max(1, Math.round(g('mT'))), days: Math.max(1, Math.min(365, Math.round(g('mD')))), stopL: Math.max(1, Math.round(g('mS'))) };
@@ -1844,6 +1943,62 @@ function liveView() {
     ? `<div class="panel" style="padding:0;overflow:hidden"><div style="position:relative;padding-top:56.25%;background:#000"><iframe src="${esc(src)}" title="Live" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
        <div style="padding:14px 16px;display:flex;align-items:center;gap:10px"><span class="pill loss">● LIVE</span><b>${esc(LIVE.title || 'Live session')}</b></div></div>`
     : `<div class="panel"><div class="empty"><b>No live session right now</b>When we go live, a red LIVE badge appears in the menu and you can watch here.</div></div>`;
+}
+/* ---- bot control (admin): the bot reads these settings every 30 seconds ---- */
+async function botControlPanel(host) {
+  const [{ data }, assets] = await Promise.all([sb.from('bot_settings').select('*').eq('id', 1).maybeSingle(), liveAssets().catch(() => [])]);
+  const c = Object.assign({ signals_on: true, market: 'otc', pairs_mode: 'auto', pairs: [], min_payout: 85, expiry_min: 1, signal_mode: 'quality', every_min: 3, strategy: 'pro', mtg_steps: 1, cooldown_min: 15 }, data || {});
+  const seen = c.bot_seen_at ? Math.round((Date.now() - Date.parse(c.bot_seen_at)) / 1000) : null;
+  const online = seen != null && seen < 120;
+  const tog = (k, opts) => `<div class="tog bc-t" data-k="${k}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" class="${String(c[k]) === String(v) ? 'on n' : ''}">${l}</button>`).join('')}</div>`;
+  const pairList = () => {
+    const otc = c.market === 'otc';
+    const rows = (assets || []).filter((r) => r.category === 'currencies' && /OTC/i.test(r.name) === otc)
+      .map((r) => ({ name: r.name.replace(/\s*\(OTC\)$/i, ''), pay: r.payout, open: r.is_open }));
+    for (const n of c.pairs) if (!rows.find((r) => r.name === n)) rows.push({ name: n, pay: null, open: true });
+    rows.sort((a, b) => (b.pay || 0) - (a.pay || 0) || a.name.localeCompare(b.name));
+    if (!rows.length) return '<p class="note">The pair list appears when the bot is connected to Quotex.</p>';
+    return `<div class="bc-pairs">${rows.map((r) => `<button type="button" class="bc-p${c.pairs.includes(r.name) ? ' on' : ''}${r.pay != null && r.pay < c.min_payout ? ' low' : ''}" data-p="${esc(r.name)}">${esc(r.name)}${r.pay != null ? ` <small>${r.pay}%</small>` : ''}</button>`).join('')}</div>
+      <p class="note" style="margin-top:6px">Selected: <b id="bcN">${c.pairs.length}</b>. Pairs below ${c.min_payout}% are skipped automatically.</p>`;
+  };
+  const draw = () => {
+    host.innerHTML = `<h3>Bot control <span class="note">${online ? `<span class="win">● Bot online</span> · seen ${seen}s ago` : seen == null ? 'Bot has not connected yet' : `<span class="loss">● Bot offline</span> · last seen ${new Date(c.bot_seen_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}</span></h3>
+      <div class="bc">
+        <div class="bc-r"><span>Signals</span>${tog('signals_on', [['true', 'ON'], ['false', 'OFF']])}</div>
+        <div class="bc-r"><span>Market</span>${tog('market', [['otc', 'OTC'], ['live', 'Live']])}</div>
+        <div class="bc-r"><span>Expiry</span>${tog('expiry_min', [1, 2, 3, 5, 10, 15].map((m) => [m, m + 'm']))}</div>
+        <div class="bc-r"><span>Timing</span>${tog('signal_mode', [['quality', 'Best setups only'], ['timed', 'Every N minutes']])}</div>
+        ${c.signal_mode === 'timed' ? `<div class="bc-r"><span>Every</span><div class="bc-in"><input class="i mono" type="number" min="1" max="60" id="bcEvery" value="${c.every_min}"> minutes</div></div>` : ''}
+        <div class="bc-r"><span>MTG</span>${tog('mtg_steps', [[0, 'Off'], [1, '1 step'], [2, '2 steps'], [3, '3 steps']])}</div>
+        <div class="bc-r"><span>Min payout</span>${tog('min_payout', [85, 88, 90, 92].map((x) => [x, x + '%']))}</div>
+        <div class="bc-r"><span>Strategy</span>${tog('strategy', [['pro', 'Pro'], ['v2', 'Trend'], ['ob', 'Order block']])}</div>
+        <div class="bc-r"><span>Same pair again</span><div class="bc-in">not within <input class="i mono" type="number" min="0" max="240" id="bcCool" value="${c.cooldown_min}"> minutes</div></div>
+        <div class="bc-r"><span>Pairs</span>${tog('pairs_mode', [['auto', 'Auto (best pair)'], ['custom', 'Only my pairs']])}</div>
+        ${c.pairs_mode === 'custom' ? `<div>${pairList()}</div>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><button class="btn pri" id="bcSave">Save</button><span class="note" id="bcMsg">The bot applies changes within 30 seconds.</span></div>`;
+    $$('.bc-t', host).forEach((t) => $$('button', t).forEach((b) => (b.onclick = () => {
+      const k = t.dataset.k, v = b.dataset.v;
+      c[k] = k === 'signals_on' ? v === 'true' : /^\d+$/.test(v) ? +v : v;
+      keep(); draw();
+    })));
+    $$('.bc-p', host).forEach((b) => (b.onclick = () => {
+      const n = b.dataset.p; c.pairs = c.pairs.includes(n) ? c.pairs.filter((x) => x !== n) : [...c.pairs, n];
+      b.classList.toggle('on'); $('#bcN').textContent = c.pairs.length;
+    }));
+    $('#bcSave').onclick = save;
+  };
+  const keep = () => { const e = $('#bcEvery'), k = $('#bcCool'); if (e) c.every_min = Math.max(1, Math.min(60, Math.round(+e.value || 1))); if (k) c.cooldown_min = Math.max(0, Math.min(240, Math.round(+k.value || 0))); };
+  const save = async () => {
+    keep();
+    if (c.pairs_mode === 'custom' && !c.pairs.length) return toast('Choose at least one pair, or switch Pairs to Auto.', 'bad');
+    const row = { signals_on: c.signals_on, market: c.market, pairs_mode: c.pairs_mode, pairs: c.pairs, min_payout: c.min_payout, expiry_min: c.expiry_min,
+      signal_mode: c.signal_mode, every_min: c.every_min, strategy: c.strategy, mtg_steps: c.mtg_steps, cooldown_min: c.cooldown_min, updated_at: new Date().toISOString() };
+    const r = await sb.from('bot_settings').update(row).eq('id', 1);
+    if (r.error) return sbErr(r.error, 'Bot control');
+    toast('Saved — the bot applies it within 30 seconds.', 'ok');
+  };
+  draw();
 }
 async function smartFilterAdmin(host) {
   const { data } = await sb.from('bot_settings').select('*').eq('id', 1).maybeSingle();
@@ -2249,6 +2404,7 @@ async function adminView() {
         <label class="f">Note (shown in Hall of fame)<input class="i" id="aN" maxlength="500" value="${esc(ch.result_note)}"></label>
         <button class="btn pri" id="aDone">Save result &amp; mark completed</button></div>` : '<p class="empty">Select a trader from the applications first.</p>'}
     </div></div>
+    <div class="panel mt" id="botCtl"></div>
     <div class="panel mt" id="sfAdm"></div>
     <div class="panel mt" id="liveAdm"></div>
     <div class="panel mt" id="botKey"></div>
@@ -2262,6 +2418,7 @@ async function adminView() {
   adminTop($('#admTop'));
   liveAdminPanel($('#liveAdm'));
   smartFilterAdmin($('#sfAdm'));
+  botControlPanel($('#botCtl'));
   $$('[data-iv]').forEach((b) => (b.onclick = () => {
     const a = apps.data.find((x) => x.id === b.dataset.iv);
     modal(`<header><h2>Interview — ${esc(a.display_name)}</h2><button class="ib" data-close aria-label="Close">✕</button></header>
