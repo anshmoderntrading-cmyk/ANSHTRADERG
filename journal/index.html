@@ -233,6 +233,8 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .pk-row{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:10px;cursor:pointer;border:0;background:none;text-align:left;width:100%}
 .pk-row:hover{background:var(--panel2)}
 .pk-star{border:0;background:none;color:#fbbf24;font-size:20px;line-height:1;padding:2px}
+.pk-row.closed{opacity:.45}
+.pk-pay{margin-left:auto;font:700 15px var(--f-mono);color:#fbbf24}
 .pk-n{display:flex;flex-direction:column;font-weight:700;font-size:15px}
 .pk-n small{font-weight:500;font-size:12px;color:var(--mute);margin-top:2px}
 .pk-n small b{color:#fbbf24}
@@ -1173,8 +1175,22 @@ function assetUsage() {
   for (const t of all()) { const x = u[t.asset] = u[t.asset] || { n: 0, payout: null, last: 0 }; x.n++; if (t.ts >= x.last) { x.last = t.ts; x.payout = t.payout; } }
   return u;
 }
-let PICK = { cat: 'currencies', q: '', fav: false, sort: 'name' };
-function assetPicker(onPick) {
+let PICK = { cat: 'currencies', q: '', fav: false, sort: '' }, LIVE_ASSETS = { at: 0, rows: [] };
+async function liveAssets() {
+  if (Date.now() - LIVE_ASSETS.at < 60000) return LIVE_ASSETS.rows;
+  const { data } = await sb.from('quotex_assets').select('*');
+  const fresh = (data || []).filter((r) => Date.now() - Date.parse(r.updated_at) < 20 * 60000);
+  LIVE_ASSETS = { at: Date.now(), rows: fresh };
+  return fresh;
+}
+async function assetPicker(onPick) {
+  const liveRows = await liveAssets().catch(() => []);
+  const LV = Object.fromEntries(liveRows.map((r) => [r.name, r]));
+  const isLive = liveRows.length > 0;
+  const cats = isLive ? { currencies: [], crypto: [], commodities: [], stocks: [] } : ASSET_CATS;
+  if (isLive) for (const r of liveRows) (cats[r.category] || cats.currencies).push(r.name);
+  const newest = isLive ? Math.max(...liveRows.map((r) => Date.parse(r.updated_at))) : 0;
+  if (!PICK.sort) PICK.sort = isLive ? 'payout' : 'name';
   const favs = () => DB.settings.favAssets || [];
   const usage = assetUsage();
   const box = document.createElement('div');
@@ -1182,30 +1198,35 @@ function assetPicker(onPick) {
   box.innerHTML = `<div class="md pick" role="dialog" aria-modal="true"><header><h2>Select trade pair</h2><button class="ib" id="pkX" aria-label="Close">✕</button></header>
     <div class="bd" style="gap:12px">
       <div class="pk-tabs">${[['currencies', 'Currencies'], ['crypto', 'Crypto'], ['commodities', 'Commodities'], ['stocks', 'Stocks']].map(([k, l]) => `<button data-c="${k}">${l}</button>`).join('')}</div>
-      <div style="display:flex;gap:8px"><button class="btn" id="pkFav" title="Favourites only">★ <span id="pkFavN">${favs().length}</span></button><input class="i" id="pkQ" placeholder="Search" value="${esc(PICK.q)}" style="flex:1"><select class="i" id="pkS" style="width:auto"><option value="name">Name</option><option value="used">Most used</option></select></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="pkFav" title="Favourites only">★ <span id="pkFavN">${favs().length}</span></button><input class="i" id="pkQ" placeholder="Search" value="${esc(PICK.q)}" style="flex:1"><select class="i" id="pkS" style="width:auto">${isLive ? '<option value="payout">Payout</option>' : ''}<option value="name">Name</option><option value="used">Most used</option></select></div>
+      <p class="note" style="margin:-4px 0 0">${isLive ? `<span class="win">●</span> Live from Quotex · updated ${Math.max(0, Math.round((Date.now() - newest) / 60000))} min ago` : 'Popular Quotex assets · live payouts appear when the signal bot is running'}</p>
       <div class="pk-list" id="pkL"></div>
     </div></div>`;
   document.body.appendChild(box);
   const close = () => box.remove();
   box.onclick = (e) => { if (e.target === box) close(); };
   $('#pkX', box).onclick = close;
+  if (!isLive && PICK.sort === 'payout') PICK.sort = 'name';
   $('#pkS', box).value = PICK.sort;
   const draw = () => {
     $$('.pk-tabs button', box).forEach((b) => b.classList.toggle('on', !PICK.fav && !PICK.q && b.dataset.c === PICK.cat));
     $('#pkFav', box).classList.toggle('on', PICK.fav);
     const q = PICK.q.trim().toLowerCase();
-    const mine = [...new Set([...DB.lists.assets, ...Object.keys(usage)])].filter((a) => assetCat(a) === 'mine');
-    let list = PICK.fav ? favs() : q ? [...new Set([...Object.values(ASSET_CATS).flat(), ...mine])] : [...ASSET_CATS[PICK.cat], ...(PICK.cat === 'currencies' ? mine : [])];
+    const known = new Set(Object.values(cats).flat());
+    const mine = [...new Set([...DB.lists.assets, ...Object.keys(usage)])].filter((a) => !known.has(a) && (isLive || assetCat(a) === 'mine'));
+    let list = PICK.fav ? favs() : q ? [...new Set([...Object.values(cats).flat(), ...mine])] : [...cats[PICK.cat], ...(PICK.cat === 'currencies' && !isLive ? mine : [])];
     if (q) list = list.filter((a) => a.toLowerCase().replace(/\//g, '').includes(q.replace(/\//g, '')) || a.toLowerCase().includes(q));
-    list = list.slice().sort((a, b) => (PICK.sort === 'used' ? ((usage[b] || {}).n || 0) - ((usage[a] || {}).n || 0) : 0) || a.localeCompare(b));
+    const open = (a) => (LV[a] ? (LV[a].is_open ? 1 : 0) : 1);
+    list = list.slice().sort((a, b) => open(b) - open(a) || (PICK.sort === 'used' ? ((usage[b] || {}).n || 0) - ((usage[a] || {}).n || 0) : PICK.sort === 'payout' ? ((LV[b] || {}).payout || 0) - ((LV[a] || {}).payout || 0) : 0) || a.localeCompare(b));
     const custom = PICK.q.trim() && !list.some((a) => a.toLowerCase() === q) ? `<button class="pk-row" data-a="${esc(PICK.q.trim())}"><span class="flags one"><i>+</i></span><span class="pk-n">Use “${esc(PICK.q.trim())}”<small>Add your own asset</small></span></button>` : '';
     $('#pkL', box).innerHTML = (list.length ? list.map((a) => {
-      const u = usage[a], fav = favs().includes(a);
-      return `<div class="pk-row" data-a="${esc(a)}"><button class="pk-star${fav ? ' on' : ''}" data-f="${esc(a)}" aria-label="Favourite">${fav ? '★' : '☆'}</button>${assetIcon(a)}<span class="pk-n">${esc(a)}<small>${u ? `Your payout <b>${num(u.payout, 0)}%</b> · ${u.n} trades` : 'Not traded yet'}</small></span></div>`;
+      const u = usage[a], fav = favs().includes(a), lv = LV[a];
+      const sub = lv ? (lv.is_open ? (u ? `Open · you traded it ${u.n}×` : 'Open') : 'Closed now') : u ? `Your payout <b>${num(u.payout, 0)}%</b> · ${u.n} trades` : 'Not traded yet';
+      return `<div class="pk-row${lv && !lv.is_open ? ' closed' : ''}" data-a="${esc(a)}"><button class="pk-star${fav ? ' on' : ''}" data-f="${esc(a)}" aria-label="Favourite">${fav ? '★' : '☆'}</button>${assetIcon(a)}<span class="pk-n">${esc(a)}<small>${sub}</small></span>${lv && lv.is_open && lv.payout ? `<span class="pk-pay">${lv.payout}%</span>` : ''}</div>`;
     }).join('') : `<p class="empty">${PICK.fav ? 'No favourites yet — tap ☆ on any asset.' : 'No asset found.'}</p>`) + custom;
     $$('.pk-row', box).forEach((r) => (r.onclick = (e) => {
       if (e.target.closest('[data-f]')) return;
-      const a = r.dataset.a; close(); onPick(a, usage[a] ? usage[a].payout : null);
+      const a = r.dataset.a; close(); onPick(a, LV[a] && LV[a].payout ? LV[a].payout : usage[a] ? usage[a].payout : null);
     }));
     $$('[data-f]', box).forEach((b) => (b.onclick = () => {
       const a = b.dataset.f, f = favs().slice(), i = f.indexOf(a);
