@@ -1823,6 +1823,23 @@ function liveView() {
        <div style="padding:14px 16px;display:flex;align-items:center;gap:10px"><span class="pill loss">● LIVE</span><b>${esc(LIVE.title || 'Live session')}</b></div></div>`
     : `<div class="panel"><div class="empty"><b>No live session right now</b>When we go live, a red LIVE badge appears in the menu and you can watch here.</div></div>`;
 }
+async function smartFilterAdmin(host) {
+  const { data } = await sb.from('bot_settings').select('*').eq('id', 1).maybeSingle();
+  const c = data || { auto_filter: true, min_signals: 8, min_winrate: 45, lookback_days: 14 };
+  host.innerHTML = `<h3>🧠 Bot smart filter</h3>
+    <p class="note" style="margin-bottom:10px">The bot pauses hours and pairs whose recent signals lost too often. Paused ones come back on their own when the window moves on.</p>
+    <div class="row"><label class="f chk" style="flex:0 0 auto"><input type="checkbox" id="sfOn" ${c.auto_filter ? 'checked' : ''}> Filter on</label>
+      <label class="f">Pause below win %<input class="i mono" type="number" min="30" max="70" id="sfW" value="${c.min_winrate}"></label>
+      <label class="f">Min signals to judge<input class="i mono" type="number" min="3" max="200" id="sfN" value="${c.min_signals}"></label>
+      <label class="f">Look back (days)<input class="i mono" type="number" min="3" max="90" id="sfD" value="${c.lookback_days}"></label>
+      <button class="btn pri" id="sfSave" style="flex:0 0 auto">Save</button></div><div id="sfNow"></div>`;
+  smartFilterBox().then((h) => { const b = $('#sfNow', host); if (b) b.innerHTML = h; }).catch(() => {});
+  $('#sfSave').onclick = async () => {
+    const r = await sb.from('bot_settings').update({ auto_filter: $('#sfOn').checked, min_winrate: +$('#sfW').value, min_signals: +$('#sfN').value, lookback_days: +$('#sfD').value, updated_at: new Date().toISOString() }).eq('id', 1);
+    if (r.error) return sbErr(r.error, 'Smart filter');
+    toast('Saved — the bot picks it up within 10 minutes.', 'ok'); smartFilterAdmin(host);
+  };
+}
 function liveAdminPanel(host) {
   host.innerHTML = `<h3>Go live ${LIVE.is_live ? '<span class="pill loss">● LIVE</span>' : ''}</h3>
     <p class="note" style="margin-bottom:10px">Start a YouTube Live (phone or PC), paste its link here and press Go live. All members can watch inside the website.</p>
@@ -1966,6 +1983,15 @@ function startSignalWatch() {
 }
 
 /* ================= signal analytics ================= */
+async function smartFilterBox() {
+  const { data } = await sb.rpc('signal_filter');
+  const f = data || {};
+  if (!f.enabled) return '<p class="note" style="margin-top:10px">Smart filter is off.</p>';
+  const hrs = f.hours_blocked || [], prs = f.pairs_blocked || [];
+  return `<div class="banner info" style="margin:12px 0 0">🧠 <b>Smart filter on.</b> The bot skips hours and pairs that won less than ${f.min_winrate}% in the last ${f.lookback_days} days (min ${f.min_signals} signals).
+    <div style="margin-top:6px">Paused hours (IST): ${hrs.length ? hrs.map((h) => `<b>${pad(h.hour)}:00</b> <span class="muted">(${num(h.wr, 0)}%)</span>`).join(', ') : '<span class="muted">none</span>'}</div>
+    <div>Paused pairs: ${prs.length ? prs.map((p) => `<b>${esc(p.pair)}</b> <span class="muted">(${num(p.wr, 0)}%)</span>`).join(', ') : '<span class="muted">none</span>'}</div></div>`;
+}
 async function signalAnalytics(host) {
   const since = new Date(Date.now() - 30 * DAYMS).toISOString();
   const { data } = await sb.from('signals').select('pair,direction,start_at,status,mtg,expiry_min').gte('start_at', since).in('status', ['win', 'loss']).limit(3000);
@@ -1980,7 +2006,8 @@ async function signalAnalytics(host) {
   const all2 = grp(() => 'all')[0];
   host.innerHTML = `<h3>Signal analytics <span class="note">Last 30 days · ${all2.n} finished signals · ${num(all2.wr, 1)}% win · break-even ≈ 54%</span></h3>
     <div class="grid g2">${table('By pair', grp((r) => r.pair))}${table('By hour (IST)', grp((r) => pad(istHour(r.start_at)) + ':00'))}${table('By direction', grp((r) => (r.direction === 'UP' ? '▲ UP' : '▼ DOWN')), 1)}${table('Normal vs MTG', grp((r) => (r.mtg ? 'MTG step ' + r.mtg : 'First entry')), 1)}</div>
-    <p class="note" style="margin-top:10px">Green = above break-even. Use this to keep only the best pairs and hours in the bot.</p>`;
+    <p class="note" style="margin-top:10px">Green = above break-even.</p><div id="sfBox"></div>`;
+  smartFilterBox().then((h) => { const b = $('#sfBox', host); if (b) b.innerHTML = h; }).catch(() => {});
 }
 
 /* ================= leaderboard 2.0 ================= */
@@ -2200,6 +2227,7 @@ async function adminView() {
         <label class="f">Note (shown in Hall of fame)<input class="i" id="aN" maxlength="500" value="${esc(ch.result_note)}"></label>
         <button class="btn pri" id="aDone">Save result &amp; mark completed</button></div>` : '<p class="empty">Select a trader from the applications first.</p>'}
     </div></div>
+    <div class="panel mt" id="sfAdm"></div>
     <div class="panel mt" id="liveAdm"></div>
     <div class="panel mt" id="botKey"></div>
     <div class="panel mt"><h3>Applications <span class="note">${apps.data ? apps.data.length : 0} this week · sorted by selection score</span></h3>
@@ -2211,6 +2239,7 @@ async function adminView() {
   botKeyPanel($('#botKey'));
   adminTop($('#admTop'));
   liveAdminPanel($('#liveAdm'));
+  smartFilterAdmin($('#sfAdm'));
   $$('[data-iv]').forEach((b) => (b.onclick = () => {
     const a = apps.data.find((x) => x.id === b.dataset.iv);
     modal(`<header><h2>Interview — ${esc(a.display_name)}</h2><button class="ib" data-close aria-label="Close">✕</button></header>
@@ -2553,7 +2582,7 @@ function showAuth(mode = 'login') {
       <label class="f">Gmail address<input class="i" id="aE" type="email" autocomplete="email" placeholder="you@gmail.com" required></label>
       ${fg ? '' : `<label class="f">Password<input class="i" id="aP" type="password" autocomplete="${su ? 'new-password' : 'current-password'}" minlength="8" required></label>`}
       ${su ? '<label class="f">Confirm password<input class="i" id="aP2" type="password" autocomplete="new-password" required></label>' : ''}
-      ${su || fg ? '' : '<button type="button" class="lnk" data-m="forgot" style="justify-self:end;margin-top:-6px">Forgot password?</button>'}
+      ${su || fg ? '' : '<div style="display:flex;justify-content:space-between;margin-top:-6px"><button type="button" class="lnk" id="aOtp">Log in with email code</button><button type="button" class="lnk" data-m="forgot">Forgot password?</button></div>'}
       <div class="err" id="aErr" role="alert"></div>
       <button class="btn pri" id="aGo" type="submit" style="padding:11px">${fg ? 'Send reset link' : su ? 'Create account' : 'Log in'}</button>
       ${fg ? '<button type="button" class="lnk" data-m="login">← Back to log in</button>' : su ? '<p class="note">This is a new password for the journal — never enter your Quotex password here.</p>' : ''}
@@ -2562,6 +2591,7 @@ function showAuth(mode = 'login') {
   $('#aHome').onclick = (e) => { e.preventDefault(); showLanding(); };
   $('#aBack').onclick = showLanding;
   $$('#authHost [data-m]').forEach((b) => (b.onclick = () => showAuth(b.dataset.m)));
+  const ao = $('#aOtp'); if (ao) ao.onclick = showOtp;
   const err = (m, ok) => { const e = $('#aErr'); e.className = ok ? 'okm' : 'err'; e.textContent = m; };
   const g = $('#aG');
   if (g) g.onclick = async () => {
@@ -2604,6 +2634,44 @@ function showAuth(mode = 'login') {
     startCloud(data.user);
   };
   setTimeout(() => { const f = $(su ? '#aN' : '#aE'); if (f && innerWidth > 820) f.focus(); }, 50);
+}
+function showOtp() {
+  const h = $('#authHost');
+  h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="of" novalidate>
+      <a class="brand" href="#" id="oHome" style="padding:0 0 4px"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <h2>Log in with a code</h2><p class="note">No password needed — we email you a one-time code.</p>
+      <label class="f">Gmail address<input class="i" id="oE" type="email" autocomplete="email" placeholder="you@gmail.com"></label>
+      <label class="f" id="oCW" hidden>Code from your email<input class="i mono" id="oC" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="12345678" style="font-size:20px;letter-spacing:4px;text-align:center"></label>
+      <div class="err" id="oErr" role="alert"></div>
+      <button class="btn pri" id="oGo" type="submit" style="padding:11px">Send code</button>
+      <button type="button" class="lnk" id="oBack" style="justify-self:center">← Log in with password</button>
+    </form></div>`;
+  const err = (m, ok) => { const e = $('#oErr'); e.className = ok ? 'okm' : 'err'; e.textContent = m; };
+  let sent = false;
+  $('#oHome').onclick = (e) => { e.preventDefault(); showLanding(); };
+  $('#oBack').onclick = () => showAuth('login');
+  $('#of').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('#oE').value.trim().toLowerCase(), btn = $('#oGo');
+    if (!isGmail(email)) return err('Please use a Gmail address (@gmail.com).');
+    btn.disabled = true;
+    if (!sent) {
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: JOURNAL_URL } });
+      btn.disabled = false;
+      if (error) return err(authMsg(error.message));
+      sent = true; $('#oCW').hidden = false; $('#oE').readOnly = true; btn.textContent = 'Verify & log in';
+      err('✓ Code sent. Check your Gmail inbox (and spam).', true);
+      setTimeout(() => $('#oC').focus(), 50);
+      return;
+    }
+    const token = $('#oC').value.replace(/\D/g, '');
+    if (token.length < 6) { btn.disabled = false; return err('Enter the code from the email.'); }
+    const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+    btn.disabled = false;
+    if (error) return err(/expired|invalid/i.test(error.message) ? 'Wrong or expired code. Request a new one.' : authMsg(error.message));
+    startCloud(data.user);
+  };
+  setTimeout(() => { if (innerWidth > 820) $('#oE').focus(); }, 50);
 }
 function newPasswordModal(recovery) {
   modal(`<header><h2>${recovery ? 'Set a new password' : 'Change password'}</h2><button class="ib" data-close aria-label="Close">✕</button></header>
