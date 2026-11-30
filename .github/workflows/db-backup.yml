@@ -1,0 +1,58 @@
+name: Weekly database backup
+
+# Every Monday 02:07 IST (Sunday 20:37 UTC), and any time from Actions -> "Run workflow".
+on:
+  schedule:
+    - cron: '37 20 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check secrets
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::error::Add repository secrets SUPABASE_DB_URL and BACKUP_PASSWORD (see backup/README.md)"
+            exit 1
+          fi
+
+      - name: Dump database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p out
+          docker run --rm --network host -e DB_URL -v "$PWD/out:/out" postgres:17 sh -ec '
+            pg_dump "$DB_URL" --schema=public --no-owner -f /out/public.sql
+            pg_dump "$DB_URL" --data-only --table=auth.users --table=auth.identities -f /out/auth_users.sql
+          '
+          ls -l out
+          test -s out/public.sql
+
+      - name: Encrypt
+        env:
+          PASS: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          NAME="atg-backup-$(date -u +%Y-%m-%d)"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          tar czf backup.tar.gz -C out .
+          printf '%s' "$PASS" > pass.txt
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file pass.txt \
+              --symmetric --cipher-algo AES256 -o "$NAME.tar.gz.gpg" backup.tar.gz
+          rm -rf pass.txt backup.tar.gz out
+          ls -l "$NAME.tar.gz.gpg"
+
+      - name: Save backup (kept 90 days)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
