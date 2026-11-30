@@ -6,6 +6,13 @@
 <meta name="theme-color" content="#07050d">
 <meta name="description" content="Ansh Trader G Journal — a free, professional trading journal for Quotex and binary options traders. Analytics, Trade Score, Smart Coach, leaderboard and a weekly funded account challenge.">
 <title>Ansh Trader G — Quotex Trading Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ATG Journal">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
@@ -248,6 +255,28 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .pk-btn b{margin-left:auto;color:var(--ink);font-size:14px}
 .pk-btn .flags{width:40px}.pk-btn .flags img,.pk-btn .flags i{width:24px;height:24px}
 
+/* bell, language, leaderboard 2.0 */
+.bell{position:relative}.bell .bdg{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;background:#ef4444;color:#fff;font:700 10px/17px var(--f-body);text-align:center}
+.lang{font-weight:800;font-size:12px;width:auto;padding:0 10px}
+.lb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lb-me{display:flex;align-items:center;gap:12px;background:radial-gradient(400px 120px at 0% 0%,rgba(168,85,247,.25),transparent 70%),var(--panel);border-color:rgba(168,85,247,.4)}
+.podium2{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end}
+.pd{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.pd b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pd .av{width:46px;height:46px;font-size:16px}.pd.p1 .av{width:58px;height:58px;font-size:19px;box-shadow:0 0 0 3px #fbbf24,0 0 24px rgba(251,191,36,.45)}
+.pd-bar{width:100%;border-radius:12px 12px 0 0;background:linear-gradient(180deg,rgba(168,85,247,.55),rgba(124,58,237,.15));font:800 18px var(--f-mono);color:#fff;padding-top:8px}
+.pd.p1 .pd-bar{height:96px;background:linear-gradient(180deg,rgba(251,191,36,.6),rgba(168,85,247,.15))}.pd.p2 .pd-bar{height:70px}.pd.p3 .pd-bar{height:54px}
+.crown{font-size:24px;line-height:1;filter:drop-shadow(0 0 10px rgba(251,191,36,.6))}
+.lb-list{display:grid;gap:6px}
+.lb-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.lb-row.me{border-color:rgba(168,85,247,.6);background:rgba(168,85,247,.12)}
+.lb-rk{width:26px;text-align:center;font:700 14px var(--f-mono);color:var(--mute)}
+.lb-nm{flex:1;display:flex;flex-direction:column;min-width:0}.lb-nm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lb-nm small{color:var(--mute);font-size:11.5px}
+.lb-v{display:flex;flex-direction:column;align-items:flex-end}.lb-v small{font-size:11.5px}
+.totm{background:radial-gradient(300px 160px at 100% 0%,rgba(251,191,36,.16),transparent 70%),var(--panel)}
+.totm-crown{width:100%;margin-top:12px;padding:20px;border-radius:14px;border:1px dashed rgba(251,191,36,.45);background:rgba(251,191,36,.05);display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--ink)}
+.install{margin:8px 2px 0;justify-content:center}
+
 /* modal */
 .mb{position:fixed;inset:0;background:rgba(3,4,8,.7);backdrop-filter:blur(4px);z-index:50;display:grid;place-items:center;padding:16px;overflow:auto}
 .md{background:var(--panel);border:1px solid var(--line2);border-radius:16px;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
@@ -440,6 +469,8 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
   <main>
     <div class="top">
       <h1 id="title"></h1>
+      <button class="ib lang" id="langBtn" title="Language" aria-label="Language">EN</button>
+      <button class="ib bell" id="bellBtn" title="Announcements" aria-label="Announcements"></button>
       <button class="ib" id="themeBtn" title="Switch theme" aria-label="Switch theme"></button>
       <button class="btn pri" id="addBtn"></button>
     </div>
@@ -547,8 +578,8 @@ const SB_KEY = 'sb_publishable_kf_JPta6uNR_UGg-5CkGAA_v2Sq-Yjn';
 const sb = window.supabase && window.supabase.createClient ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }) : null;
 let MODE = null, USER = null, PROFILE = null;
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)));
-const toRow = (t) => ({ id: t.id, user_id: USER.id, ts: new Date(t.ts).toISOString(), asset: t.asset, dir: t.dir, amount: t.amount, payout: t.payout, expiry: t.expiry || '1m', result: t.result, account: t.account, strategy: t.strategy || '', emotion: t.emotion || '', mistakes: t.mistakes || [], notes: t.notes || '', img_path: t.img_path || '' });
-const fromRow = (r) => ({ id: r.id, ts: Date.parse(r.ts), asset: r.asset, dir: r.dir, amount: +r.amount, payout: +r.payout, expiry: r.expiry, result: r.result, pnl: +r.pnl, account: r.account, strategy: r.strategy || '', emotion: r.emotion || '', mistakes: r.mistakes || [], notes: r.notes || '', img: '', img_path: r.img_path || '' });
+const toRow = (t) => ({ id: t.id, user_id: USER.id, ts: new Date(t.ts).toISOString(), asset: t.asset, dir: t.dir, amount: t.amount, payout: t.payout, expiry: t.expiry || '1m', result: t.result, account: t.account, strategy: t.strategy || '', emotion: t.emotion || '', mistakes: t.mistakes || [], notes: t.notes || '', img_path: t.img_path || '', signal_id: t.signal_id || null });
+const fromRow = (r) => ({ id: r.id, ts: Date.parse(r.ts), asset: r.asset, dir: r.dir, amount: +r.amount, payout: +r.payout, expiry: r.expiry, result: r.result, pnl: +r.pnl, account: r.account, strategy: r.strategy || '', emotion: r.emotion || '', mistakes: r.mistakes || [], notes: r.notes || '', img: '', img_path: r.img_path || '', signal_id: r.signal_id || null });
 function sbErr(error, what) {
   const m = (error && (error.message || error.error_description)) || String(error);
   console.error(what, error);
@@ -700,7 +731,8 @@ const api = {
 };
 const calcPnl = (t) => (t.result === 'win' ? +(t.amount * t.payout / 100).toFixed(2) : t.result === 'loss' ? -t.amount : 0);
 
-const all = () => DB.trades.slice().sort((a, b) => a.ts - b.ts);
+const all = () => DB.trades.filter((t) => t.result !== 'pending').sort((a, b) => a.ts - b.ts);
+const pendingTrades = () => DB.trades.filter((t) => t.result === 'pending').sort((a, b) => b.ts - a.ts);
 
 function stats(tr) {
   const w = tr.filter((t) => t.result === 'win'), l = tr.filter((t) => t.result === 'loss'), dr = tr.length - w.length - l.length;
@@ -853,6 +885,7 @@ function shell() {
   $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo">AG</span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
     <div style="height:6px"></div>${NAV.map(([g, ks]) => ks.map(navBtn).join('')).join('')}
     <div class="sp"></div>
+    ${isStandalone() ? '' : '<button class="btn install" id="railInst">📲 Install app</button>'}
     <div class="who"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${isAdmin() ? 'Admin' : 'Member'}</span></span><button class="ib sm" id="railOut" title="Log out" aria-label="Log out">${svg('logout')}</button></div>`;
   $('#mbar').innerHTML = ['dashboard', 'signals', 'add', 'challenge', 'more'].map((k) => k === 'add'
     ? `<button class="add" data-add aria-label="Add trade"><span>${svg('plus')}</span></button>`
@@ -862,15 +895,24 @@ function shell() {
   $$('[data-add]').forEach((b) => (b.onclick = () => tradeModal()));
   $('#mMore').onclick = moreMenu;
   $('#railOut').onclick = logout;
+  const ri = $('#railInst'); if (ri) ri.onclick = installApp;
+  const un = annUnread();
+  $('#bellBtn').innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 004 0"/></svg>' + (un ? `<span class="bdg">${un > 9 ? '9+' : un}</span>` : '');
+  $('#bellBtn').onclick = bellModal;
+  $('#langBtn').textContent = LANG === 'hi' ? 'हिं' : 'EN';
+  $('#langBtn').onclick = () => setLang(LANG === 'hi' ? 'en' : 'hi');
+  if (LANG === 'hi') trAll();
   $('#themeBtn').innerHTML = svg(DB.settings.theme === 'dark' ? 'sun' : 'moon');
   $('#addBtn').innerHTML = svg('plus') + 'Add trade';
 }
 function moreMenu() {
   modal(`<header><h2>Menu</h2><button class="ib" data-close aria-label="Close">✕</button></header>
     <div class="bd" style="gap:2px">${NAV.map(([g, ks]) => `${ks.filter((k) => k !== 'admin' || isAdmin()).map((k) => `<button class="nav${k === VIEW ? ' on' : ''}" data-mv="${k}">${svg(k)}${VIEWS[k]}</button>`).join('')}`).join('')}
+    ${isStandalone() ? '' : '<button class="btn" id="mInst" style="width:100%;margin-top:10px">📲 Install app</button>'}
     <div class="who" style="margin:12px 0 0"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${esc(USER.email)}</span></span><button class="btn sm" id="mOut">Log out</button></div></div>`);
   $$('[data-mv]').forEach((b) => (b.onclick = () => { closeModal(); go(b.dataset.mv); }));
   $('#mOut').onclick = () => { closeModal(); logout(); };
+  const mi = $('#mInst'); if (mi) mi.onclick = () => { closeModal(); installApp(); };
 }
 function go(v) {
   if (!VIEWS[v] || (v === 'admin' && !isAdmin())) v = 'dashboard';
@@ -1014,6 +1056,7 @@ function dashboard() {
     <div class="panel"><h3>Smart Coach <button class="btn sm" data-v2="coach">View all</button></h3>${insightList(coachInsights(tr).slice(0, 4), true)}</div>
   </div>
   <div class="panel mt"><h3><span>Trading activity<span class="note" style="display:block;font-weight:400">${tr.filter((t) => t.ts > now - 365 * DAYMS).length} trades in the last 12 months</span></span><span class="note">Loss <i class="lg l"></i><i class="lg l2"></i> <i class="lg w2"></i><i class="lg w"></i> Profit</span></h3><div id="act"></div></div>
+  ${pendingTrades().length ? `<div class="panel mt"><h3>Waiting for result <span class="note">Filled in automatically</span></h3>${tradeTable(pendingTrades(), true)}</div>` : ''}
   <div class="panel mt"><h3>Recent trades <button class="btn sm" data-v2="trades">View all</button></h3>${tradeTable(tr.slice(-6).reverse(), true)}</div>`;
   $$('[data-v2]').forEach((b) => (b.onclick = () => go(b.dataset.v2)));
   $$('[data-share]').forEach((b) => (b.onclick = () => { SHARE.period = b.dataset.share; go('share'); }));
@@ -1259,7 +1302,7 @@ function tradeTable(rows, compact) {
     <td class="r mono">${cur()}${num(t.amount, t.amount % 1 ? 2 : 0)}</td>
     <td class="r mono muted">${num(t.payout, 0)}%</td>
     <td class="muted">${esc(t.expiry || '')}</td>
-    <td><span class="pill ${t.result}">${t.result === 'win' ? 'WIN' : t.result === 'loss' ? 'LOSS' : 'DRAW'}</span></td>
+    <td><span class="pill ${t.result === 'pending' ? 'gold' : t.result}">${t.result === 'win' ? 'WIN' : t.result === 'loss' ? 'LOSS' : t.result === 'pending' ? 'WAITING' : 'DRAW'}</span></td>
     <td class="r mono ${cls(t.pnl)}"><b>${money(t.pnl)}</b></td>
     ${compact ? '' : `<td class="muted">${esc(t.strategy || '')}</td><td class="muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${t.img || t.img_path ? '📷 ' : ''}${esc(t.notes || '')}${t.mistakes && t.mistakes.length ? ' <span class="loss">⚑ ' + esc(t.mistakes.join(', ')) + '</span>' : ''}</td>`}
     <td class="r"><button class="btn sm" data-edit="${t.id}">Edit</button></td></tr>`).join('')}
@@ -1392,6 +1435,7 @@ function tradesView() {
     <div class="row" style="margin-top:10px;justify-content:space-between"><div id="xSum" class="note" style="flex:3 1 300px"></div>
       <div style="display:flex;gap:8px;flex:0 0 auto"><button class="btn sm" id="xClr">Clear filters</button><button class="btn sm" id="xCsv">Export CSV</button></div></div>
   </div>
+  ${pendingTrades().length ? `<div class="panel mt"><h3>Waiting for result</h3>${tradeTable(pendingTrades())}</div>` : ''}
   <div class="panel mt" id="xTab"></div>`;
   const draw = () => {
     const rows = filtered(), s = stats(rows);
@@ -1594,23 +1638,6 @@ function moneyView() {
   calc();
 }
 
-/* ================= leaderboard ================= */
-let LBP = 'month';
-async function leaderboardView() {
-  $('#view').innerHTML = `<div class="panel"><h3><span>Top traders</span><span class="seg" id="lbSeg">${[['week', '7 days'], ['month', '30 days'], ['all', 'All time']].map(([k, l]) => `<button class="${k === LBP ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</span></h3>
-    <p class="note" style="margin-bottom:10px">Ranked by <b>ROI</b> (net P&amp;L ÷ total invested), so small and large accounts compete fairly. Minimum 10 trades in the period. Trades are logged by members themselves — the board is for motivation, not verified results.</p>
-    <div id="lbT"><p class="note">Loading…</p></div></div>`;
-  $$('#lbSeg button').forEach((b) => (b.onclick = () => { LBP = b.dataset.p; leaderboardView(); }));
-  const { data, error } = await sb.rpc('leaderboard', { period: LBP });
-  if (VIEW !== 'leaderboard' || !$('#lbT')) return;
-  if (error) { $('#lbT').innerHTML = `<p class="err">Could not load the leaderboard: ${esc(error.message)}</p>`; return; }
-  const me = data.find((r) => r.is_me), myN = all().length;
-  $('#lbT').innerHTML = (me ? `<div class="banner ok">Your rank: <b>#${me.rank}</b> · ROI <b>${num(me.roi, 1)}%</b> · Win rate <b>${pct(+me.win_rate)}</b>${PROFILE.show_on_leaderboard ? '' : ' · (hidden from others)'}</div>` : `<div class="banner wr">You are not ranked yet — you need at least 10 trades in this period${myN < 10 ? ` (you have ${myN})` : ''}.</div>`)
-    + (data.length ? `<div class="tw"><table><thead><tr><th>#</th><th>Trader</th><th class="r">Trades</th><th class="r">Win %</th><th class="r">ROI</th><th class="r">Net P&amp;L</th></tr></thead><tbody>
-      ${data.map((r) => `<tr class="${r.is_me ? 'me' : ''}"><td>${r.rank <= 3 ? `<span class="medal">${['🥇', '🥈', '🥉'][r.rank - 1]}</span>` : '<span class="mono">' + r.rank + '</span>'}</td><td><b>${esc(r.display_name)}</b>${r.is_me ? ' <span class="pill blue">YOU</span>' : ''}</td><td class="r mono">${r.trades}</td><td class="r mono">${pct(+r.win_rate)}</td><td class="r mono ${cls(+r.roi)}"><b>${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</b></td><td class="r mono ${cls(+r.net)}">${(+r.net > 0 ? '+' : +r.net < 0 ? '−' : '') + esc(r.currency || '₹') + num(Math.abs(r.net), 0)}</td></tr>`).join('')}
-      </tbody></table></div>` : '<p class="empty">No one is ranked in this period yet. Be the first!</p>');
-}
-
 /* ================= share cards ================= */
 const SHARE = { period: 'today', hide: false, look: 'dark' };
 function sharePeriod(p) {
@@ -1702,7 +1729,8 @@ async function signalsView() {
           <p>• Signals are generated by a rule-based strategy from Quotex candles. They are not financial advice and nothing guarantees profit.</p>
         </div></div>
       </div>
-    </div>`;
+    </div>
+    <div class="panel mt" id="sgAn"><p class="note">Loading analytics…</p></div>`;
   const draw = async () => {
     const [st, list] = await Promise.all([
       Promise.all([1, 7, 30, 0].map((d) => sb.rpc('signal_stats', { p_days: d }))),
@@ -1725,19 +1753,21 @@ async function signalsView() {
         <div class="${up ? 'win' : 'loss'}" style="font-size:30px;font-weight:800">${up ? '▲ UP' : '▼ DOWN'}</div>
         <div class="mono" style="margin-top:6px">${fmtClock(live.start_at)} – ${fmtClock(live.end_at)}</div>
         <p class="note" style="margin-top:8px">${phase}</p>
-        <button class="btn sm" style="margin-top:12px" id="sgLog">Log this trade in my journal</button></div>`;
+        ${takenFor(live.id) ? '<p class="win" style="margin-top:12px;font-weight:700">✓ In your journal — result will be filled in</p>' : '<button class="btn pri" style="margin-top:12px" id="sgLog">✓ I took this trade</button>'}</div>`;
     })() : `<h3>Current signal</h3><p class="empty">Waiting for the next setup…<br><span style="font-size:12px">New signals appear here instantly.</span></p>`;
     const lg = $('#sgLog');
-    if (lg && live) lg.onclick = () => tradeModal(null, { asset: live.pair, dir: live.direction, expiry: live.expiry_min + 'm', ts: Date.parse(live.start_at) });
-    $('#sgList').innerHTML = rows.length ? `<div class="tw"><table><thead><tr><th>Time</th><th>Pair</th><th>Direction</th><th>Expiry</th><th>Result</th></tr></thead><tbody>
-      ${rows.map((s) => `<tr><td class="mono muted">${new Date(s.start_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ${fmtClock(s.start_at)}</td><td><b>${esc(s.pair)}</b>${s.mtg ? ` <span class="pill draw">MTG ${s.mtg}</span>` : ''}</td><td class="dir ${s.direction === 'UP' ? 'win' : 'loss'}">${s.direction === 'UP' ? '▲ UP' : '▼ DOWN'}</td><td class="muted">${s.expiry_min}m</td><td><span class="pill ${SIG_PILL[s.status][1]}">${SIG_PILL[s.status][0]}</span></td></tr>`).join('')}
+    if (lg && live) lg.onclick = () => takeSignal(live);
+    $('#sgList').innerHTML = rows.length ? `<div class="tw"><table><thead><tr><th>Time</th><th>Pair</th><th>Direction</th><th>Expiry</th><th>Result</th><th></th></tr></thead><tbody>
+      ${rows.map((s) => `<tr><td class="mono muted">${new Date(s.start_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} ${fmtClock(s.start_at)}</td><td><b>${esc(s.pair)}</b>${s.mtg ? ` <span class="pill draw">MTG ${s.mtg}</span>` : ''}</td><td class="dir ${s.direction === 'UP' ? 'win' : 'loss'}">${s.direction === 'UP' ? '▲ UP' : '▼ DOWN'}</td><td class="muted">${s.expiry_min}m</td><td><span class="pill ${SIG_PILL[s.status][1]}">${SIG_PILL[s.status][0]}</span></td><td class="r">${takenFor(s.id) ? '<span class="note">✓ Yours</span>' : s.status === 'pending' ? `<button class="btn sm" data-take="${s.id}">I took it</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="empty">No signals yet. When the signal bot is running, signals appear here live.</p>';
+    $$('[data-take]').forEach((b) => (b.onclick = () => takeSignal(rows.find((x) => x.id === +b.dataset.take))));
     $('#sgUpd').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   };
   const tick = () => $$('[data-cd]').forEach((el) => { const s = Math.max(0, Math.round((+el.dataset.cd - Date.now()) / 1000)); el.textContent = Math.floor(s / 60) + ':' + pad(s % 60); });
   await draw(); tick();
   stopSignals();
-  SIG_CH = sb.channel('signals-live').on('postgres_changes', { event: '*', schema: 'public', table: 'signals' }, () => { if (VIEW === 'signals') draw().then(tick); }).subscribe();
+  window._sigDraw = () => draw().then(tick);
+  signalAnalytics($('#sgAn'));
   let n = 0;
   SIG_T = setInterval(() => { if (VIEW !== 'signals') return stopSignals(); tick(); if (++n % 30 === 0) draw().then(tick); }, 1000);
 }
@@ -1854,6 +1884,200 @@ function textToSegs(t, sym) {
   }).filter((x) => x.amount > 0 && x.weight > 0).slice(0, 8);
 }
 
+/* ================= app install (PWA) ================= */
+let INSTALL_EVT = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; if (MODE) shell(); });
+window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('App installed — open it from your home screen.', 'ok'); if (MODE) shell(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+async function installApp() {
+  if (INSTALL_EVT) { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice.catch(() => {}); INSTALL_EVT = null; if (MODE) shell(); return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  modal(`<header><h2>Install the app</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+    <div class="bd"><div class="ins">${ios
+      ? '<div><b>1.</b> Tap the Share button <b>⬆︎</b> in Safari</div><div><b>2.</b> Tap <b>Add to Home Screen</b></div><div><b>3.</b> Tap <b>Add</b></div>'
+      : '<div><b>1.</b> Open the browser menu <b>⋮</b> (Chrome)</div><div><b>2.</b> Tap <b>Install app</b> or <b>Add to Home screen</b></div><div><b>3.</b> Tap <b>Install</b></div>'}</div>
+    <p class="note">The app opens full screen with its own icon. It is free — no Play Store needed.</p></div>`);
+}
+
+/* ================= announcements (bell) ================= */
+let ANN = [], ANN_CH = null;
+const annSeen = () => +localStorage.getItem('atg_ann_seen_' + (USER ? USER.id : '')) || 0;
+const annUnread = () => ANN.filter((a) => Date.parse(a.created_at) > annSeen()).length;
+async function loadAnnouncements() {
+  const { data } = await sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(30);
+  ANN = data || [];
+  if (!ANN_CH) ANN_CH = sb.channel('ann-live').on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, async (p) => {
+    await loadAnnouncements();
+    if (p.eventType === 'INSERT' && MODE) toast('🔔 ' + (p.new.title || 'New announcement'), 'ok');
+    if (MODE) shell();
+  }).subscribe();
+}
+function bellModal() {
+  localStorage.setItem('atg_ann_seen_' + USER.id, String(Date.now()));
+  shell();
+  modal(`<header><h2>🔔 Announcements</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+    <div class="bd">${ANN.length ? `<div class="ins">${ANN.map((a) => `<div><b>${esc(a.title)}</b>${a.body ? `<p style="white-space:pre-line">${esc(a.body)}</p>` : ''}<p style="font-size:11px">${new Date(a.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p></div>`).join('')}</div>` : '<p class="empty">No announcements yet.</p>'}</div>`);
+}
+
+/* ================= signal -> trade ================= */
+const sigAsset = (pair) => String(pair).replace(/\s+OTC$/i, ' (OTC)').replace(/\s+LIVE$/i, '');
+const takenFor = (sid) => DB.trades.find((t) => t.signal_id === sid);
+async function takeSignal(sig) {
+  if (takenFor(sig.id)) return toast('Already in your journal.');
+  if (sig.status !== 'pending') return toast('This signal has already finished.', 'bad');
+  const asset = sigAsset(sig.pair);
+  const rows = await liveAssets().catch(() => []);
+  const live = rows.find((r) => r.name === asset && r.payout);
+  const u = assetUsage()[asset];
+  const pay = live ? live.payout : u ? u.payout : DB.settings.defPayout;
+  modal(`<header><h2>I took this trade</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+    <div class="bd"><div style="display:flex;align-items:center;gap:10px">${assetIcon(asset)}<b style="font-size:16px">${esc(asset)}</b><span class="${sig.direction === 'UP' ? 'win' : 'loss'}" style="font-weight:800">${sig.direction === 'UP' ? '▲ UP' : '▼ DOWN'}</span><span class="muted">· ${sig.expiry_min}m</span></div>
+      <div class="row"><label class="f">Amount (${cur()})<input class="i mono" type="number" min="0" step="any" id="tkM" value="${DB.settings.defAmount}"></label>
+      <label class="f">Payout %<input class="i mono" type="number" min="0" max="200" step="any" id="tkP" value="${pay}"></label></div>
+      <p class="note">The result (WIN / LOSS) is filled in automatically when the signal finishes.</p></div>
+    <footer><button class="btn" data-close>Cancel</button><button class="btn pri" id="tkGo">Add to my journal</button></footer>`);
+  $('#tkGo').onclick = async () => {
+    const amount = +$('#tkM').value, payout = +$('#tkP').value;
+    if (!(amount > 0)) return toast('Enter the amount.', 'bad');
+    $('#tkGo').disabled = true;
+    const [saved] = await api.addTrades([{ ts: Date.parse(sig.start_at), asset, dir: sig.direction, amount, payout, expiry: sig.expiry_min + 'm', result: 'pending', account: 'Live', strategy: 'Signal', emotion: '', mistakes: [], notes: '', img: '', signal_id: sig.id }]);
+    if (!saved) { $('#tkGo').disabled = false; return; }
+    closeModal(); toast('Added — the result will be filled in automatically.', 'ok'); render();
+  };
+}
+async function refreshSignalTrades() {
+  const ids = DB.trades.filter((t) => t.result === 'pending' && t.signal_id).map((t) => t.id);
+  if (!ids.length) return false;
+  const { data } = await sb.from('trades').select('*').in('id', ids);
+  let changed = false;
+  for (const r of data || []) { const t = DB.trades.find((x) => x.id === r.id); if (t && t.result !== r.result) { Object.assign(t, fromRow(r)); changed = true; } }
+  return changed;
+}
+let SIGG_CH = null;
+function startSignalWatch() {
+  if (SIGG_CH) return;
+  SIGG_CH = sb.channel('signals-global').on('postgres_changes', { event: '*', schema: 'public', table: 'signals' }, async (p) => {
+    if (VIEW === 'signals' && window._sigDraw) window._sigDraw();
+    if (p.eventType === 'UPDATE' && p.new.status !== 'pending' && DB && DB.trades.some((t) => t.signal_id === p.new.id && t.result === 'pending')) {
+      setTimeout(async () => { if (await refreshSignalTrades()) { const t = DB.trades.find((x) => x.signal_id === p.new.id); if (t) toast(`${t.asset}: ${t.result.toUpperCase()} ${money(t.pnl)}`, t.result === 'win' ? 'ok' : t.result === 'loss' ? 'bad' : ''); if (['dashboard', 'trades'].includes(VIEW)) render(); } }, 1500);
+    }
+  }).subscribe();
+}
+
+/* ================= signal analytics ================= */
+async function signalAnalytics(host) {
+  const since = new Date(Date.now() - 30 * DAYMS).toISOString();
+  const { data } = await sb.from('signals').select('pair,direction,start_at,status,mtg,expiry_min').gte('start_at', since).in('status', ['win', 'loss']).limit(3000);
+  const rows = data || [];
+  if (rows.length < 10) { host.innerHTML = '<h3>Signal analytics</h3><p class="empty">Analytics appear after 10 finished signals.</p>'; return; }
+  const grp = (fn) => { const m = {}; for (const r of rows) { const k = fn(r), x = m[k] = m[k] || { k, w: 0, l: 0 }; r.status === 'win' ? x.w++ : x.l++; } return Object.values(m).map((x) => ({ ...x, n: x.w + x.l, wr: (100 * x.w) / (x.w + x.l) })); };
+  const istHour = (iso) => (new Date(iso).getUTCHours() + 5 + (new Date(iso).getUTCMinutes() + 30 >= 60 ? 1 : 0)) % 24;
+  const table = (title, list, min = 3) => {
+    const L = list.filter((x) => x.n >= min).sort((a, b) => b.wr - a.wr || b.n - a.n);
+    return `<div class="panel" style="box-shadow:none;background:var(--panel2)"><h3>${title}</h3>${L.length ? `<div class="tw"><table><thead><tr><th></th><th class="r">Signals</th><th class="r">Win %</th><th style="width:38%"></th></tr></thead><tbody>${L.map((x) => `<tr><td><b>${esc(x.k)}</b></td><td class="r mono">${x.n}</td><td class="r mono ${x.wr >= 54 ? 'win' : 'loss'}"><b>${num(x.wr, 0)}%</b></td><td><div class="sbar"><i style="width:${x.wr}%;background:${x.wr >= 54 ? 'var(--win)' : 'var(--loss)'}"></i></div></td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Not enough data yet.</p>'}</div>`;
+  };
+  const all2 = grp(() => 'all')[0];
+  host.innerHTML = `<h3>Signal analytics <span class="note">Last 30 days · ${all2.n} finished signals · ${num(all2.wr, 1)}% win · break-even ≈ 54%</span></h3>
+    <div class="grid g2">${table('By pair', grp((r) => r.pair))}${table('By hour (IST)', grp((r) => pad(istHour(r.start_at)) + ':00'))}${table('By direction', grp((r) => (r.direction === 'UP' ? '▲ UP' : '▼ DOWN')), 1)}${table('Normal vs MTG', grp((r) => (r.mtg ? 'MTG step ' + r.mtg : 'First entry')), 1)}</div>
+    <p class="note" style="margin-top:10px">Green = above break-even. Use this to keep only the best pairs and hours in the bot.</p>`;
+}
+
+/* ================= leaderboard 2.0 ================= */
+let LBP2 = 'day', TOTM_SHOWN = false;
+async function leaderboardView() {
+  const v = $('#view');
+  v.innerHTML = `<div class="lb-head"><div class="seg" id="lbSeg">${[['day', 'Today'], ['month', 'This month'], ['all', 'All time']].map(([k, l]) => `<button class="${k === LBP2 ? 'on' : ''}" data-p="${k}">${l}</button>`).join('')}</div><span class="pill win">● UPDATING LIVE</span></div>
+    <div class="grid g21 mt"><div id="lbMain"><div class="panel"><p class="note">Loading…</p></div></div><div class="grid" style="align-content:start" id="lbSide"></div></div>`;
+  $$('#lbSeg button').forEach((b) => (b.onclick = () => { LBP2 = b.dataset.p; leaderboardView(); }));
+  const [cur, last] = await Promise.all([sb.rpc('leaderboard', { period: LBP2 }), sb.rpc('leaderboard', { period: 'last_month' })]);
+  if (VIEW !== 'leaderboard') return;
+  if (cur.error) { $('#lbMain').innerHTML = `<div class="panel"><p class="err">${esc(cur.error.message)}</p></div>`; return; }
+  const data = cur.data || [], me = data.find((r) => r.is_me), top = data.slice(0, 3), rest = data.slice(3);
+  const sign = (r) => (+r.net > 0 ? '+' : +r.net < 0 ? '−' : '') + esc(r.currency || '₹') + num(Math.abs(r.net), 0);
+  const minN = LBP2 === 'day' ? 3 : 10;
+  $('#lbMain').innerHTML = `<div class="panel lb-me"><span class="av" style="width:40px;height:40px">${esc(initials(DB.settings.name))}</span><div style="flex:1"><b>${esc(DB.settings.name)}</b><div class="note">Your position · ${me ? '#' + me.rank : `not ranked (min ${minN} trades)`}</div></div>${me ? `<b class="mono ${cls(+me.roi)}" style="font-size:18px">${+me.roi > 0 ? '+' : ''}${num(me.roi, 1)}%</b>` : ''}</div>
+    ${top.length ? `<div class="podium2 mt">${[1, 0, 2].filter((i) => top[i]).map((i) => { const r = top[i]; return `<div class="pd p${i + 1}">${i === 0 ? '<div class="crown">👑</div>' : ''}<span class="av">${esc(initials(r.display_name))}</span><b>${esc(r.display_name)}</b><span class="mono ${cls(+r.roi)}">${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</span><div class="pd-bar">#${i + 1}</div></div>`; }).join('')}</div>` : ''}
+    <div class="panel mt"><h3>Top traders <span class="note">${data.length} ranked</span></h3>${data.length ? `<div class="lb-list">${data.slice(0, 50).map((r) => `<div class="lb-row${r.is_me ? ' me' : ''}"><span class="lb-rk">${r.rank <= 3 ? ['👑', '🥈', '🥉'][r.rank - 1] : r.rank}</span><span class="av">${esc(initials(r.display_name))}</span><span class="lb-nm"><b>${esc(r.display_name)}</b><small>${num(r.win_rate || 0, 0)}% accuracy · ${r.trades} trades</small></span><span class="lb-v"><b class="mono ${cls(+r.roi)}">${+r.roi > 0 ? '+' : ''}${num(r.roi, 1)}%</b><small class="${cls(+r.net)}">${sign(r)}</small></span></div>`).join('')}</div>` : '<p class="empty">No one is ranked yet. Be the first!</p>'}</div>`;
+  const totm = (last.data || [])[0];
+  $('#lbSide').innerHTML = `<div class="panel totm"><span class="ch-badge">Featured</span><h3 style="margin:10px 0 2px">Trader of the Month</h3><p class="note">${MON[(new Date().getMonth() + 11) % 12]} — highest ROI wins the crown</p>
+      <button class="totm-crown" id="totmBtn">${TOTM_SHOWN && totm ? `<div class="crown" style="font-size:34px">👑</div><b style="font-size:18px">${esc(totm.display_name)}</b><span class="mono win">${+totm.roi > 0 ? '+' : ''}${num(totm.roi, 1)}% ROI</span>` : '<div class="crown" style="font-size:40px">👑</div><span class="note">Tap the crown to reveal the winner</span>'}</button></div>
+    <div class="panel"><details><summary style="cursor:pointer;font-weight:600">How does the ranking work?</summary><div class="note" style="display:grid;gap:6px;margin-top:10px;font-size:12.5px"><p>• Ranked by <b>ROI</b> = net profit ÷ total amount traded, so small and big accounts compete fairly.</p><p>• Minimum ${minN} trades in the period. Pending trades don't count.</p><p>• Trades taken from our signals are checked automatically by the server.</p><p>• Hide your name any time in Settings.</p></div></details></div>`;
+  $('#totmBtn').onclick = () => { if (!totm) return toast('No winner yet — last month had no ranked traders.'); TOTM_SHOWN = true; leaderboardView(); };
+}
+
+/* ================= admin: stats + announcements ================= */
+async function adminTop(host) {
+  const [st, an] = await Promise.all([sb.rpc('admin_stats'), sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(10)]);
+  const s = (st.data && st.data[0]) || {};
+  host.innerHTML = `<div class="grid g4">${[['Members', s.members, `+${s.new_7d || 0} this week`], ['New today', s.new_today, 'sign-ups'], ['Active today', s.active_today, `${s.active_7d || 0} in 7 days`], ['Trades today', s.trades_today, `${s.signals_today || 0} signals today`]].map(([l, v, sub]) => `<div class="panel kpi"><div class="lbl">${l}</div><div class="val">${v ?? '—'}</div><div class="sub">${sub}</div></div>`).join('')}</div>
+    <div class="panel mt"><h3>🔔 Send announcement <span class="note">Every member sees it in the bell</span></h3>
+      <div class="row"><label class="f" style="flex:1 1 200px">Title<input class="i" id="anT" maxlength="100" placeholder="e.g. Live today at 9 PM"></label><label class="f" style="flex:2 1 260px">Message (optional)<input class="i" id="anB" maxlength="1000" placeholder="Details…"></label><button class="btn pri" id="anGo" style="flex:0 0 auto">Send</button></div>
+      ${(an.data || []).length ? `<div class="ins" style="margin-top:12px">${an.data.map((a) => `<div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:1"><b>${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ''}</span><button class="btn sm dan" data-an="${a.id}">Delete</button></div>`).join('')}</div>` : ''}</div>`;
+  $('#anGo').onclick = async () => {
+    const title = $('#anT').value.trim(); if (!title) return toast('Write a title.', 'bad');
+    const r = await sb.from('announcements').insert({ title, body: $('#anB').value.trim() });
+    if (r.error) return sbErr(r.error, 'Announcement');
+    toast('Sent to every member.', 'ok'); adminTop(host);
+  };
+  $$('[data-an]', host).forEach((b) => (b.onclick = async () => { if (!confirm('Delete this announcement?')) return; await sb.from('announcements').delete().eq('id', +b.dataset.an); adminTop(host); }));
+}
+
+/* ================= Hindi / English ================= */
+const HI = {
+  'Dashboard': 'Dashboard', 'Quotex Signals': 'Quotex Signals', 'Trade History': 'Trade History', 'Calendar': 'Calendar', 'Analytics': 'Analytics',
+  'Smart Coach': 'Smart Coach', 'Money Management': 'Paisa Management', 'Funded Challenge': 'Funded Challenge', 'Live': 'Live', 'Leaderboard': 'Leaderboard',
+  'Rules': 'Niyam', 'Settings': 'Settings', 'Admin': 'Admin', 'Member': 'Member', 'More': 'Aur',
+  "Here's your trading performance overview": 'Aapki trading ka poora haal', 'Today': 'Aaj', 'Current balance': 'Abhi ka balance', 'Total P&L': 'Kul Profit/Loss',
+  'Win rate': 'Jeet %', 'Streak': 'Lagatar', 'Biggest win': 'Sabse badi jeet', 'Best day': 'Sabse achha din', 'Equity curve': 'Balance graph',
+  'Cumulative P&L': 'Kul P&L', 'Quick trade': 'Jaldi trade', 'Logs in one tap': 'Ek tap mein save', 'Asset': 'Asset', 'Amount (₹)': 'Amount (₹)',
+  'Payout %': 'Payout %', 'Expiry': 'Expiry', 'Trade Score': 'Trade Score', 'Your habits over the last 30 days': 'Pichhle 30 din ki aadatein',
+  'Trading activity': 'Trading activity', 'Recent trades': 'Haal ke trades', 'View all': 'Sab dekho', 'Add trade': 'Trade jodo',
+  'Win': 'Jeet', 'Loss': 'Haar', 'Draw': 'Barabar', 'Consistency': 'Consistency', 'Discipline': 'Anushasan', 'Risk control': 'Risk control', 'Recovery': 'Sambhalna', 'Overtrading': 'Zyada trading',
+  'Time': 'Samay', 'Direction': 'Disha', 'Amount': 'Amount', 'Payout': 'Payout', 'Result': 'Natija', 'Edit': 'Badlo',
+  'No trades yet': 'Abhi koi trade nahi', 'Current signal': 'Abhi ka signal', 'Signal history': 'Signal history', 'How to use signals': 'Signal kaise use karein',
+  'Last 7 days': 'Pichhle 7 din', 'Last 30 days': 'Pichhle 30 din', 'All time': 'Shuru se ab tak', 'This month': 'Is mahine',
+  'I took this trade': 'Maine yeh trade liya', 'Add to my journal': 'Journal mein jodo', 'Waiting for the next setup…': 'Agle signal ka intezaar…',
+  'Weekly Funded Challenge': 'Weekly Funded Challenge', 'Apply for this week': 'Is hafte apply karo', 'How it works': 'Kaise kaam karta hai',
+  'Your eligibility': 'Aapki yogyata', 'Hall of fame': 'Hall of fame', 'Rules & safety': 'Niyam aur suraksha', 'Fund Spin': 'Fund Spin', '✦ Spin now': '✦ Spin karo',
+  'Top traders': 'Top traders', 'Trader of the Month': 'Mahine ka Trader', 'How does the ranking work?': 'Ranking kaise hoti hai?',
+  'Save settings': 'Settings save karo', 'Account': 'Account', 'Log out': 'Log out', 'Change password': 'Password badlo',
+  'Profile & defaults': 'Profile aur default', 'Daily risk limits': 'Roz ki risk limit', 'Lists': 'Lists', 'Data': 'Data',
+  'Save': 'Save', 'Cancel': 'Cancel', 'Delete': 'Delete', 'Update': 'Update', 'Save trade': 'Trade save karo', 'New trade': 'Naya trade', 'Edit trade': 'Trade badlo',
+  'Notes': 'Notes', 'Emotion': 'Mood', 'Strategy / setup': 'Strategy / setup', 'Mistakes (if any)': 'Galtiyan (agar hui)', 'Select trade pair': 'Trade pair chuno',
+  'Currencies': 'Currencies', 'Crypto': 'Crypto', 'Commodities': 'Commodities', 'Stocks': 'Stocks', 'Search': 'Dhundho',
+  'Install app': 'App install karo', 'Announcements': 'Suchnayein', '📲 Install app': '📲 App install karo', '🔔 Announcements': '🔔 Suchnayein',
+  'Good morning,': 'Good morning,', 'Good afternoon,': 'Namaste,', 'Good evening,': 'Shubh sandhya,',
+  'Watch our live sessions here': 'Hamare live session yahan dekho', 'Live signals from our Quotex bot': 'Hamare Quotex bot ke live signals',
+  'All your trades — filter, edit and export': 'Aapke saare trades — filter, edit aur export', 'Daily results and journal notes': 'Roz ke result aur journal notes',
+  'Where your edge comes from': 'Aapka fayda kahan se aata hai', 'Insights from your own trades': 'Aapke trades se seekh', 'Position sizing and risk planning': 'Kitna lagayein aur risk plan',
+  'Trade our funded account — keep 100% of the profit': 'Hamare account par trade karo — 100% profit aapka', 'Top traders by ROI': 'ROI ke hisaab se top traders',
+  'Result ka image banayein': 'Result ka image banao', 'Discipline builds consistency': 'Anushasan se consistency aati hai', 'Profile, limits and data': 'Profile, limit aur data',
+  'Manage the weekly challenge': 'Weekly challenge sambhalo', 'Turn your results into an image': 'Apne result ka image banao',
+  'Waiting for result': 'Result ka intezaar', 'Filled in automatically': 'Apne aap bhar jayega', '✓ I took this trade': '✓ Maine yeh trade liya', 'I took it': 'Maine liya',
+  'Signal analytics': 'Signal analytics', 'By pair': 'Pair ke hisaab se', 'By hour (IST)': 'Ghante ke hisaab se (IST)', 'By direction': 'Disha ke hisaab se',
+  'Today': 'Aaj', 'Featured': 'Khaas', 'Tap the crown to reveal the winner': 'Winner dekhne ke liye crown dabao', '● UPDATING LIVE': '● LIVE UPDATE',
+  'Send announcement': 'Suchna bhejo', 'Members': 'Members', 'New today': 'Aaj naye', 'Active today': 'Aaj active', 'Trades today': 'Aaj ke trades', 'Send': 'Bhejo',
+  'Go live': 'Live jao', 'End live': 'Live band karo', 'No live session right now': 'Abhi koi live nahi', 'Spin & quiz': 'Spin aur quiz', 'Shortlist': 'Shortlist', 'Interview': 'Interview', 'Trade': 'Trade',
+  'Your fund this week:': 'Is hafte aapka fund:', 'Profit on a win = amount × payout.': 'Jeet par profit = amount × payout.', 'Add with details': 'Detail ke saath jodo',
+};
+let LANG = localStorage.getItem('atg_lang') || 'en';
+const HI_KEYS = Object.keys(HI).sort((a, b) => b.length - a.length);
+function trNode(n) {
+  if (n.nodeType === 3) {
+    const raw = n.__en != null ? n.__en : n.nodeValue, t = raw.trim();
+    if (!t) return;
+    if (LANG === 'hi' && HI[t] && HI[t] !== t) { if (n.__en == null) n.__en = raw; n.nodeValue = raw.replace(t, HI[t]); }
+    else if (LANG !== 'hi' && n.__en != null) { n.nodeValue = n.__en; n.__en = null; }
+  } else if (n.nodeType === 1 && !/^(SCRIPT|STYLE|TEXTAREA|INPUT|SVG)$/i.test(n.tagName)) {
+    if (n.placeholder) { if (LANG === 'hi' && HI[n.placeholder]) { n.__ph = n.__ph || n.placeholder; n.placeholder = HI[n.placeholder]; } else if (LANG !== 'hi' && n.__ph) n.placeholder = n.__ph; }
+    n.childNodes.forEach(trNode);
+  }
+}
+const trAll = () => trNode(document.body);
+new MutationObserver((ms) => { if (LANG !== 'hi') return; for (const m of ms) m.addedNodes.forEach(trNode); }).observe(document.body, { childList: true, subtree: true });
+function setLang(l) { LANG = l; localStorage.setItem('atg_lang', l); document.documentElement.lang = l === 'hi' ? 'hi' : 'en'; trAll(); if (MODE) shell(); }
+
 /* ================= funded challenge ================= */
 let CH_CACHE = null;
 async function currentChallenge(force) {
@@ -1958,7 +2182,8 @@ async function adminView() {
   if (VIEW !== 'admin') return;
   const c = ch || { title: 'Weekly Funded Challenge', account_size: '', min_trades: 20, quiz_pass: 7, details: '', status: 'open', week_start: mondayKey() };
   const newWeek = !ch || ch.week_start < mondayKey();
-  v.innerHTML = `<div class="grid g2">
+  v.innerHTML = `<div id="admTop"></div>
+    <div class="grid g2 mt">
     <div class="panel"><h3>${ch ? 'Current challenge' : 'Create the first challenge'} ${ch ? `<span class="pill ${CH_STATUS[ch.status][1]}">${CH_STATUS[ch.status][0]}</span>` : ''}</h3>
       <div class="grid" style="gap:11px">
         <div class="row"><label class="f">Title<input class="i" id="aT" maxlength="80" value="${esc(c.title)}"></label><label class="f">Week starting (Monday)<input class="i" type="date" id="aW" value="${c.week_start}"></label></div>
@@ -1984,6 +2209,7 @@ async function adminView() {
         <td class="r" style="display:flex;gap:4px;justify-content:flex-end"><button class="btn sm" data-ap="shortlisted" data-id="${a.id}">Shortlist</button><button class="btn sm" data-iv="${a.id}">Interview</button><button class="btn sm gold" data-ap="selected" data-id="${a.id}">Select</button><button class="btn sm dan" data-ap="rejected" data-id="${a.id}">Reject</button></td></tr>`).join('')}
       </tbody></table></div>` : '<p class="empty">No applications yet.</p>'}</div>`;
   botKeyPanel($('#botKey'));
+  adminTop($('#admTop'));
   liveAdminPanel($('#liveAdm'));
   $$('[data-iv]').forEach((b) => (b.onclick = () => {
     const a = apps.data.find((x) => x.id === b.dataset.iv);
@@ -2399,6 +2625,8 @@ async function logout() {
   if (sb) await sb.auth.signOut();
   stopSignals();
   if (LIVE_CH) { sb.removeChannel(LIVE_CH); LIVE_CH = null; }
+  if (ANN_CH) { sb.removeChannel(ANN_CH); ANN_CH = null; }
+  if (SIGG_CH) { sb.removeChannel(SIGG_CH); SIGG_CH = null; }
   USER = null; PROFILE = null; MODE = null; DB = null; CH_CACHE = null;
   showLanding();
 }
@@ -2415,7 +2643,7 @@ async function startCloud(user) {
   stopLanding(); $('#landHost').hidden = true; $('#authHost').hidden = true; $('.app').hidden = true;
   const bl = $('#bootLoad'); bl.hidden = false; bl.innerHTML = '<div><div class="spin"></div>Loading your journal…</div>';
   MODE = 'cloud'; USER = user;
-  try { await cloudLoad(); await loadLive(); }
+  try { await cloudLoad(); await loadLive(); await loadAnnouncements().catch(() => {}); startSignalWatch(); refreshSignalTrades().catch(() => {}); }
   catch (e) {
     starting = false; MODE = null; USER = null;
     bl.innerHTML = `<div style="text-align:center;padding:20px"><p class="err" style="margin-bottom:12px">Could not load your data: ${esc(authMsg(e.message || e))}</p><button class="btn pri" onclick="location.reload()">Try again</button> <button class="btn" id="blOut">Log out</button></div>`;
