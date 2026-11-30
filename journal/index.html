@@ -223,6 +223,27 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .odds div{display:flex;justify-content:space-between;padding:7px 12px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);font-size:13px}
 @media (max-width:820px){.spin-w{grid-template-columns:1fr}}
 
+/* asset picker */
+.pick{width:min(520px,100%)}
+.pk-tabs{display:flex;gap:6px;overflow-x:auto}
+.pk-tabs button{border:0;background:none;color:var(--ink);font-weight:700;font-size:11.5px;letter-spacing:.3px;text-transform:uppercase;padding:8px 10px;border-radius:9px;white-space:nowrap}
+.pk-tabs button.on{background:linear-gradient(135deg,#a855f7,#7c3aed);color:#fff}
+#pkFav.on{border-color:#fbbf24;color:#fbbf24}
+.pk-list{display:grid;max-height:min(60vh,520px);overflow:auto;margin:0 -6px}
+.pk-row{display:flex;align-items:center;gap:12px;padding:10px 8px;border-radius:10px;cursor:pointer;border:0;background:none;text-align:left;width:100%}
+.pk-row:hover{background:var(--panel2)}
+.pk-star{border:0;background:none;color:#fbbf24;font-size:20px;line-height:1;padding:2px}
+.pk-n{display:flex;flex-direction:column;font-weight:700;font-size:15px}
+.pk-n small{font-weight:500;font-size:12px;color:var(--mute);margin-top:2px}
+.pk-n small b{color:#fbbf24}
+.flags{display:inline-flex;flex:none;width:48px}
+.flags img,.flags i{width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--panel);background:var(--panel3);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}
+.flags img+img,.flags i+i,.flags img+i,.flags i+img{margin-left:-10px}
+.flags.one i{background:linear-gradient(135deg,#a855f7,#7c3aed)}
+.pk-btn{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;min-height:44px}
+.pk-btn span{flex:1;font-weight:600}.pk-btn b{color:var(--mute)}
+.pk-btn .flags{width:40px}.pk-btn .flags img,.pk-btn .flags i{width:24px;height:24px}
+
 /* modal */
 .mb{position:fixed;inset:0;background:rgba(3,4,8,.7);backdrop-filter:blur(4px);z-index:50;display:grid;place-items:center;padding:16px;overflow:auto}
 .md{background:var(--panel);border:1px solid var(--line2);border-radius:16px;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
@@ -1075,7 +1096,7 @@ function quickPanel() {
   const el = $('#quick');
   el.innerHTML = `<h3>Quick trade <span class="note">Logs in one tap</span></h3>
     <div class="grid" style="gap:10px">
-      <label class="f">Asset<input class="i" id="qa" list="dlA" value="${esc(Q.asset)}"></label>
+      <div class="f"><span>Asset</span>${assetBtn('qa', Q.asset)}</div>
       <div class="row">
         <label class="f">Amount (${cur()})<input class="i mono" id="qm" type="number" min="0" step="any" value="${Q.amount}"></label>
         <label class="f">Payout %<input class="i mono" id="qp" type="number" min="0" max="200" step="any" value="${Q.payout}"></label>
@@ -1086,11 +1107,12 @@ function quickPanel() {
     <div class="res"><button class="rw" data-r="win">✓ WIN</button><button class="rl" data-r="loss">✕ LOSS</button><button class="rd" data-r="draw">= DRAW</button></div>
     <p class="note" style="margin-top:8px">Profit on a win = amount × payout. <button class="lnk" id="qdet">Add with details</button></p>
     ${datalists()}`;
-  const sync = () => { Q.asset = $('#qa').value.trim(); Q.amount = +$('#qm').value; Q.payout = +$('#qp').value; Q.expiry = $('#qe').value; };
+  const sync = () => { Q.amount = +$('#qm').value; Q.payout = +$('#qp').value; Q.expiry = $('#qe').value; };
+  $('#qa').onclick = () => { sync(); assetPicker((a, pay) => { Q.asset = a; if (pay) Q.payout = pay; quickPanel(); }); };
   $$('#qd button').forEach((b) => (b.onclick = () => { Q.dir = b.dataset.d; $$('#qd button').forEach((x) => x.classList.toggle('on', x === b)); }));
   $$('.res button', el).forEach((b) => (b.onclick = async () => {
     sync();
-    if (!Q.asset) return toast('Enter the asset name.', 'bad');
+    if (!Q.asset) return toast('Select the trade pair.', 'bad');
     if (!(Q.amount > 0)) return toast('Amount must be greater than 0.', 'bad');
     $$('.res button', el).forEach((x) => (x.disabled = true));
     await addTrade({ ts: Date.now(), asset: Q.asset, dir: Q.dir, amount: Q.amount, payout: Q.payout, expiry: Q.expiry, result: b.dataset.r, account: 'Live', strategy: '', emotion: '', mistakes: [], notes: '', img: '' });
@@ -1123,6 +1145,82 @@ function remember(t) {
   if (t.asset && !DB.lists.assets.includes(t.asset)) DB.lists.assets.push(t.asset);
   if (t.strategy && !DB.lists.strategies.includes(t.strategy)) DB.lists.strategies.push(t.strategy);
 }
+
+/* ================= asset picker (Quotex style) ================= */
+const FX = ['AUD/CAD', 'AUD/CHF', 'AUD/JPY', 'AUD/NZD', 'AUD/USD', 'CAD/CHF', 'CAD/JPY', 'CHF/JPY', 'EUR/AUD', 'EUR/CAD', 'EUR/CHF', 'EUR/GBP', 'EUR/JPY', 'EUR/NZD', 'EUR/USD', 'GBP/AUD', 'GBP/CAD', 'GBP/CHF', 'GBP/JPY', 'GBP/NZD', 'GBP/USD', 'NZD/CAD', 'NZD/CHF', 'NZD/JPY', 'NZD/USD', 'USD/CAD', 'USD/CHF', 'USD/JPY'];
+const FX_EXOTIC = ['USD/ARS', 'USD/BDT', 'USD/BRL', 'USD/COP', 'USD/DZD', 'USD/EGP', 'USD/IDR', 'USD/INR', 'USD/MXN', 'USD/NGN', 'USD/PHP', 'USD/PKR', 'USD/TRY', 'USD/ZAR', 'EUR/SGD'];
+const ASSET_CATS = {
+  currencies: [...FX.map((x) => x + ' (OTC)'), ...FX_EXOTIC.map((x) => x + ' (OTC)'), ...FX],
+  crypto: ['Bitcoin (OTC)', 'Ethereum (OTC)', 'Litecoin (OTC)', 'Ripple (OTC)', 'Solana (OTC)', 'Dogecoin (OTC)', 'Cardano (OTC)', 'BNB (OTC)', 'Toncoin (OTC)', 'Avalanche (OTC)', 'Chainlink (OTC)', 'Polkadot (OTC)', 'Shiba Inu (OTC)', 'TRON (OTC)', 'Bitcoin', 'Ethereum'],
+  commodities: ['Gold (OTC)', 'Silver (OTC)', 'UKBrent (OTC)', 'USCrude (OTC)', 'Natural Gas (OTC)', 'Gold', 'Silver', 'UKBrent', 'USCrude'],
+  stocks: ['Apple (OTC)', 'Microsoft (OTC)', 'Amazon (OTC)', 'Alphabet (OTC)', 'Tesla (OTC)', 'Meta (OTC)', 'Netflix (OTC)', 'Intel (OTC)', "McDonald's (OTC)", 'Boeing (OTC)', 'Coca-Cola (OTC)', 'Pfizer (OTC)', 'Johnson & Johnson (OTC)', 'American Express (OTC)', 'Cisco (OTC)', 'ExxonMobil (OTC)', 'Visa (OTC)'],
+};
+const CC = { USD: 'us', EUR: 'eu', GBP: 'gb', JPY: 'jp', AUD: 'au', CAD: 'ca', CHF: 'ch', NZD: 'nz', INR: 'in', PKR: 'pk', BDT: 'bd', EGP: 'eg', BRL: 'br', COP: 'co', DZD: 'dz', NGN: 'ng', ARS: 'ar', IDR: 'id', MXN: 'mx', PHP: 'ph', TRY: 'tr', ZAR: 'za', SGD: 'sg' };
+const ICON_TXT = { Bitcoin: '₿', Ethereum: 'Ξ', Litecoin: 'Ł', Ripple: 'X', Solana: 'S', Dogecoin: 'Ð', Gold: 'Au', Silver: 'Ag', UKBrent: '🛢', USCrude: '🛢', 'Natural Gas': '🔥' };
+function assetCat(name) {
+  for (const [k, list] of Object.entries(ASSET_CATS)) if (list.includes(name)) return k;
+  return /^[A-Z]{3}\/[A-Z]{3}/.test(name) ? 'currencies' : 'mine';
+}
+function assetIcon(name) {
+  const m = String(name).match(/^([A-Z]{3})\/([A-Z]{3})/);
+  const flag = (c) => (CC[c] ? `<img src="https://flagcdn.com/w40/${CC[c]}.png" alt="${c}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${c.slice(0, 2)}'}))">` : `<i>${c[0]}</i>`);
+  if (m) return `<span class="flags">${flag(m[1])}${flag(m[2])}</span>`;
+  const base = String(name).replace(/\s*\(OTC\)$/, '');
+  return `<span class="flags one"><i>${esc(ICON_TXT[base] || base.slice(0, 2))}</i></span>`;
+}
+function assetUsage() {
+  const u = {};
+  for (const t of all()) { const x = u[t.asset] = u[t.asset] || { n: 0, payout: null, last: 0 }; x.n++; if (t.ts >= x.last) { x.last = t.ts; x.payout = t.payout; } }
+  return u;
+}
+let PICK = { cat: 'currencies', q: '', fav: false, sort: 'name' };
+function assetPicker(onPick) {
+  const favs = () => DB.settings.favAssets || [];
+  const usage = assetUsage();
+  const box = document.createElement('div');
+  box.className = 'mb'; box.id = 'pickBg'; box.style.zIndex = 60;
+  box.innerHTML = `<div class="md pick" role="dialog" aria-modal="true"><header><h2>Select trade pair</h2><button class="ib" id="pkX" aria-label="Close">✕</button></header>
+    <div class="bd" style="gap:12px">
+      <div class="pk-tabs">${[['currencies', 'Currencies'], ['crypto', 'Crypto'], ['commodities', 'Commodities'], ['stocks', 'Stocks']].map(([k, l]) => `<button data-c="${k}">${l}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px"><button class="btn" id="pkFav" title="Favourites only">★ <span id="pkFavN">${favs().length}</span></button><input class="i" id="pkQ" placeholder="Search" value="${esc(PICK.q)}" style="flex:1"><select class="i" id="pkS" style="width:auto"><option value="name">Name</option><option value="used">Most used</option></select></div>
+      <div class="pk-list" id="pkL"></div>
+    </div></div>`;
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.onclick = (e) => { if (e.target === box) close(); };
+  $('#pkX', box).onclick = close;
+  $('#pkS', box).value = PICK.sort;
+  const draw = () => {
+    $$('.pk-tabs button', box).forEach((b) => b.classList.toggle('on', !PICK.fav && !PICK.q && b.dataset.c === PICK.cat));
+    $('#pkFav', box).classList.toggle('on', PICK.fav);
+    const q = PICK.q.trim().toLowerCase();
+    const mine = [...new Set([...DB.lists.assets, ...Object.keys(usage)])].filter((a) => assetCat(a) === 'mine');
+    let list = PICK.fav ? favs() : q ? [...new Set([...Object.values(ASSET_CATS).flat(), ...mine])] : [...ASSET_CATS[PICK.cat], ...(PICK.cat === 'currencies' ? mine : [])];
+    if (q) list = list.filter((a) => a.toLowerCase().replace(/\//g, '').includes(q.replace(/\//g, '')) || a.toLowerCase().includes(q));
+    list = list.slice().sort((a, b) => (PICK.sort === 'used' ? ((usage[b] || {}).n || 0) - ((usage[a] || {}).n || 0) : 0) || a.localeCompare(b));
+    const custom = PICK.q.trim() && !list.some((a) => a.toLowerCase() === q) ? `<button class="pk-row" data-a="${esc(PICK.q.trim())}"><span class="flags one"><i>+</i></span><span class="pk-n">Use “${esc(PICK.q.trim())}”<small>Add your own asset</small></span></button>` : '';
+    $('#pkL', box).innerHTML = (list.length ? list.map((a) => {
+      const u = usage[a], fav = favs().includes(a);
+      return `<div class="pk-row" data-a="${esc(a)}"><button class="pk-star${fav ? ' on' : ''}" data-f="${esc(a)}" aria-label="Favourite">${fav ? '★' : '☆'}</button>${assetIcon(a)}<span class="pk-n">${esc(a)}<small>${u ? `Your payout <b>${num(u.payout, 0)}%</b> · ${u.n} trades` : 'Not traded yet'}</small></span></div>`;
+    }).join('') : `<p class="empty">${PICK.fav ? 'No favourites yet — tap ☆ on any asset.' : 'No asset found.'}</p>`) + custom;
+    $$('.pk-row', box).forEach((r) => (r.onclick = (e) => {
+      if (e.target.closest('[data-f]')) return;
+      const a = r.dataset.a; close(); onPick(a, usage[a] ? usage[a].payout : null);
+    }));
+    $$('[data-f]', box).forEach((b) => (b.onclick = () => {
+      const a = b.dataset.f, f = favs().slice(), i = f.indexOf(a);
+      if (i >= 0) f.splice(i, 1); else f.push(a);
+      DB.settings.favAssets = f; api.saveSettings(); $('#pkFavN', box).textContent = f.length; draw();
+    }));
+  };
+  $$('.pk-tabs button', box).forEach((b) => (b.onclick = () => { PICK.cat = b.dataset.c; PICK.fav = false; PICK.q = ''; $('#pkQ', box).value = ''; draw(); }));
+  $('#pkFav', box).onclick = () => { PICK.fav = !PICK.fav; draw(); };
+  $('#pkQ', box).oninput = (e) => { PICK.q = e.target.value; draw(); };
+  $('#pkS', box).onchange = (e) => { PICK.sort = e.target.value; draw(); };
+  draw();
+  if (innerWidth > 820) setTimeout(() => $('#pkQ', box).focus(), 50);
+}
+const assetBtn = (id, val) => `<button type="button" class="i pk-btn" id="${id}">${val ? assetIcon(val) + `<span>${esc(val)}</span>` : '<span class="muted">Select trade pair</span>'}<b>▾</b></button>`;
 
 /* ================= trade table ================= */
 function tradeTable(rows, compact) {
@@ -1162,7 +1260,7 @@ function tradeModal(t, preset) {
   <div class="bd">
     <div class="row">
       <label class="f">Date &amp; time<input class="i" type="datetime-local" id="fT" value="${toLocalInput(f.ts)}"></label>
-      <label class="f">Asset / pair<input class="i" id="fA" list="dlA" placeholder="EUR/USD (OTC)" value="${esc(f.asset)}"></label>
+      <div class="f"><span>Asset / pair</span>${assetBtn('fA', f.asset)}</div>
     </div>
     <div><div class="note" style="margin-bottom:5px">Direction</div><div class="tog" id="fD"><button type="button" class="up" data-d="UP">▲ UP (Call)</button><button type="button" class="down" data-d="DOWN">▼ DOWN (Put)</button></div></div>
     <div class="row">
@@ -1188,6 +1286,8 @@ function tradeModal(t, preset) {
   const setTog = (id, attr, v) => $$('#' + id + ' button').forEach((b) => b.classList.toggle('on', b.dataset[attr] === v));
   const upd = () => { const p = calcPnl({ result: f.result, amount: +$('#fM').value || 0, payout: +$('#fP').value || 0 }); $('#fPn').className = 'pnlp ' + cls(p); $('#fPn').textContent = money(p); };
   setTog('fD', 'd', f.dir); setTog('fR', 'r', f.result); upd();
+  const pickA = () => assetPicker((a, pay) => { f.asset = a; $('#fA').outerHTML = assetBtn('fA', a); $('#fA').onclick = pickA; if (pay) { $('#fP').value = pay; upd(); } });
+  $('#fA').onclick = pickA;
   if (f.img || f.img_path) shotUrl(f).then((u) => { const el = $('#fIp'); if (el && (f.img || f.img_path)) el.innerHTML = u ? `<img class="shot" src="${esc(u)}" alt="screenshot">` : '<p class="note">Could not load the screenshot.</p>'; });
   $$('#fD button').forEach((b) => (b.onclick = () => { f.dir = b.dataset.d; setTog('fD', 'd', f.dir); }));
   $$('#fR button').forEach((b) => (b.onclick = () => { f.result = b.dataset.r; setTog('fR', 'r', f.result); upd(); }));
@@ -1206,8 +1306,8 @@ function tradeModal(t, preset) {
   };
   $('#fSave').onclick = async (e) => {
     const ts = new Date($('#fT').value).getTime();
-    const o = { ts: isFinite(ts) ? ts : Date.now(), account: f.account || 'Live', asset: $('#fA').value.trim(), dir: f.dir, amount: +$('#fM').value, payout: +$('#fP').value, expiry: $('#fE').value, result: f.result, strategy: $('#fS').value.trim(), emotion: $('#fEm').value, mistakes: f.mistakes, notes: $('#fN').value.trim(), img: f.img || '', img_path: f.img_path || '' };
-    if (!o.asset) return toast('Enter the asset name.', 'bad');
+    const o = { ts: isFinite(ts) ? ts : Date.now(), account: f.account || 'Live', asset: String(f.asset || '').trim(), dir: f.dir, amount: +$('#fM').value, payout: +$('#fP').value, expiry: $('#fE').value, result: f.result, strategy: $('#fS').value.trim(), emotion: $('#fEm').value, mistakes: f.mistakes, notes: $('#fN').value.trim(), img: f.img || '', img_path: f.img_path || '' };
+    if (!o.asset) return toast('Select the trade pair.', 'bad');
     if (!(o.amount > 0)) return toast('Amount must be greater than 0.', 'bad');
     if (!(o.payout >= 0 && o.payout <= 200)) return toast('Enter a valid payout %.', 'bad');
     const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Saving…';
