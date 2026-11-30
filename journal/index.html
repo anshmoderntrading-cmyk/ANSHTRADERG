@@ -104,8 +104,8 @@ main{padding:22px 28px 90px;max-width:1320px;width:100%}
 
 /* forms */
 label.f{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--mute);font-weight:500}
-input.i,select.i,textarea.i{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);font-size:13.5px;width:100%;outline:0}
-input.i:focus,select.i:focus,textarea.i:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(168,85,247,.15)}
+input.i,select.i,textarea.i,button.i{-webkit-appearance:none;appearance:none;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--ink);font-size:13.5px;width:100%;outline:0}
+input.i:focus,select.i:focus,textarea.i:focus,button.i:focus-visible{border-color:var(--blue);box-shadow:0 0 0 3px rgba(168,85,247,.15)}
 textarea.i{resize:vertical;min-height:64px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .row>*{flex:1 1 120px}
@@ -242,8 +242,10 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .flags img,.flags i{width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid var(--panel);background:var(--panel3);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;color:#fff}
 .flags img+img,.flags i+i,.flags img+i,.flags i+img{margin-left:-10px}
 .flags.one i{background:linear-gradient(135deg,#a855f7,#7c3aed)}
-.pk-btn{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;min-height:44px}
-.pk-btn span{flex:1;font-weight:600}.pk-btn b{color:var(--mute)}
+.pk-btn{display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;min-height:46px;color:var(--ink);font-family:inherit}
+.pk-btn .pk-nm{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-btn .pk-pc{font:800 15px var(--f-body);color:#f59e0b}
+.pk-btn b{margin-left:auto;color:var(--ink);font-size:14px}
 .pk-btn .flags{width:40px}.pk-btn .flags img,.pk-btn .flags i{width:24px;height:24px}
 
 /* modal */
@@ -1098,7 +1100,7 @@ function quickPanel() {
   const el = $('#quick');
   el.innerHTML = `<h3>Quick trade <span class="note">Logs in one tap</span></h3>
     <div class="grid" style="gap:10px">
-      <div class="f"><span>Asset</span>${assetBtn('qa', Q.asset)}</div>
+      <div class="f"><span>Asset</span>${assetBtn('qa', Q.asset, Q.payout)}</div>
       <div class="row">
         <label class="f">Amount (${cur()})<input class="i mono" id="qm" type="number" min="0" step="any" value="${Q.amount}"></label>
         <label class="f">Payout %<input class="i mono" id="qp" type="number" min="0" max="200" step="any" value="${Q.payout}"></label>
@@ -1110,7 +1112,10 @@ function quickPanel() {
     <p class="note" style="margin-top:8px">Profit on a win = amount × payout. <button class="lnk" id="qdet">Add with details</button></p>
     ${datalists()}`;
   const sync = () => { Q.amount = +$('#qm').value; Q.payout = +$('#qp').value; Q.expiry = $('#qe').value; };
-  $('#qa').onclick = () => { sync(); assetPicker((a, pay) => { Q.asset = a; if (pay) Q.payout = pay; quickPanel(); }); };
+  $('#qa').onclick = () => { sync(); assetPicker((a, pay) => { Q.asset = a; if (pay) { Q.payout = pay; Q.touched = false; } quickPanel(); }); };
+  const showPc = () => { const b = $('#qa'); if (!b) return; let pc = $('.pk-pc', b); if (!pc && +$('#qp').value > 0) { b.querySelector('b').insertAdjacentHTML('beforebegin', '<span class="pk-pc"></span>'); pc = $('.pk-pc', b); } if (pc) pc.textContent = +$('#qp').value > 0 ? num(+$('#qp').value, 0) + '%' : ''; };
+  $('#qp').addEventListener('input', () => { Q.touched = true; showPc(); });
+  if (!Q.touched && Q.asset) liveAssets().then((rows) => { const r = rows.find((x) => x.name === Q.asset && x.is_open && x.payout); if (r && !Q.touched && $('#qp')) { Q.payout = r.payout; $('#qp').value = r.payout; showPc(); } }).catch(() => {});
   $$('#qd button').forEach((b) => (b.onclick = () => { Q.dir = b.dataset.d; $$('#qd button').forEach((x) => x.classList.toggle('on', x === b)); }));
   $$('.res button', el).forEach((b) => (b.onclick = async () => {
     sync();
@@ -1241,7 +1246,7 @@ async function assetPicker(onPick) {
   draw();
   if (innerWidth > 820) setTimeout(() => $('#pkQ', box).focus(), 50);
 }
-const assetBtn = (id, val) => `<button type="button" class="i pk-btn" id="${id}">${val ? assetIcon(val) + `<span>${esc(val)}</span>` : '<span class="muted">Select trade pair</span>'}<b>▾</b></button>`;
+const assetBtn = (id, val, pay) => `<button type="button" class="i pk-btn" id="${id}">${val ? assetIcon(val) + `<span class="pk-nm">${esc(val)}</span>${+pay > 0 ? `<span class="pk-pc">${num(pay, 0)}%</span>` : ''}` : '<span class="muted">Select trade pair</span>'}<b>⌄</b></button>`;
 
 /* ================= trade table ================= */
 function tradeTable(rows, compact) {
@@ -1281,7 +1286,7 @@ function tradeModal(t, preset) {
   <div class="bd">
     <div class="row">
       <label class="f">Date &amp; time<input class="i" type="datetime-local" id="fT" value="${toLocalInput(f.ts)}"></label>
-      <div class="f"><span>Asset / pair</span>${assetBtn('fA', f.asset)}</div>
+      <div class="f"><span>Asset / pair</span>${assetBtn('fA', f.asset, f.payout)}</div>
     </div>
     <div><div class="note" style="margin-bottom:5px">Direction</div><div class="tog" id="fD"><button type="button" class="up" data-d="UP">▲ UP (Call)</button><button type="button" class="down" data-d="DOWN">▼ DOWN (Put)</button></div></div>
     <div class="row">
@@ -1307,7 +1312,7 @@ function tradeModal(t, preset) {
   const setTog = (id, attr, v) => $$('#' + id + ' button').forEach((b) => b.classList.toggle('on', b.dataset[attr] === v));
   const upd = () => { const p = calcPnl({ result: f.result, amount: +$('#fM').value || 0, payout: +$('#fP').value || 0 }); $('#fPn').className = 'pnlp ' + cls(p); $('#fPn').textContent = money(p); };
   setTog('fD', 'd', f.dir); setTog('fR', 'r', f.result); upd();
-  const pickA = () => assetPicker((a, pay) => { f.asset = a; $('#fA').outerHTML = assetBtn('fA', a); $('#fA').onclick = pickA; if (pay) { $('#fP').value = pay; upd(); } });
+  const pickA = () => assetPicker((a, pay) => { f.asset = a; if (pay) { $('#fP').value = pay; upd(); } $('#fA').outerHTML = assetBtn('fA', a, $('#fP').value); $('#fA').onclick = pickA; });
   $('#fA').onclick = pickA;
   if (f.img || f.img_path) shotUrl(f).then((u) => { const el = $('#fIp'); if (el && (f.img || f.img_path)) el.innerHTML = u ? `<img class="shot" src="${esc(u)}" alt="screenshot">` : '<p class="note">Could not load the screenshot.</p>'; });
   $$('#fD button').forEach((b) => (b.onclick = () => { f.dir = b.dataset.d; setTog('fD', 'd', f.dir); }));
