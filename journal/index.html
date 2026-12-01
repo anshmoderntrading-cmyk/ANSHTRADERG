@@ -534,6 +534,13 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .bc-p small{color:var(--mute);font-weight:500}.bc-p.low{opacity:.5}
 .bc-p.on{border-color:var(--blue);background:rgba(124,58,237,.16)}
 @media (max-width:820px){.bc-r{grid-template-columns:1fr;gap:5px}}
+.ib.rec{color:var(--loss)}.ib.rec.on{background:var(--lossbg);border-color:var(--loss)}
+#recBar{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 10px 8px 14px;border-radius:12px;background:#111;border:1px solid #3a3a3a;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#recBar i{width:10px;height:10px;border-radius:50%;background:#ef4444;animation:tkp 1.2s infinite}#recBar i.p{animation:none;background:#888}
+#recBar b{font-size:14px;min-width:46px}
+#recBar button{border:1px solid #444;background:#222;color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600}
+#recBar button.st{background:#dc2626;border-color:#dc2626}
+@media (max-width:820px){#recBar{bottom:84px}}
 </style>
 </head>
 <body>
@@ -545,6 +552,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
   <main>
     <div class="top">
       <h1 id="title"></h1>
+      <button class="ib rec" id="recBtn" title="Record screen + voice" aria-label="Record screen and voice" hidden></button>
       <button class="ib lang" id="langBtn" title="Language" aria-label="Language">EN</button>
       <button class="ib bell" id="bellBtn" title="Announcements" aria-label="Announcements"></button>
       <button class="ib" id="themeBtn" title="Switch theme" aria-label="Switch theme"></button>
@@ -2936,6 +2944,100 @@ async function startCloud(user) {
 }
 
 /* ================= boot ================= */
+/* ================= screen recording (computer browsers only; saved to the user's device) ================= */
+const REC = { r: null, streams: [], ctx: null, t0: 0, paused: 0, pausedAt: 0, timer: null, chunks: [], mime: '' };
+const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder);
+function recUI() {
+  const b = $('#recBtn'); if (!b) return;
+  b.hidden = !canRecord();
+  b.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></svg>';
+  b.classList.toggle('on', !!REC.r);
+  b.onclick = () => (REC.r ? stopRec() : recModal());
+}
+function recModal() {
+  modal(`<header><h2>Record screen</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+    <div class="grid" style="gap:12px">
+      <p class="note">Records your screen with your voice. The video is saved on this device only, nothing is uploaded.</p>
+      <label class="f chk"><input type="checkbox" id="rMic" checked> Record my voice (microphone)</label>
+      <label class="f chk"><input type="checkbox" id="rSys" checked> Record the sound of the tab / screen</label>
+      <p class="note">Next, your browser asks what to share: pick the <b>Quotex tab</b>, a window or the whole screen. For tab sound, tick <b>"Also share tab audio"</b>.</p>
+    </div>
+    <footer><button class="btn" data-close>Cancel</button><button class="btn pri" id="rGo">Start recording</button></footer>`);
+  $('#rGo').onclick = () => { const mic = $('#rMic').checked, sys = $('#rSys').checked; closeModal(); startRec(mic, sys); };
+}
+async function startRec(wantMic, wantSys) {
+  let disp, mic = null;
+  try {
+    disp = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: wantSys });
+  } catch (e) { return toast('Recording cancelled.'); }
+  if (wantMic) {
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { toast('Microphone not allowed, recording without your voice.', 'bad'); }
+  }
+  const tracks = [...disp.getVideoTracks()];
+  const audio = [disp, mic].filter((x) => x && x.getAudioTracks().length);
+  let ctx = null;
+  if (audio.length === 1) tracks.push(...audio[0].getAudioTracks());
+  else if (audio.length > 1) {  // mix voice + tab sound into one track
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = ctx.createMediaStreamDestination();
+    for (const st of audio) ctx.createMediaStreamSource(new MediaStream(st.getAudioTracks())).connect(dest);
+    tracks.push(...dest.stream.getAudioTracks());
+  }
+  const types = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const mime = types.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+  let r;
+  try { r = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : {}); }
+  catch (e) { [disp, mic].forEach((x) => x && x.getTracks().forEach((t) => t.stop())); return toast('This browser cannot record. Use Chrome or Edge on a computer.', 'bad'); }
+  Object.assign(REC, { r, streams: [disp, mic].filter(Boolean), ctx, t0: Date.now(), paused: 0, pausedAt: 0, chunks: [], mime: r.mimeType || mime });
+  r.ondataavailable = (e) => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+  r.onstop = saveRec;
+  disp.getVideoTracks()[0].addEventListener('ended', () => { if (REC.r) stopRec(); });  // browser's own "Stop sharing"
+  r.start(1000);
+  recBar(); recUI();
+}
+function recTime() { const ms = (REC.pausedAt || Date.now()) - REC.t0 - REC.paused, s = Math.max(0, Math.floor(ms / 1000)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; }
+function recBar() {
+  let bar = $('#recBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'recBar'; document.body.appendChild(bar); }
+  const paused = REC.r && REC.r.state === 'paused';
+  bar.innerHTML = `<i class="${paused ? 'p' : ''}"></i><b class="mono" id="recT">${recTime()}</b>
+    <button type="button" id="recP">${paused ? 'Resume' : 'Pause'}</button><button type="button" class="st" id="recS">Stop &amp; save</button>`;
+  $('#recP').onclick = () => {
+    if (!REC.r) return;
+    if (REC.r.state === 'recording') { REC.r.pause(); REC.pausedAt = Date.now(); }
+    else { REC.r.resume(); REC.paused += Date.now() - REC.pausedAt; REC.pausedAt = 0; }
+    recBar();
+  };
+  $('#recS').onclick = stopRec;
+  clearInterval(REC.timer);
+  REC.timer = setInterval(() => { const t = $('#recT'); if (t) t.textContent = recTime(); }, 500);
+}
+function stopRec() {
+  if (!REC.r) return;
+  try { if (REC.r.state !== 'inactive') REC.r.stop(); } catch (e) { saveRec(); }
+}
+function saveRec() {
+  const r = REC.r; if (!r) return;
+  REC.r = null;
+  clearInterval(REC.timer);
+  REC.streams.forEach((x) => x.getTracks().forEach((t) => t.stop()));
+  if (REC.ctx) REC.ctx.close().catch(() => {});
+  const bar = $('#recBar'); if (bar) bar.remove();
+  recUI();
+  if (!REC.chunks.length) return toast('Nothing was recorded.', 'bad');
+  const type = (REC.mime || 'video/webm').split(';')[0], ext = type.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(REC.chunks, { type }), d = new Date();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ATG-recording-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${ext}`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  REC.chunks = [];
+  toast(`Saved to your Downloads (${(blob.size / 1048576).toFixed(1)} MB).`, 'ok');
+}
+window.addEventListener('beforeunload', (e) => { if (REC.r) { e.preventDefault(); e.returnValue = ''; } });
+recUI();
 $('#themeBtn').onclick = () => { DB.settings.theme = DB.settings.theme === 'dark' ? 'light' : 'dark'; api.saveSettings(); render(); };
 $('#addBtn').onclick = () => tradeModal();
 window.addEventListener('hashchange', () => { if (MODE) go(location.hash.slice(1)); });
