@@ -541,6 +541,29 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 #recBar button{border:1px solid #444;background:#222;color:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600}
 #recBar button.st{background:#dc2626;border-color:#dc2626}
 @media (max-width:820px){#recBar{bottom:84px}}
+.crs-hd{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.crs-hd h2{font-size:20px;font-weight:700;margin-bottom:2px}
+.crs-pg{min-width:200px}.crs-bar{height:6px;border-radius:6px;background:var(--panel2);margin-top:6px;overflow:hidden}.crs-bar i{display:block;height:100%;background:var(--win)}
+.crs-list{display:grid;gap:12px}
+.crs{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.crs.done{border-color:color-mix(in srgb,var(--win) 40%,var(--line))}
+.crs-th{position:relative;display:block;aspect-ratio:16/9;border-radius:9px;overflow:hidden;background:var(--panel2)}
+.crs-th img{width:100%;height:100%;object-fit:cover;display:block}
+.crs-play{position:absolute;inset:0;margin:auto;width:46px;height:32px;border-radius:9px;background:rgba(220,38,38,.92)}
+.crs-play::after{content:'';position:absolute;left:19px;top:9px;border-left:12px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.crs-th em{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:11px;font-weight:600;background:rgba(0,0,0,.8);color:#fff;border-radius:4px;padding:1px 5px}
+.crs-b{display:flex;flex-direction:column;gap:6px;min-width:0}
+.crs-n{font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.crs-t{font-size:16px;font-weight:700;color:var(--ink);text-decoration:none;line-height:1.3}.crs-t:hover{text-decoration:underline}
+.crs-a{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.crs-a .btn{text-decoration:none}
+.cv-list{display:grid;gap:6px}
+.cv{display:flex;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.cv.hid{opacity:.55}.cv b{width:22px;text-align:right;color:var(--mute)}
+.cv img,.cv-ph{width:72px;height:40px;object-fit:cover;border-radius:5px;background:var(--panel2);flex:none}
+.cv-t{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-a{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:820px){.crs{grid-template-columns:1fr}.cv{flex-wrap:wrap}.cv-t{white-space:normal}.cv-a{width:100%}}
 </style>
 </head>
 <body>
@@ -954,13 +977,14 @@ Object.assign(ICONS, {
   logout: '<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',
   live: '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
   signals: '<path d="M2 12h3l3-8 4 16 3-8h3"/><circle cx="20.5" cy="12" r="1.5"/>',
+  course: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/>',
   google: '',
 });
 
 /* ================= UI shell ================= */
-const VIEWS = { dashboard: 'Dashboard', signals: 'Quotex Signals', trades: 'Trade History', calendar: 'Calendar', reports: 'Analytics', money: 'Money Management', challenge: 'Funded Challenge', live: 'Live', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings', admin: 'Admin' };
-const NAV = [['', ['dashboard', 'signals', 'trades', 'calendar', 'reports', 'money', 'challenge', 'live', 'leaderboard', 'rules', 'settings', 'admin']]];
-const SUBS = { live: 'Watch our live sessions here', signals: 'Live signals from our Quotex bot', trades: 'All your trades — filter, edit and export', calendar: 'Daily results and journal notes', reports: 'Where your edge comes from', money: 'Position sizing and risk planning', challenge: 'Trade our funded account — keep 100% of the profit', leaderboard: 'Top traders by ROI', share: 'Turn your results into an image', rules: 'Discipline builds consistency', settings: 'Profile, limits and data', admin: 'Manage the weekly challenge' };
+const VIEWS = { dashboard: 'Dashboard', signals: 'Quotex Signals', course: 'Course', trades: 'Trade History', calendar: 'Calendar', reports: 'Analytics', money: 'Money Management', challenge: 'Funded Challenge', live: 'Live', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings', admin: 'Admin' };
+const NAV = [['', ['dashboard', 'signals', 'course', 'trades', 'calendar', 'reports', 'money', 'challenge', 'live', 'leaderboard', 'rules', 'settings', 'admin']]];
+const SUBS = { live: 'Watch our live sessions here', signals: 'Live signals from our Quotex bot', course: 'Basic to advance — free video course', trades: 'All your trades — filter, edit and export', calendar: 'Daily results and journal notes', reports: 'Where your edge comes from', money: 'Position sizing and risk planning', challenge: 'Trade our funded account — keep 100% of the profit', leaderboard: 'Top traders by ROI', share: 'Turn your results into an image', rules: 'Discipline builds consistency', settings: 'Profile, limits and data', admin: 'Manage the weekly challenge' };
 let VIEW = 'dashboard';
 const isAdmin = () => !!(PROFILE && PROFILE.is_admin);
 const initials = (n) => String(n || 'T').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
@@ -1013,7 +1037,7 @@ function render() {
   $('#title').innerHTML = VIEW === 'dashboard' ? `${greet()}, <span class="grad">${esc(DB.settings.name)}</span><small>Here's your trading performance overview</small>` : VIEWS[VIEW] + `<small>${SUBS[VIEW] || ''}</small>`;
   hideTip();
   if (VIEW !== 'signals') stopSignals();
-  ({ dashboard, live: liveView, signals: signalsView, trades: tradesView, calendar: calendarView, reports, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
+  ({ dashboard, live: liveView, signals: signalsView, course: courseView, trades: tradesView, calendar: calendarView, reports, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
 }
 
 /* ================= dashboard ================= */
@@ -1918,6 +1942,104 @@ async function botKeyPanel(host) {
   };
 }
 
+/* ================= course: basic to advance (videos on YouTube) ================= */
+const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|\/live\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
+const ytThumb = (v) => v.thumb_url || (ytId(v.youtube_url) ? `https://i.ytimg.com/vi/${ytId(v.youtube_url)}/hqdefault.jpg` : '');
+async function courseView() {
+  const v = $('#view');
+  v.innerHTML = '<div class="panel"><p class="note">Loading…</p></div>';
+  const [vids, seen] = await Promise.all([
+    sb.from('course_videos').select('*').eq('is_hidden', false).order('position').order('id'),
+    sb.from('course_watched').select('video_id'),
+  ]);
+  if (VIEW !== 'course') return;
+  if (vids.error) { v.innerHTML = '<div class="panel"><p class="empty">Could not load the course. Please refresh.</p></div>'; return; }
+  const list = vids.data || [], done = new Set((seen.data || []).map((r) => r.video_id));
+  const n = list.filter((x) => done.has(x.id)).length, pc = list.length ? Math.round((n / list.length) * 100) : 0;
+  v.innerHTML = `<div class="panel crs-hd"><div><h2>Basic to Advance</h2><p class="note">Free trading course. Watch in order, step by step.</p></div>
+      ${list.length ? `<div class="crs-pg"><span class="note">${n} of ${list.length} watched</span><div class="crs-bar"><i style="width:${pc}%"></i></div></div>` : ''}</div>
+    ${list.length ? `<div class="crs-list mt">${list.map((x, i) => `<div class="crs${done.has(x.id) ? ' done' : ''}">
+        <a class="crs-th" href="${esc(x.youtube_url)}" target="_blank" rel="noopener">${ytThumb(x) ? `<img src="${esc(ytThumb(x))}" alt="" loading="lazy">` : ''}<span class="crs-play"></span>${x.duration ? `<em>${esc(x.duration)}</em>` : ''}</a>
+        <div class="crs-b"><div class="crs-n">Lesson ${i + 1} <span class="pill win">FREE</span></div>
+          <a class="crs-t" href="${esc(x.youtube_url)}" target="_blank" rel="noopener">${esc(x.title)}</a>
+          ${x.description ? `<p class="note">${esc(x.description)}</p>` : ''}
+          <div class="crs-a"><a class="btn sm pri" href="${esc(x.youtube_url)}" target="_blank" rel="noopener">Watch on YouTube</a>
+            <label class="f chk"><input type="checkbox" data-w="${x.id}" ${done.has(x.id) ? 'checked' : ''}> Watched</label></div></div></div>`).join('')}</div>`
+      : '<div class="panel mt"><p class="empty">Lessons are coming soon.</p></div>'}`;
+  $$('[data-w]').forEach((c) => (c.onchange = async () => {
+    const id = +c.dataset.w;
+    const r = c.checked ? await sb.from('course_watched').insert({ video_id: id }) : await sb.from('course_watched').delete().eq('video_id', id);
+    if (r.error && !/duplicate/i.test(r.error.message)) { c.checked = !c.checked; return sbErr(r.error, 'Course'); }
+    courseView();
+  }));
+}
+async function courseAdminPanel(host) {
+  const { data, error } = await sb.from('course_videos').select('*').order('position').order('id');
+  if (error) { host.innerHTML = '<h3>Course videos</h3><p class="note">Could not load.</p>'; return; }
+  const list = data || [];
+  const form = (x) => `<div class="grid" style="gap:10px">
+      <label class="f">YouTube link<input class="i" id="cvU" placeholder="https://youtu.be/..." value="${esc(x ? x.youtube_url : '')}"></label>
+      <label class="f">Title<input class="i" id="cvT" maxlength="150" value="${esc(x ? x.title : '')}"></label>
+      <label class="f">Short description (optional)<textarea class="i" id="cvD" rows="2" maxlength="600">${esc(x ? x.description : '')}</textarea></label>
+      <div class="row"><label class="f">Length (optional, e.g. 12:30)<input class="i mono" id="cvL" maxlength="12" value="${esc(x ? x.duration : '')}"></label>
+        <label class="f">Own thumbnail link (optional)<input class="i" id="cvI" placeholder="Empty = YouTube thumbnail" value="${esc(x ? x.thumb_url : '')}"></label></div></div>`;
+  host.innerHTML = `<h3>Course videos <span class="note">${list.length} lessons · members see them in Course, numbered in this order</span></h3>
+    ${list.length ? `<div class="cv-list">${list.map((x, i) => `<div class="cv${x.is_hidden ? ' hid' : ''}">
+        <b class="mono">${i + 1}</b>${ytThumb(x) ? `<img src="${esc(ytThumb(x))}" alt="" loading="lazy">` : '<span class="cv-ph"></span>'}
+        <span class="cv-t">${esc(x.title)}${x.is_hidden ? ' <span class="pill draw">HIDDEN</span>' : ''}</span>
+        <span class="cv-a"><button class="btn sm" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button><button class="btn sm" data-dn="${i}" ${i < list.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>
+          <button class="btn sm" data-ed="${x.id}">Edit</button><button class="btn sm" data-hd="${x.id}">${x.is_hidden ? 'Show' : 'Hide'}</button><button class="btn sm dan" data-del="${x.id}">Delete</button></span></div>`).join('')}</div>`
+      : '<p class="empty">No lessons yet. Add the first video below.</p>'}
+    <div class="mt"><button class="btn pri" id="cvAdd">+ Add video</button></div>`;
+  const read = () => ({ youtube_url: $('#cvU').value.trim(), title: $('#cvT').value.trim(), description: $('#cvD').value.trim(), duration: $('#cvL').value.trim(), thumb_url: $('#cvI').value.trim() });
+  const valid = (r) => {
+    if (!ytId(r.youtube_url) || !/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(r.youtube_url)) return 'Paste a YouTube video link (https://youtu.be/... or https://www.youtube.com/watch?v=...).';
+    if (!r.title) return 'Write a title.';
+    if (r.thumb_url && !/^https:\/\//i.test(r.thumb_url)) return 'The thumbnail link must start with https://';
+    return '';
+  };
+  const edit = (x) => {
+    modal(`<header><h2>${x ? 'Edit lesson' : 'Add lesson'}</h2><button class="ib" data-close aria-label="Close">✕</button></header>${form(x)}
+      <div class="err" id="cvErr" role="alert"></div>
+      <footer><button class="btn" data-close>Cancel</button><button class="btn pri" id="cvGo">${x ? 'Save' : 'Add video'}</button></footer>`);
+    $('#cvGo').onclick = async () => {
+      const r = read(), bad = valid(r);
+      if (bad) { $('#cvErr').textContent = bad; return; }
+      $('#cvGo').disabled = true;
+      const res = x ? await sb.from('course_videos').update(r).eq('id', x.id)
+        : await sb.from('course_videos').insert({ ...r, is_hidden: false, position: list.length ? Math.max(...list.map((y) => y.position)) + 1 : 1 });
+      $('#cvGo').disabled = false;
+      if (res.error) return sbErr(res.error, 'Course');
+      closeModal(); toast(x ? 'Lesson saved.' : 'Lesson added.', 'ok'); courseAdminPanel(host);
+    };
+  };
+  const swap = async (i, j) => {
+    const a = list[i], b = list[j];
+    const pa = a.position === b.position ? i + 1 : a.position, pb = a.position === b.position ? j + 1 : b.position;
+    const r1 = await sb.from('course_videos').update({ position: pb }).eq('id', a.id);
+    const r2 = await sb.from('course_videos').update({ position: pa }).eq('id', b.id);
+    if (r1.error || r2.error) return sbErr(r1.error || r2.error, 'Course');
+    courseAdminPanel(host);
+  };
+  $('#cvAdd', host).onclick = () => edit(null);
+  $$('[data-ed]', host).forEach((b) => (b.onclick = () => edit(list.find((x) => x.id === +b.dataset.ed))));
+  $$('[data-up]', host).forEach((b) => (b.onclick = () => swap(+b.dataset.up, +b.dataset.up - 1)));
+  $$('[data-dn]', host).forEach((b) => (b.onclick = () => swap(+b.dataset.dn, +b.dataset.dn + 1)));
+  $$('[data-hd]', host).forEach((b) => (b.onclick = async () => {
+    const x = list.find((y) => y.id === +b.dataset.hd);
+    const r = await sb.from('course_videos').update({ is_hidden: !x.is_hidden }).eq('id', x.id);
+    if (r.error) return sbErr(r.error, 'Course');
+    courseAdminPanel(host);
+  }));
+  $$('[data-del]', host).forEach((b) => (b.onclick = async () => {
+    const x = list.find((y) => y.id === +b.dataset.del);
+    if (!confirm(`Delete lesson "${x.title}"?`)) return;
+    const r = await sb.from('course_videos').delete().eq('id', x.id);
+    if (r.error) return sbErr(r.error, 'Course');
+    toast('Lesson deleted.', 'ok'); courseAdminPanel(host);
+  }));
+}
+
 /* ================= live ================= */
 let LIVE = { is_live: false, youtube_url: '', title: '' }, LIVE_CH = null;
 function ytEmbed(url) {
@@ -2414,6 +2536,7 @@ async function adminView() {
     </div></div>
     <div class="panel mt" id="botCtl"></div>
     <div class="panel mt" id="sfAdm"></div>
+    <div class="panel mt" id="courseAdm"></div>
     <div class="panel mt" id="liveAdm"></div>
     <div class="panel mt" id="botKey"></div>
     <div class="panel mt"><h3>Applications <span class="note">${apps.data ? apps.data.length : 0} this week · sorted by selection score</span></h3>
@@ -2425,6 +2548,7 @@ async function adminView() {
   botKeyPanel($('#botKey'));
   adminTop($('#admTop'));
   liveAdminPanel($('#liveAdm'));
+  courseAdminPanel($('#courseAdm'));
   smartFilterAdmin($('#sfAdm'));
   botControlPanel($('#botCtl'));
   $$('[data-iv]').forEach((b) => (b.onclick = () => {
