@@ -2284,7 +2284,8 @@ async function botControlPanel(host) {
         ${c.signal_mode === 'timed' ? `<div class="bc-r"><span>Every</span><div class="bc-in"><input class="i mono" type="number" min="1" max="60" id="bcEvery" value="${c.every_min}"> minutes</div></div>` : ''}
         <div class="bc-r"><span>MTG</span>${tog('mtg_steps', [[0, 'Off'], [1, '1 step'], [2, '2 steps'], [3, '3 steps']])}</div>
         <div class="bc-r"><span>Min payout</span>${tog('min_payout', [85, 88, 90, 92].map((x) => [x, x + '%']))}</div>
-        <div class="bc-r"><span>Strategy</span>${tog('strategy', [['pro', 'Pro'], ['v2', 'Trend'], ['ob', 'Order block']])}</div>
+        <div class="bc-r"><span>Strategy</span>${tog('strategy', [['v1c', 'V1 + Confirm'], ['v1', 'V1'], ['pro', 'Pro'], ['v2', 'Trend'], ['ob', 'Order block']])}</div>
+        <p class="note" style="margin:-2px 0 4px">V1 + Confirm: bot pehle 1 candle dekhta hai, phir signal bhejta hai (signal kam aayenge, entry agli candle par).</p>
         <div class="bc-r"><span>Same pair again</span><div class="bc-in">not within <input class="i mono" type="number" min="0" max="240" id="bcCool" value="${c.cooldown_min}"> minutes</div></div>
         <div class="bc-r"><span>Pairs</span>${tog('pairs_mode', [['auto', 'Auto (best pair)'], ['custom', 'Only my pairs']])}</div>
         ${c.pairs_mode === 'custom' ? `<div>${pairList()}</div>` : ''}
@@ -2490,7 +2491,7 @@ async function smartFilterBox() {
 }
 async function signalAnalytics(host) {
   const since = new Date(Date.now() - 30 * DAYMS).toISOString();
-  const { data } = await sb.from('signals').select('pair,direction,start_at,status,mtg,expiry_min').gte('start_at', since).in('status', ['win', 'loss']).limit(3000);
+  const { data } = await sb.from('signals').select('pair,direction,start_at,status,mtg,expiry_min,strategy').gte('start_at', since).in('status', ['win', 'loss']).order('start_at', { ascending: false }).limit(3000);
   const rows = data || [];
   if (rows.length < 10) { host.innerHTML = '<h3>Signal analytics</h3><p class="empty">Analytics appear after 10 finished signals.</p>'; return; }
   const grp = (fn) => { const m = {}; for (const r of rows) { const k = fn(r), x = m[k] = m[k] || { k, w: 0, l: 0 }; r.status === 'win' ? x.w++ : x.l++; } return Object.values(m).map((x) => ({ ...x, n: x.w + x.l, wr: (100 * x.w) / (x.w + x.l) })); };
@@ -2501,7 +2502,7 @@ async function signalAnalytics(host) {
   };
   const all2 = grp(() => 'all')[0];
   host.innerHTML = `<h3>Signal analytics <span class="note">Last 30 days · ${all2.n} finished signals · ${num(all2.wr, 1)}% win · break-even ≈ 54%</span></h3>
-    <div class="grid g2">${table('By pair', grp((r) => r.pair))}${table('By hour (IST)', grp((r) => pad(istHour(r.start_at)) + ':00'))}${table('By direction', grp((r) => (r.direction === 'UP' ? '▲ UP' : '▼ DOWN')), 1)}${table('Normal vs MTG', grp((r) => (r.mtg ? 'MTG step ' + r.mtg : 'First entry')), 1)}</div>
+    <div class="grid g2">${table('By strategy', grp((r) => (r.strategy || '—') + (r.mtg ? ' · MTG' : '')), 1)}${table('By pair', grp((r) => r.pair))}${table('By hour (IST)', grp((r) => pad(istHour(r.start_at)) + ':00'))}${table('By direction', grp((r) => (r.direction === 'UP' ? '▲ UP' : '▼ DOWN')), 1)}${table('Normal vs MTG', grp((r) => (r.mtg ? 'MTG step ' + r.mtg : 'First entry')), 1)}</div>
     <p class="note" style="margin-top:10px">Green = above break-even. Only you (admin) can see this section.</p><div id="sfBox"></div>`;
   smartFilterBox().then((h) => { const b = $('#sfBox', host); if (b) b.innerHTML = h; }).catch(() => {});
 }
