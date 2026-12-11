@@ -584,6 +584,48 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .lang-opt.on{border-color:var(--blue);background:rgba(124,58,237,.14)}
 .lang-opt i{margin-left:auto;font-style:normal;color:var(--blue)}
 @media (max-width:480px){.lang-grid{grid-template-columns:1fr}.au-lang .lf+span{display:none}}
+.nav-more .chev{width:14px;height:14px;margin-left:auto;stroke:currentColor;fill:none;stroke-width:2.2;transition:transform .15s}
+.nav-more.open .chev{transform:rotate(180deg)}
+.nav-more .nm-cur{width:7px;height:7px;border-radius:9px;background:var(--blue);margin-left:6px}
+.nav-sub{display:flex;flex-direction:column;gap:2px;margin:2px 0 0 10px;padding-left:8px;border-left:1px solid var(--line)}
+.nav-sub[hidden]{display:none}
+.nav{padding:10px 12px;font-size:13.5px}
+.mm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mm-t{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);color:var(--ink);font-size:12px;font-weight:600;text-align:center;line-height:1.25}
+.mm-t svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--blue)}
+.mm-t.on{border-color:var(--blue)}
+.start{margin-bottom:14px;border-color:var(--line2)}
+.st-h{display:flex;align-items:center;gap:10px}.st-h>div{flex:1}.st-h h3{margin:0}
+.st-n{font-weight:700;color:var(--blue)}
+.st-bar{height:6px;border-radius:9px;background:var(--panel2);overflow:hidden;margin:10px 0 12px}.st-bar i{display:block;height:100%;background:var(--blue);border-radius:9px}
+.st-l{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.st-i{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.st-i b{flex:1;font-size:13.5px}
+.st-c{width:28px;height:28px;border-radius:99px;display:grid;place-items:center;font-weight:800;background:var(--panel3);color:var(--ink);flex:none}
+.st-i.ok .st-c{background:var(--win);color:#fff}.st-i.ok b{color:var(--mute);text-decoration:line-through}
+.st-d{color:var(--win);font-weight:700;font-size:12px}
+.qh{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;border-radius:99px;border:1px solid var(--line2);background:var(--panel2);color:var(--mute);font-size:11px;font-weight:800;line-height:1;padding:0;vertical-align:middle;cursor:help}
+.lbt{display:flex;align-items:center}
+.qh:hover{color:var(--ink);border-color:var(--blue)}
+#qhPop{position:fixed;z-index:120;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:11px 13px;box-shadow:0 14px 36px rgba(0,0,0,.45);font-size:13px;line-height:1.45}
+#qhPop b{display:block;margin-bottom:3px}#qhPop p{margin:0;color:var(--mute)}
+#helpFab{position:fixed;right:18px;bottom:18px;z-index:45;display:inline-flex;align-items:center;gap:7px;padding:10px 15px 10px 12px;border-radius:99px;background:#229ED9;color:#fff;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#helpFab:hover{filter:brightness(1.08)}
+.quick .res button{padding:15px 10px;font-size:15px;border-radius:12px}
+.tog button{padding:11px 10px;font-size:13.5px}
+@media (max-width:1080px){.st-l{grid-template-columns:1fr}}
+@media (max-width:820px){
+  #helpFab{bottom:calc(84px + env(safe-area-inset-bottom));right:12px;padding:10px}
+  #helpFab span{display:none}
+  .mbar button{font-size:11px;gap:3px;padding:6px 4px}
+  .mbar button em{font-style:normal}
+  .mbar button svg{width:24px;height:24px}
+  .mbar .add span{width:52px;height:52px;border-radius:16px;margin-top:-22px}
+  .mbar .add span svg{width:26px;height:26px}
+  .btn{min-height:40px}
+  .quick .res button{padding:17px 8px;font-size:16px}
+  .ov .lbl{font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -1003,24 +1045,31 @@ Object.assign(ICONS, {
 /* ================= UI shell ================= */
 const VIEWS = { dashboard: 'Dashboard', signals: 'Quotex Signals', course: 'Course', trades: 'Trade History', calendar: 'Calendar', reports: 'Analytics', money: 'Money Management', challenge: 'Funded Challenge', live: 'Live', leaderboard: 'Leaderboard', share: 'Share Cards', rules: 'Rules', settings: 'Settings', admin: 'Admin' };
 const NAV = [['', ['dashboard', 'signals', 'course', 'trades', 'calendar', 'reports', 'money', 'challenge', 'live', 'leaderboard', 'rules', 'settings', 'admin']]];
+const NAV_MAIN = ['dashboard', 'signals', 'course', 'trades', 'challenge'];
+const NAV_MORE = ['calendar', 'reports', 'money', 'live', 'leaderboard', 'rules', 'settings', 'admin'];
 const SUBS = { live: 'Watch our live sessions here', signals: 'Live signals from our Quotex bot', course: 'Basic to advance — free video course', trades: 'All your trades — filter, edit and export', calendar: 'Daily results and journal notes', reports: 'Where your edge comes from', money: 'Position sizing and risk planning', challenge: 'Trade our funded account — keep 100% of the profit', leaderboard: 'Top traders by ROI', share: 'Turn your results into an image', rules: 'Discipline builds consistency', settings: 'Profile, limits and data', admin: 'Manage the weekly challenge' };
 let VIEW = 'dashboard';
 const isAdmin = () => !!(PROFILE && PROFILE.is_admin);
 const initials = (n) => String(n || 'T').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 function shell() {
+  const moreOpen = localStorage.getItem('atg_more') === '1' || NAV_MORE.includes(VIEW);
   const navBtn = (k) => (k === 'admin' && !isAdmin() ? '' : `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k]}${k === 'live' && LIVE.is_live ? '<span class="pill-new">LIVE</span>' : ''}</button>`);
   $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
-    <div style="height:6px"></div>${NAV.map(([g, ks]) => ks.map(navBtn).join('')).join('')}
+    <div style="height:6px"></div>${NAV_MAIN.map(navBtn).join('')}${LIVE.is_live ? navBtn('live') : ''}
+    <button class="nav nav-more${moreOpen ? ' open' : ''}" id="navMore">${svg('more')}More${!moreOpen && NAV_MORE.includes(VIEW) ? `<span class="nm-cur" data-notr></span>` : ''}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="nav-sub"${moreOpen ? '' : ' hidden'}>${NAV_MORE.filter((k) => !(k === 'live' && LIVE.is_live)).map(navBtn).join('')}</div>
     <div class="sp"></div>
     ${isStandalone() ? '' : '<button class="btn install" id="railInst">Install app</button>'}
     <div class="who"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${isAdmin() ? 'Admin' : 'Member'}</span></span><button class="ib sm" id="railOut" title="Log out" aria-label="Log out">${svg('logout')}</button></div>`;
-  $('#mbar').innerHTML = ['dashboard', 'signals', 'add', 'challenge', 'more'].map((k) => k === 'add'
+  $('#mbar').innerHTML = ['dashboard', 'signals', 'add', 'course', 'more'].map((k) => k === 'add'
     ? `<button class="add" data-add aria-label="Add trade"><span>${svg('plus')}</span></button>`
-    : k === 'more' ? `<button class="${['dashboard', 'signals', 'challenge'].includes(VIEW) ? '' : 'on'}" id="mMore">${svg('more')}More</button>`
-    : `<button class="${k === VIEW ? 'on' : ''}" data-v="${k}">${svg(k)}${k === 'challenge' ? 'Challenge' : k === 'signals' ? 'Signals' : VIEWS[k].split(' ')[0]}</button>`).join('');
+    : k === 'more' ? `<button class="${['dashboard', 'signals', 'course'].includes(VIEW) ? '' : 'on'}" id="mMore">${svg('more')}<em>More</em></button>`
+    : `<button class="${k === VIEW ? 'on' : ''}" data-v="${k}">${svg(k)}<em>${k === 'dashboard' ? 'Home' : k === 'signals' ? 'Signals' : 'Course'}</em></button>`).join('');
   $$('[data-v]').forEach((b) => (b.onclick = () => go(b.dataset.v)));
   $$('[data-add]').forEach((b) => (b.onclick = () => tradeModal()));
   $('#mMore').onclick = moreMenu;
+  $('#navMore').onclick = () => { const o = !$('.nav-sub').hidden; localStorage.setItem('atg_more', o ? '0' : '1'); $('.nav-sub').hidden = o; $('#navMore').classList.toggle('open', !o); };
+  helpFab();
   $('#railOut').onclick = logout;
   const ri = $('#railInst'); if (ri) ri.onclick = installApp;
   const un = annUnread();
@@ -1034,7 +1083,7 @@ function shell() {
 }
 function moreMenu() {
   modal(`<header><h2>Menu</h2><button class="ib" data-close aria-label="Close">✕</button></header>
-    <div class="bd" style="gap:2px">${NAV.map(([g, ks]) => `${ks.filter((k) => k !== 'admin' || isAdmin()).map((k) => `<button class="nav${k === VIEW ? ' on' : ''}" data-mv="${k}">${svg(k)}${VIEWS[k]}</button>`).join('')}`).join('')}
+    <div class="bd" style="gap:2px"><div class="mm-grid">${['trades', 'challenge', 'calendar', 'money', 'reports', 'live', 'leaderboard', 'rules', 'settings', 'admin'].filter((k) => k !== 'admin' || isAdmin()).map((k) => `<button class="mm-t${k === VIEW ? ' on' : ''}" data-mv="${k}">${svg(k)}<span>${VIEWS[k]}</span></button>`).join('')}</div>
     ${isStandalone() ? '' : '<button class="btn" id="mInst" style="width:100%;margin-top:10px">Install app</button>'}
     <div class="who" style="margin:12px 0 0"><span class="av">${esc(initials(DB.settings.name))}</span><span class="nm"><b>${esc(DB.settings.name)}</b><span>${esc(USER.email)}</span></span><button class="btn sm" id="mOut">Log out</button></div></div>`);
   $$('[data-mv]').forEach((b) => (b.onclick = () => { closeModal(); go(b.dataset.mv); }));
@@ -1049,6 +1098,59 @@ function go(v) {
   render();
 }
 function greet() { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; }
+const GLOSS = {
+  'P&L': 'How much money you made or lost. Profit minus loss.',
+  'Win rate': 'Out of 100 trades, how many you won. Higher is better.',
+  'Current balance': 'Your starting balance plus everything you made or lost. ROI shows the growth in %.',
+  'Streak': 'How many wins or losses in a row you have right now.',
+  'Trade Score': 'A 0–100 score of your trading habits in the last 30 days: discipline, risk, consistency and more.',
+  'Payout': 'The % profit Quotex pays on a winning trade. 85% means you win ₹85 on a ₹100 trade.',
+  'Expiry': 'How long the trade lasts before it closes — for example 1m = 1 minute.',
+  'Profit factor': 'Total money won divided by total money lost. Above 1 means you are in profit.',
+  'Today': "Today's profit or loss and how many trades you took today.",
+};
+GLOSS['Total P&L'] = GLOSS['Net P&L'] = GLOSS['P&L'];
+GLOSS['Payout %'] = GLOSS['Payout'];
+function addHelp(root) {
+  $$('.lbl, label.f, h3, h3 > span', root).forEach((el) => {
+    if (el.querySelector('.qh')) return;
+    const n = [...el.childNodes].find((x) => x.nodeType === 3 && x.nodeValue.trim());
+    if (!n) return;
+    const k = (n.__en != null ? n.__en : n.nodeValue).trim();
+    if (!GLOSS[k]) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'qh'; b.dataset.qh = k; b.textContent = '?'; b.setAttribute('aria-label', 'Help');
+    if (el.matches('label.f')) { const w = document.createElement('span'); w.className = 'lbt'; n.before(w); w.append(n, b); } else n.after(b);
+  });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.qh');
+  const old = $('#qhPop'); if (old) old.remove();
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const pop = document.createElement('div'); pop.id = 'qhPop';
+  const term = [...b.parentNode.childNodes].find((x) => x.nodeType === 3 && x.nodeValue.trim());
+  pop.innerHTML = `<b data-notr>${esc(term ? term.nodeValue.trim() : b.dataset.qh)}</b><p></p>`;
+  pop.querySelector('p').textContent = GLOSS[b.dataset.qh];
+  document.body.appendChild(pop);
+  const r = b.getBoundingClientRect(), w = Math.min(280, innerWidth - 24);
+  pop.style.width = w + 'px';
+  pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+  const top = r.bottom + 8 + pop.offsetHeight > innerHeight - 70 ? r.top - pop.offsetHeight - 8 : r.bottom + 8;
+  pop.style.top = top + 'px';
+}, true);
+addEventListener('scroll', () => { const o = $('#qhPop'); if (o) o.remove(); }, { passive: true });
+
+// ---------- 6. Telegram help button ----------
+const SUPPORT_TG = 'AnshSupportQX';
+function helpFab() {
+  if ($('#helpFab')) return;
+  const a = document.createElement('a');
+  a.id = 'helpFab'; a.href = 'https://t.me/' + SUPPORT_TG; a.target = '_blank'; a.rel = 'noopener';
+  a.title = 'Need help? Message us on Telegram'; a.setAttribute('aria-label', 'Help on Telegram');
+  a.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M21.9 4.6l-3.1 14.6c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.3-4.7 8.6-7.8c.4-.3-.1-.5-.6-.2L6.9 13.2 2.3 11.8c-1-.3-1-1 .2-1.5L20.5 3.4c.8-.3 1.6.2 1.4 1.2z"/></svg><span>Help</span>';
+  document.body.appendChild(a);
+}
 function render() {
   if (!MODE) return;
   document.documentElement.dataset.theme = DB.settings.theme;
@@ -1057,6 +1159,8 @@ function render() {
   hideTip();
   if (VIEW !== 'signals') stopSignals();
   ({ dashboard, live: liveView, signals: signalsView, course: courseView, trades: tradesView, calendar: calendarView, reports, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
+  if (VIEW === 'dashboard') bindStart();
+  addHelp($('#view'));
 }
 
 /* ================= dashboard ================= */
@@ -1145,6 +1249,25 @@ function activityMap(host, tr) {
     ${['Mon', 'Wed', 'Fri'].map((d, i) => `<text x="0" y="${T + i * 2 * (C + G) + 9}">${d}</text>`).join('')}${cells}</svg></div>`;
   const w = $('.hmw', host); w.scrollLeft = w.scrollWidth;
 }
+function startCard(nTrades) {
+  if (localStorage.getItem('atg_start_hide') === '1') return '';
+  const steps = [
+    ['Choose your language', !!localStorage.getItem('atg_lang_set'), 'Choose', 'lang'],
+    ['Log your first trade', nTrades > 0, 'Add trade', 'trade'],
+    ['Watch the first lesson', !!localStorage.getItem('atg_course_seen'), 'Open course', 'course'],
+  ];
+  const done = steps.filter((x) => x[1]).length;
+  if (done === steps.length) return '';
+  return `<div class="panel start" id="startCard"><div class="st-h"><div><h3><span><span aria-hidden="true">👋</span> Start here</span></h3><p class="note">3 quick steps to get going</p></div>
+    <span class="st-n mono">${done}/3</span><button class="ib sm" id="stHide" title="Hide" aria-label="Hide">✕</button></div>
+    <div class="st-bar"><i style="width:${(done / 3) * 100}%"></i></div>
+    <div class="st-l">${steps.map(([t, ok, b, a], i) => `<div class="st-i${ok ? ' ok' : ''}"><span class="st-c">${ok ? '✓' : i + 1}</span><b>${t}</b>${ok ? '<span class="st-d">Done</span>' : `<button class="btn sm pri" data-st="${a}">${b}</button>`}</div>`).join('')}</div></div>`;
+}
+function bindStart() {
+  const h = $('#stHide'); if (!h) return;
+  h.onclick = () => { localStorage.setItem('atg_start_hide', '1'); $('#startCard').remove(); };
+  $$('[data-st]').forEach((b) => (b.onclick = () => (b.dataset.st === 'lang' ? langModal() : b.dataset.st === 'trade' ? tradeModal() : go('course'))));
+}
 function dashboard() {
   const tr = all(), s = stats(tr), st = DB.settings, now = Date.now();
   const td = tr.filter((t) => dayKey(t.ts) === todayKey()), ts = stats(td);
@@ -1159,7 +1282,7 @@ function dashboard() {
   const fmtDay = (k) => { const d = new Date(k + 'T12:00'); return d.getDate() + ' ' + MON[d.getMonth()]; };
   const scCol = (v) => (v >= 70 ? 'var(--win)' : v >= 45 ? 'var(--warn)' : 'var(--loss)');
   const shareBtn = (p) => `<button class="ib sm act" data-share="${p}" title="Create share card" aria-label="Share">${svg('share')}</button>`;
-  $('#view').innerHTML = `${limitBanner(ts)}<div id="liveBanner"></div><div id="chBanner"></div>
+  $('#view').innerHTML = `${limitBanner(ts)}<div id="liveBanner"></div><div id="chBanner"></div>${startCard(tr.length)}
   <div class="ov">
     <div class="hl"><div class="lbl">Today</div><div class="val ${cls(ts.net)}">${money(ts.net)}</div><div class="sub">${ts.n ? `${ts.n} trades · ${ts.w}W / ${ts.l}L` : new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</div>${shareBtn('today')}</div>
     <div><div class="lbl">Current balance</div><div class="val">${bal < 0 ? '−' : ''}${cur()}${num(Math.abs(bal), 2)}</div><div class="sub">ROI <span class="${cls(s.net)}">${pct(s.roi)}</span> · start ${cur()}${num(st.startBalance, 0)}</div></div>
@@ -1960,6 +2083,7 @@ async function botKeyPanel(host) {
 const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|\/live\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
 const ytThumb = (v) => v.thumb_url || (ytId(v.youtube_url) ? `https://i.ytimg.com/vi/${ytId(v.youtube_url)}/hqdefault.jpg` : '');
 async function courseView() {
+  localStorage.setItem('atg_course_seen', '1');
   const v = $('#view');
   v.innerHTML = '<div class="panel"><p class="note">Loading…</p></div>';
   const [vids, seen] = await Promise.all([
@@ -2461,7 +2585,7 @@ function trNode(n) {
   }
 }
 const trAll = () => trNode(document.body);
-new MutationObserver((ms) => { if (document.querySelector('[data-langpick]:empty')) langPills(); if (LANG === 'en') return; for (const m of ms) m.addedNodes.forEach(trNode); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver((ms) => { if (document.querySelector('[data-langpick]:empty')) langPills(); if (typeof addHelp === 'function' && MODE) for (const m of ms) m.addedNodes.forEach((x) => { if (x.nodeType === 1 && !x.closest('.qh,#qhPop')) addHelp(x.parentNode || x); }); if (LANG === 'en') return; for (const m of ms) m.addedNodes.forEach(trNode); }).observe(document.body, { childList: true, subtree: true });
 async function setLang(l, save = true) {
   if (!LANGS.some((x) => x[0] === l)) l = 'en';
   LANG = l; localStorage.setItem('atg_lang', l); document.documentElement.lang = l;
@@ -2477,7 +2601,7 @@ function langPills() {
 function langModal() {
   modal(`<header><h2>Choose your language</h2><button class="ib" data-close aria-label="Close">✕</button></header>
     <div class="bd"><div class="lang-grid" data-notr>${LANGS.map(([c, n, f]) => `<button type="button" class="lang-opt${c === LANG ? ' on' : ''}" data-lang="${c}">${flagImg(f)}<span>${n}</span>${c === LANG ? '<i>✓</i>' : ''}</button>`).join('')}</div></div>`);
-  $$('[data-lang]').forEach((b) => (b.onclick = () => { closeModal(); setLang(b.dataset.lang); }));
+  $$('[data-lang]').forEach((b) => (b.onclick = () => { closeModal(); localStorage.setItem('atg_lang_set', '1'); setLang(b.dataset.lang); if (MODE && VIEW === 'dashboard') render(); }));
 }
 document.documentElement.lang = LANG;
 if (LANG !== 'en') loadDict(LANG).then(trAll);
@@ -2961,6 +3085,7 @@ function showAuth(mode = 'login') {
   document.documentElement.dataset.theme = 'dark';
   const h = $('#authHost'); h.hidden = false;
   const su = mode === 'signup', fg = mode === 'forgot';
+  helpFab();
   h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="af" novalidate><button type="button" class="lang-pill au-lang" data-langpick></button>
       <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       ${fg ? '<h2>Reset your password</h2><p class="note">Enter your Gmail address and we will send you a reset link.</p>'
