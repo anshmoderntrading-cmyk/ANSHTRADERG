@@ -2437,7 +2437,7 @@ let LANG = localStorage.getItem('atg_lang') || 'en';
 if (!LANGS.some((l) => l[0] === LANG)) LANG = 'en';
 let DICT = {}, LANG_FROM_PROFILE = false;
 const langInfo = (c) => LANGS.find((l) => l[0] === c) || LANGS[0];
-const flagImg = (cc) => `<img class="lf" src="https://flagcdn.com/w40/${cc}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+const flagImg = (cc) => `<img class="lf" src="flags/${cc}.svg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
 async function loadDict(l) {
   if (l === 'en') { DICT = {}; return; }
   try { const r = await fetch(`i18n/${l}.json`); DICT = r.ok ? await r.json() : {}; } catch (e) { DICT = {}; }
