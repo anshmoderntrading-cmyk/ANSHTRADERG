@@ -461,7 +461,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 }
 
 /* signals */
-.sg-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.sg-top{display:grid;grid-template-columns:minmax(0,760px);gap:14px;align-items:start}
 .sg-tk{padding:18px}
 .tk-h{display:flex;justify-content:space-between;align-items:center}
 .tk-live,.tk-idle{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--win)}
@@ -564,6 +564,20 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .cv-t{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cv-a{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:820px){.crs{grid-template-columns:1fr}.cv{flex-wrap:wrap}.cv-t{white-space:normal}.cv-a{width:100%}}
+.ann-list{display:grid;gap:14px}
+.ann{display:grid;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ann:last-child{border-bottom:0;padding-bottom:0}
+.ann img{width:100%;max-height:340px;object-fit:cover;border-radius:12px;background:var(--panel2)}
+.ann b{font-size:15.5px;line-height:1.35}
+.ann p{white-space:pre-line;color:var(--ink);opacity:.9;font-size:13.5px}
+.ann .btn{justify-self:start;text-decoration:none}
+.ann small{color:var(--mute);font-size:11.5px}
+#anPrev{border:1px dashed var(--line2);border-radius:12px;padding:12px}
+.an-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.an-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.an-row img,.an-ph{width:72px;height:40px;object-fit:cover;border-radius:6px;background:var(--panel2);flex:none}
+.an-row span{flex:1;min-width:0;display:grid}.an-row small{color:var(--mute)}
+@media (max-width:820px){.an-form{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1850,7 +1864,7 @@ const ARW = (up) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"
 let SIG_F = 'all';
 async function signalsView() {
   const v = $('#view'), adm = isAdmin();
-  v.innerHTML = `<div class="sg-top"><div class="panel sg-tk" id="sgNow"><p class="note">Loading…</p></div><div class="panel" id="sgStats"></div></div>
+  v.innerHTML = `<div class="sg-top"><div class="panel sg-tk" id="sgNow"><p class="note">Loading…</p></div></div>
     <div class="panel mt"><div class="sg-hd"><h3>Signals <span class="note">Last 24 hours</span></h3>
       <div class="seg" id="sgF">${[['all', 'All'], ['win', 'Win'], ['loss', 'Loss']].map(([k, l]) => `<button data-f="${k}" class="${SIG_F === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div id="sgList"></div>
@@ -1880,17 +1894,12 @@ async function signalsView() {
   $$('#sgF button').forEach((b) => (b.onclick = () => { SIG_F = b.dataset.f; $$('#sgF button').forEach((x) => x.classList.toggle('on', x === b)); drawList(); }));
   const draw = async () => {
     const since = new Date(Date.now() - DAYMS).toISOString();
-    const [st, res, la] = await Promise.all([
-      Promise.all([1, 7, 30, 0].map((d) => sb.rpc('signal_stats', { p_days: d }))),
+    const [res, la] = await Promise.all([
       sb.from('signals').select('*').gte('start_at', since).order('start_at', { ascending: false }).limit(200),
       liveAssets().catch(() => []),
     ]);
     if (VIEW !== 'signals') return;
     payouts = Object.fromEntries((la || []).map((r) => [normPair(r.name), r.payout]));
-    $('#sgStats').innerHTML = `<h3>Accuracy</h3><div class="sg-acc">${['Today', '7 days', '30 days', 'All time'].map((l, i) => {
-      const r = (st[i].data && st[i].data[0]) || {};
-      return `<div><span class="note">${l}</span><b class="mono ${r.win_rate == null ? '' : +r.win_rate >= 54 ? 'win' : 'loss'}">${r.win_rate == null ? '—' : num(r.win_rate, 1) + '%'}</b><small>${r.wins || 0}W · ${r.losses || 0}L</small></div>`;
-    }).join('')}</div>`;
     rows = res.data || [];
     const live = rows.find((x) => x.status === 'pending'), last = rows.find((x) => x.status !== 'pending');
     if (live) {
@@ -2237,11 +2246,17 @@ async function loadAnnouncements() {
     if (MODE) shell();
   }).subscribe();
 }
+function annCard(a) {
+  return `<div class="ann">${a.image_url ? `<img src="${esc(a.image_url)}" alt="" loading="lazy">` : ''}
+    <b>${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ''}
+    ${a.link_url ? `<a class="btn sm pri" href="${esc(a.link_url)}" target="_blank" rel="noopener">${esc(a.link_text || 'Open link')}</a>` : ''}
+    <small>${new Date(a.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>`;
+}
 function bellModal() {
   localStorage.setItem('atg_ann_seen_' + USER.id, String(Date.now()));
   shell();
   modal(`<header><h2>Announcements</h2><button class="ib" data-close aria-label="Close">✕</button></header>
-    <div class="bd">${ANN.length ? `<div class="ins">${ANN.map((a) => `<div><b>${esc(a.title)}</b>${a.body ? `<p style="white-space:pre-line">${esc(a.body)}</p>` : ''}<p style="font-size:11px">${new Date(a.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p></div>`).join('')}</div>` : '<p class="empty">No announcements yet.</p>'}</div>`);
+    <div class="bd">${ANN.length ? `<div class="ann-list">${ANN.map(annCard).join('')}</div>` : '<p class="empty">No announcements yet.</p>'}</div>`);
 }
 
 /* ================= signal -> trade ================= */
@@ -2346,15 +2361,67 @@ async function adminTop(host) {
   const s = (st.data && st.data[0]) || {};
   host.innerHTML = `<div class="grid g4">${[['Members', s.members, `+${s.new_7d || 0} this week`], ['New today', s.new_today, 'sign-ups'], ['Active today', s.active_today, `${s.active_7d || 0} in 7 days`], ['Trades today', s.trades_today, `${s.signals_today || 0} signals today`]].map(([l, v, sub]) => `<div class="panel kpi"><div class="lbl">${l}</div><div class="val">${v ?? '—'}</div><div class="sub">${sub}</div></div>`).join('')}</div>
     <div class="panel mt"><h3>Send announcement <span class="note">Every member sees it in the bell</span></h3>
-      <div class="row"><label class="f" style="flex:1 1 200px">Title<input class="i" id="anT" maxlength="100" placeholder="e.g. Live today at 9 PM"></label><label class="f" style="flex:2 1 260px">Message (optional)<input class="i" id="anB" maxlength="1000" placeholder="Details…"></label><button class="btn pri" id="anGo" style="flex:0 0 auto">Send</button></div>
-      ${(an.data || []).length ? `<div class="ins" style="margin-top:12px">${an.data.map((a) => `<div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:1"><b>${esc(a.title)}</b>${a.body ? `<p>${esc(a.body)}</p>` : ''}</span><button class="btn sm dan" data-an="${a.id}">Delete</button></div>`).join('')}</div>` : ''}</div>`;
+      <div class="an-form">
+        <div class="grid" style="gap:10px">
+          <label class="f">Title<input class="i" id="anT" maxlength="100" placeholder="e.g. Live today at 9 PM"></label>
+          <label class="f">Message (optional)<textarea class="i" id="anB" rows="4" maxlength="1000" placeholder="Details…"></textarea></label>
+          <div class="row"><label class="f">Button link (optional)<input class="i" id="anL" placeholder="https://..."></label>
+            <label class="f">Button text<input class="i" id="anLT" maxlength="60" placeholder="e.g. Join now"></label></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn" for="anI" style="cursor:pointer">Add picture</label><input type="file" id="anI" accept="image/jpeg,image/png,image/webp" hidden>
+            <button class="btn sm" id="anIX" hidden>Remove picture</button><span class="note" id="anIN">No picture (optional)</span></div>
+          <div><button class="btn pri" id="anGo">Send to all members</button></div>
+        </div>
+        <div><div class="note" style="margin-bottom:6px">Preview</div><div class="ann" id="anPrev"></div></div>
+      </div>
+      ${(an.data || []).length ? `<div class="an-old"><div class="note" style="margin:14px 0 6px">Sent</div>${an.data.map((a) => `<div class="an-row">${a.image_url ? `<img src="${esc(a.image_url)}" alt="">` : '<span class="an-ph"></span>'}<span><b>${esc(a.title)}</b>${a.body ? `<small>${esc(a.body.slice(0, 90))}${a.body.length > 90 ? '…' : ''}</small>` : ''}</span><button class="btn sm dan" data-an="${a.id}">Delete</button></div>`).join('')}</div>` : ''}</div>`;
+  let pic = null, picUrl = '';  // picture: resized to max 1280 px wide JPEG before upload
+  const prev = () => {
+    const lk = $('#anL').value.trim();
+    $('#anPrev').innerHTML = annCard({ title: $('#anT').value.trim() || 'Title', body: $('#anB').value.trim(), image_url: picUrl,
+      link_url: /^https:\/\//i.test(lk) ? lk : '', link_text: $('#anLT').value.trim(), created_at: new Date().toISOString() });
+  };
+  $$('#anT,#anB,#anL,#anLT').forEach((i) => (i.oninput = prev)); prev();
+  $('#anI').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return toast('Choose a JPG, PNG or WebP picture.', 'bad');
+    try {
+      const bmp = await createImageBitmap(f), w = Math.min(1280, bmp.width), h = Math.round((bmp.height * w) / bmp.width);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      pic = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+      if (!pic || pic.size > 2000000) { pic = null; return toast('This picture is too big. Try a smaller one.', 'bad'); }
+      if (picUrl) URL.revokeObjectURL(picUrl);
+      picUrl = URL.createObjectURL(pic);
+      $('#anIN').textContent = `${f.name} (${Math.round(pic.size / 1024)} KB)`; $('#anIX').hidden = false; prev();
+    } catch (err) { toast('Could not read this picture.', 'bad'); }
+  };
+  $('#anIX').onclick = () => { pic = null; if (picUrl) URL.revokeObjectURL(picUrl); picUrl = ''; $('#anI').value = ''; $('#anIN').textContent = 'No picture (optional)'; $('#anIX').hidden = true; prev(); };
   $('#anGo').onclick = async () => {
     const title = $('#anT').value.trim(); if (!title) return toast('Write a title.', 'bad');
-    const r = await sb.from('announcements').insert({ title, body: $('#anB').value.trim() });
+    const link = $('#anL').value.trim();
+    if (link && !/^https:\/\//i.test(link)) return toast('The button link must start with https://', 'bad');
+    const btn = $('#anGo'); btn.disabled = true; btn.textContent = 'Sending…';
+    let image_url = '';
+    if (pic) {
+      try {
+        const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const up = await sb.storage.from('announce').upload(path, pic, { contentType: 'image/jpeg', upsert: false });
+        if (up.error) throw up.error;
+        image_url = sb.storage.from('announce').getPublicUrl(path).data.publicUrl;
+      } catch (err) { btn.disabled = false; btn.textContent = 'Send to all members'; return sbErr(err, 'Picture upload'); }
+    }
+    const r = await sb.from('announcements').insert({ title, body: $('#anB').value.trim(), image_url, link_url: link, link_text: link ? $('#anLT').value.trim() : '' });
+    btn.disabled = false; btn.textContent = 'Send to all members';
     if (r.error) return sbErr(r.error, 'Announcement');
     toast('Sent to every member.', 'ok'); adminTop(host);
   };
-  $$('[data-an]', host).forEach((b) => (b.onclick = async () => { if (!confirm('Delete this announcement?')) return; await sb.from('announcements').delete().eq('id', +b.dataset.an); adminTop(host); }));
+  $$('[data-an]', host).forEach((b) => (b.onclick = async () => {
+    if (!confirm('Delete this announcement?')) return;
+    const a = (an.data || []).find((x) => x.id === +b.dataset.an);
+    await sb.from('announcements').delete().eq('id', +b.dataset.an);
+    const m = a && a.image_url && a.image_url.match(/\/announce\/([^?#]+)$/);
+    if (m) await sb.storage.from('announce').remove([decodeURIComponent(m[1])]).catch(() => {});
+    adminTop(host);
+  }));
 }
 
 /* ================= Hindi / English ================= */
@@ -2651,9 +2718,6 @@ function settingsView() {
       <label class="f">Daily loss limit (${cur()})<input class="i mono" type="number" min="0" step="any" id="sLL" value="${st.lossLimit}"></label>
       <label class="f">Daily profit target (${cur()})<input class="i mono" type="number" min="0" step="any" id="sTG" value="${st.target}"></label>
       <label class="f">Max trades per day<input class="i mono" type="number" min="0" step="1" id="sMT" value="${st.maxTrades}"></label>
-    </div></div>
-    <div class="panel"><h3>Lists <span class="note">Comma separated</span></h3><div class="grid" style="gap:11px">
-      ${[['assets', 'Assets / pairs'], ['strategies', 'Strategies'], ['emotions', 'Emotions'], ['mistakes', 'Mistakes']].map(([k, l]) => `<label class="f">${l}<textarea class="i" rows="2" data-list="${k}">${esc(DB.lists[k].join(', '))}</textarea></label>`).join('')}
     </div></div>
     <div class="panel" style="grid-column:1/-1"><h3>Data <span class="note">${DB.trades.length} trades in your account</span></h3>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
