@@ -14,10 +14,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ATG Journal">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/supabase-2.119.2.js" as="script">
 <style>
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-cyrillic-ext.woff2) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-cyrillic.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'Inter';font-style:normal;font-weight:400 800;font-display:swap;src:url(fonts/inter-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/jbmono-cyrillic-ext.woff2) format('woff2');unicode-range:U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/jbmono-cyrillic.woff2) format('woff2');unicode-range:U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/jbmono-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/jbmono-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{
   --bg:#07050d;--panel:#100c1a;--panel2:#171226;--panel3:#1e1730;--line:#241c3a;--line2:#352a52;--ink:#f1eefb;--mute:#9a93b5;
   --blue:#a855f7;--cyan:#d8b4fe;--violet:#7c3aed;--gold:#fbbf24;--on-gold:#ffffff;--acc:#7c3aed;--acc-rgb:168,85,247;
@@ -660,12 +667,13 @@ label.f > .pill{align-self:flex-start}
 .inv{box-shadow:none}
 .inv h3{font-size:14px}
 .inv-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.inv-row .i{flex:1 1 220px}
+#updBar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:130;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:13px;font-weight:600;white-space:nowrap}
 </style>
 </head>
 <body>
 <div id="landHost" hidden></div>
 <div id="authHost" hidden></div>
-<div class="loading" id="bootLoad"><div class="ldr"><svg class="ldr-r" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="t"/><circle cx="50" cy="50" r="46" class="a"/></svg><span class="ldr-c"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span></div></div>
+<div class="loading" id="bootLoad"><div class="ldr"><svg class="ldr-r" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="t"/><circle cx="50" cy="50" r="46" class="a"/></svg><span class="ldr-c"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span></div></div>
 <div class="app" hidden>
   <aside class="rail" id="rail"></aside>
   <main>
@@ -1088,7 +1096,7 @@ const initials = (n) => String(n || 'T').trim().split(/\s+/).map((w) => w[0]).jo
 function shell() {
   const moreOpen = localStorage.getItem('atg_more') === '1' || NAV_MORE.includes(VIEW);
   const navBtn = (k) => (k === 'admin' && !isAdmin() ? '' : `<button class="nav${k === VIEW ? ' on' : ''}" data-v="${k}">${svg(k)}${VIEWS[k]}${k === 'live' && LIVE.is_live ? '<span class="pill-new">LIVE</span>' : ''}</button>`);
-  $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+  $('#rail').innerHTML = `<a class="brand" href="../"><span class="logo"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
     <div style="height:6px"></div>${NAV_MAIN.map(navBtn).join('')}${LIVE.is_live ? navBtn('live') : ''}
     <button class="nav nav-more${moreOpen ? ' open' : ''}" id="navMore">${svg('more')}More${!moreOpen && NAV_MORE.includes(VIEW) ? `<span class="nm-cur" data-notr></span>` : ''}<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="nav-sub"${moreOpen ? '' : ' hidden'}>${NAV_MORE.filter((k) => !(k === 'live' && LIVE.is_live)).map(navBtn).join('')}</div>
@@ -2248,7 +2256,7 @@ async function loadLive() {
   if (data) LIVE = data;
   if (!LIVE_CH) LIVE_CH = sb.channel('site-live').on('postgres_changes', { event: '*', schema: 'public', table: 'site_live' }, (p) => {
     const was = LIVE.is_live; LIVE = p.new || LIVE;
-    if (!MODE) return;
+    if (!MODE || !DB || starting) return;
     shell();
     if (LIVE.is_live && !was) toast('We are live now — open the Live page to watch.', 'ok');
     if (VIEW === 'live') liveView();
@@ -2547,7 +2555,22 @@ let INSTALL_EVT = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL_EVT = e; if (MODE) shell(); });
 window.addEventListener('appinstalled', () => { INSTALL_EVT = null; toast('App installed — open it from your home screen.', 'ok'); if (MODE) shell(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'update-ready') showUpdateBar(); });
+  // the page itself is served from the cache instantly; a few seconds later check whether a newer one arrived
+  const chk = () => caches.keys().then((ks) => Promise.all(ks.map((k) => caches.open(k).then((c) => c.match('/__atg_update').then((r) => r && c.delete('/__atg_update').then(() => true))))))
+    .then((rs) => { if (rs.some(Boolean)) showUpdateBar(); }).catch(() => {});
+  setTimeout(chk, 4000); setTimeout(chk, 12000);
+}
+function showUpdateBar() {
+  if ($('#updBar')) return;
+  const d = document.createElement('div'); d.id = 'updBar';
+  d.innerHTML = '<span>New version available</span><button class="btn sm pri" type="button">Refresh</button><button class="ib sm" type="button" aria-label="Close">✕</button>';
+  d.querySelector('.btn').onclick = () => location.reload();
+  d.querySelector('.ib').onclick = () => d.remove();
+  document.body.appendChild(d);
+}
 async function installApp() {
   if (INSTALL_EVT) { INSTALL_EVT.prompt(); await INSTALL_EVT.userChoice.catch(() => {}); INSTALL_EVT = null; if (MODE) shell(); return; }
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -2567,8 +2590,9 @@ async function loadAnnouncements() {
   ANN = data || [];
   if (!ANN_CH) ANN_CH = sb.channel('ann-live').on('postgres_changes', { event: '*', schema: 'public', table: 'announcements' }, async (p) => {
     await loadAnnouncements();
-    if (p.eventType === 'INSERT' && MODE) toast('' + (p.new.title || 'New announcement'), 'ok');
-    if (MODE) shell();
+    if (!MODE || !DB || starting) return;
+    if (p.eventType === 'INSERT') toast('' + (p.new.title || 'New announcement'), 'ok');
+    shell();
   }).subscribe();
 }
 function annCard(a) {
@@ -3142,7 +3166,7 @@ function showLanding() {
   ];
   const cal = 'wwlwnwwlwwlnwwwlwwnlwwwlwnwwlww';
   h.innerHTML = `<nav class="ln-nav"><div class="ln-in">
-      <a class="brand" href="#" data-top><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" data-top><span class="logo"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       <div class="ln-links">${[['features', 'Features'], ['challenge', 'Funded Challenge'], ['security', 'Security'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
       <button type="button" class="lang-pill ln-lang short" data-langpick></button><button class="btn ghost pill hide-m" data-auth="login">Log in</button><button class="btn white pill" data-auth="signup">Start now</button>
     </div></nav>
@@ -3157,7 +3181,7 @@ function showLanding() {
       </div>
       <div class="mock-w">
         <div class="mock" aria-label="Product preview with sample data">
-          <div class="mock-top"><span class="brand" style="padding:0"><span class="logo" style="width:26px;height:26px"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span></span>
+          <div class="mock-top"><span class="brand" style="padding:0"><span class="logo" style="width:26px;height:26px"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span></span>
             <span>EUR/USD (OTC)<b>1.0842</b></span><span>Win rate<b style="color:#a855f7">61.2%</b></span><span>Net P&amp;L<b style="color:#3ad29f">+₹4,280</b></span><span class="hm2">Trade Score<b>78 / 100</b></span><span class="hm2" style="margin-left:auto">Sample data</span></div>
           <div class="mock-body">
             <div class="mock-side">
@@ -3230,7 +3254,7 @@ function showLanding() {
     </div></section>
 
     <footer class="ln-foot"><div class="ln-in">
-      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a><p class="note">The trading journal of the Ansh Trader G community. Log every trade, find your edge, get funded.</p></div>
+      <div><a class="brand" href="#" data-top style="padding:0 0 10px"><span class="logo"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a><p class="note">The trading journal of the Ansh Trader G community. Log every trade, find your edge, get funded.</p></div>
       <div><h5>Product</h5>${[['features', 'Features'], ['challenge', 'Funded Challenge'], ['security', 'Security'], ['faq', 'FAQ']].map((x) => `<button data-sc="${x[0]}">${x[1]}</button>`).join('')}</div>
       <div><h5>Safety</h5><a href="../">Fraud notice</a><a href="../#official">Official channels</a><a href="../#disclaimer">Disclaimer</a><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms</a></div>
       <div><h5>Account</h5><button data-auth="login">Log in</button><button data-auth="signup">Create account</button></div>
@@ -3289,7 +3313,7 @@ function showAuth(mode = 'login') {
   const su = mode === 'signup', fg = mode === 'forgot';
   helpFab();
   h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="af" novalidate><button type="button" class="lang-pill au-lang" data-langpick></button>
-      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" id="aHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       ${fg ? '<h2>Reset your password</h2><p class="note">Enter your Gmail address and we will send you a reset link.</p>'
         : `<h2>${su ? 'Create your account' : 'Welcome back'}</h2><p class="note">${su ? 'Free for members. Gmail addresses only.' : 'Log in to your trading journal.'}</p>
            <button type="button" class="gbtn" id="aG">${GICON}Continue with Google</button><div class="or">or</div>
@@ -3364,7 +3388,7 @@ function showAuth(mode = 'login') {
 function showOtp() {
   const h = $('#authHost');
   h.innerHTML = `<div class="auth-wrap"><form class="au-card" id="of" novalidate><button type="button" class="lang-pill au-lang" data-langpick></button>
-      <a class="brand" href="#" id="oHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
+      <a class="brand" href="#" id="oHome" style="padding:0 0 4px"><span class="logo"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span><span><b>ANSH TRADER G</b><small>Trading Journal</small></span></a>
       <h2>Log in with a code</h2><p class="note">No password needed — we email you a one-time code.</p>
       <label class="f">Gmail address<input class="i" id="oE" type="email" autocomplete="email" placeholder="you@gmail.com"></label>
       <label class="f" id="oCW" hidden>Code from your email<input class="i mono" id="oC" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="12345678" style="font-size:20px;letter-spacing:4px;text-align:center"></label>
@@ -3435,8 +3459,10 @@ async function startCloud(user) {
   if (starting || (MODE === 'cloud' && USER && USER.id === user.id)) return;
   starting = true;
   stopLanding(); $('#landHost').hidden = true; $('#authHost').hidden = true; $('.app').hidden = true;
-  const bl = $('#bootLoad'); bl.hidden = false; bl.innerHTML = '<div class="ldr"><svg class="ldr-r" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="t"/><circle cx="50" cy="50" r="46" class="a"/></svg><span class="ldr-c"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span></div>';
+  const bl = $('#bootLoad'); bl.hidden = false; bl.innerHTML = '<div class="ldr"><svg class="ldr-r" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="t"/><circle cx="50" cy="50" r="46" class="a"/></svg><span class="ldr-c"><img src="icons/logo-mark-160.webp" alt="Ansh Trader G"></span></div>';
   MODE = 'cloud'; USER = user;
+  const loading = Promise.all([cloudLoad(), loadLive(), loadAnnouncements().catch(() => {})]);
+  loading.catch(() => {});
   try {
     const seen = await sb.rpc('touch_seen');
     if (seen.data && seen.data.blocked) {
@@ -3449,7 +3475,7 @@ async function startCloud(user) {
       return;
     }
   } catch (e) { /* offline: carry on */ }
-  try { await cloudLoad(); await loadLive(); await loadAnnouncements().catch(() => {}); startSignalWatch(); refreshSignalTrades().catch(() => {}); }
+  try { await loading; startSignalWatch(); refreshSignalTrades().catch(() => {}); }
   catch (e) {
     starting = false; MODE = null; USER = null;
     bl.innerHTML = `<div style="text-align:center;padding:20px"><p class="err" style="margin-bottom:12px">Could not load your data: ${esc(authMsg(e.message || e))}</p><button class="btn pri" onclick="location.reload()">Try again</button> <button class="btn" id="blOut">Log out</button></div>`;
