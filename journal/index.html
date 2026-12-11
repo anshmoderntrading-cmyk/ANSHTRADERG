@@ -502,6 +502,12 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .tk-ok{margin-top:14px;color:var(--win);font-weight:600;font-size:13px}
 .tk-last{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 .tk-last>span{display:inline-flex;align-items:center;gap:6px}
+.ask{border-color:rgba(var(--acc-rgb),.45);background:rgba(var(--acc-rgb),.06);margin-bottom:14px}
+.ask h3{margin-bottom:2px}.ask .note{margin:0 0 8px}
+.ask-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.ask-r .ask-s{display:inline-flex;align-items:center;gap:7px;flex:1;min-width:180px;flex-wrap:wrap}
+.ask-r .ask-b{display:flex;gap:8px;margin-left:auto;align-items:center}
+.ask-r .btn{min-width:64px}
 .sg-acc{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .sg-acc>div{padding:12px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
 .sg-acc>div:nth-child(2n){border-right:0}.sg-acc>div:nth-child(n+3){border-bottom:0}
@@ -1345,7 +1351,7 @@ function dashboard() {
   const fmtDay = (k) => { const d = new Date(k + 'T12:00'); return d.getDate() + ' ' + MON[d.getMonth()]; };
   const scCol = (v) => (v >= 70 ? 'var(--win)' : v >= 45 ? 'var(--warn)' : 'var(--loss)');
   const shareBtn = (p) => `<button class="ib sm act" data-share="${p}" title="Create share card" aria-label="Share">${svg('share')}</button>`;
-  $('#view').innerHTML = `${limitBanner(ts)}<div id="liveBanner"></div><div id="chBanner"></div>${startCard(tr.length)}
+  $('#view').innerHTML = `${limitBanner(ts)}<div id="sgAsk"></div><div id="liveBanner"></div><div id="chBanner"></div>${startCard(tr.length)}
   <div class="ov">
     <div class="hl"><div class="lbl">Today</div><div class="val ${cls(ts.net)}">${money(ts.net)}</div><div class="sub">${ts.n ? `${ts.n} trades · ${ts.w}W / ${ts.l}L` : new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</div>${shareBtn('today')}</div>
     <div><div class="lbl">Current balance</div><div class="val">${bal < 0 ? '−' : ''}${cur()}${num(Math.abs(bal), 2)}</div><div class="sub">ROI <span class="${cls(s.net)}">${pct(s.roi)}</span> · start ${cur()}${num(st.startBalance, 0)}</div></div>
@@ -1383,6 +1389,7 @@ function dashboard() {
   }));
   lineChart($('#eq'), pts, 250);
   liveBanner();
+  askCard();
   currentChallenge().then((ch) => {
     const el = $('#chBanner'); if (!el || !ch || ch.status !== 'open') return;
     el.innerHTML = `<div class="banner" style="border-color:rgba(168,85,247,.45);background:rgba(168,85,247,.08);display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="flex:1"><b>This week's Funded Challenge is open.</b> <span class="muted">Trade our ${esc(ch.account_size || 'funded')} account live and keep 100% of the profit.</span></span><button class="btn gold sm" id="chGo">Apply now</button></div>`;
@@ -2055,7 +2062,7 @@ const ARW = (up) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"
 let SIG_F = 'all';
 async function signalsView() {
   const v = $('#view'), adm = isAdmin();
-  v.innerHTML = `<div class="sg-top"><div class="panel sg-tk" id="sgNow"><p class="note">Loading…</p></div></div>
+  v.innerHTML = `<div id="sgAsk"></div><div class="sg-top"><div class="panel sg-tk" id="sgNow"><p class="note">Loading…</p></div></div>
     <div class="panel mt"><div class="sg-hd"><h3>Signals <span class="note">Last 24 hours</span></h3>
       <div class="seg" id="sgF">${[['all', 'All'], ['win', 'Win'], ['loss', 'Loss']].map(([k, l]) => `<button data-f="${k}" class="${SIG_F === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div id="sgList"></div>
@@ -2074,13 +2081,14 @@ async function signalsView() {
         <span class="sg-d ${up ? 'win' : 'loss'}">${ARW(up)}${up ? 'UP' : 'DOWN'}</span>
         <span class="sg-x muted">${x.expiry_min}m</span>
         <span class="sg-r"><span class="pill ${P[1]}">${P[0]}</span></span>
-        <span class="sg-a">${takenFor(x.id) ? '<span class="note">Taken</span>' : x.status === 'pending' ? `<button class="btn sm" data-take="${x.id}">I took it</button>` : ''}</span></div>`;
+        <span class="sg-a">${takenFor(x.id) ? '<span class="note">Taken</span>' : x.status === 'pending' ? `<button class="btn sm" data-take="${x.id}">I took it</button>` : canAsk(x) ? `<button class="btn sm" data-took="${x.id}">I took it</button>` : ''}</span></div>`;
     }
     return out;
   };
   const drawList = () => {
     $('#sgList').innerHTML = list();
     $$('[data-take]').forEach((b) => (b.onclick = () => takeSignal(rows.find((x) => x.id === +b.dataset.take))));
+    $$('[data-took]').forEach((b) => (b.onclick = async () => { b.disabled = true; if (await quickTake(rows.find((x) => x.id === +b.dataset.took))) { drawList(); askCard(rows); } else b.disabled = false; }));
   };
   $$('#sgF button').forEach((b) => (b.onclick = () => { SIG_F = b.dataset.f; $$('#sgF button').forEach((x) => x.classList.toggle('on', x === b)); drawList(); }));
   const draw = async () => {
@@ -2108,6 +2116,7 @@ async function signalsView() {
         ${last ? `<div class="tk-last"><span class="note">Last signal</span><span>${assetIcon(sigPair(last.pair).base)}<b>${esc(sigPair(last.pair).base)}</b></span><span class="${last.direction === 'UP' ? 'win' : 'loss'}">${last.direction}</span><span class="pill ${(SIG_PILL[last.status] || SIG_PILL.na)[1]}">${(SIG_PILL[last.status] || SIG_PILL.na)[0]}</span></div>` : ''}`;
     }
     drawList();
+    askCard(rows);
   };
   const tick = () => {
     const b = $('#tkBar'); if (!b) return;
@@ -2614,11 +2623,7 @@ const takenFor = (sid) => DB.trades.find((t) => t.signal_id === sid);
 async function takeSignal(sig) {
   if (takenFor(sig.id)) return toast('Already in your journal.');
   if (sig.status !== 'pending') return toast('This signal has already finished.', 'bad');
-  const asset = sigAsset(sig.pair);
-  const rows = await liveAssets().catch(() => []);
-  const live = rows.find((r) => r.name === asset && r.payout);
-  const u = assetUsage()[asset];
-  const pay = live ? live.payout : u ? u.payout : DB.settings.defPayout;
+  const asset = sigAsset(sig.pair), pay = await sigPayout(asset);
   modal(`<header><h2>I took this trade</h2><button class="ib" data-close aria-label="Close">✕</button></header>
     <div class="bd"><div style="display:flex;align-items:center;gap:10px">${assetIcon(asset)}<b style="font-size:16px">${esc(asset)}</b><span class="${sig.direction === 'UP' ? 'win' : 'loss'}" style="font-weight:800">${sig.direction === 'UP' ? '▲ UP' : '▼ DOWN'}</span><span class="muted">· ${sig.expiry_min}m</span></div>
       <div class="row"><label class="f">Amount (${cur()})<input class="i mono" type="number" min="0" step="any" id="tkM" value="${DB.settings.defAmount}"></label>
@@ -2634,6 +2639,54 @@ async function takeSignal(sig) {
     closeModal(); toast('Added — the result will be filled in automatically.', 'ok'); render();
   };
 }
+async function sigPayout(asset) {
+  const rows = await liveAssets().catch(() => []);
+  const live = rows.find((r) => r.name === asset && r.payout);
+  const u = assetUsage()[asset];
+  return live ? live.payout : u ? u.payout : DB.settings.defPayout;
+}
+/* after a signal finishes: "Did you take it?" - one tap puts it in the journal with its result */
+const ASK_WIN = 45 * 60000;
+const askNo = () => { try { return JSON.parse(localStorage.getItem('atg_sig_no') || '[]'); } catch { return []; } };
+const canAsk = (x) => !!x && x.status !== 'pending' && !takenFor(x.id) && Date.parse(x.end_at || x.start_at) > Date.now() - 3 * 3600000;
+const sigRes = (x) => (x.status === 'na' ? 'draw' : x.status);
+async function quickTake(sig) {
+  if (!sig || takenFor(sig.id)) return null;
+  const asset = sigAsset(sig.pair), payout = await sigPayout(asset), result = sigRes(sig);
+  const [saved] = await api.addTrades([{ ts: Date.parse(sig.start_at), asset, dir: sig.direction, amount: +DB.settings.defAmount || 0, payout, expiry: sig.expiry_min + 'm', result, account: 'Live', strategy: 'Signal', emotion: '', mistakes: [], notes: sig.status === 'na' ? 'Result not available from Quotex.' : '', img: '', signal_id: sig.id }]);
+  if (saved) toast(`${asset}: ${result.toUpperCase()} ${money(saved.pnl)}`, result === 'win' ? 'ok' : result === 'loss' ? 'bad' : '');
+  return saved || null;
+}
+async function askCard(rows) {
+  if (MODE !== 'cloud' || !DB) return;
+  if (!rows) {
+    const { data } = await sb.from('signals').select('*').gte('start_at', new Date(Date.now() - ASK_WIN - 3600000).toISOString()).neq('status', 'pending').order('start_at', { ascending: false }).limit(20);
+    rows = data || [];
+  }
+  const el = $('#sgAsk'); if (!el) return;
+  const no = askNo(), now = Date.now();
+  const list = rows.filter((x) => canAsk(x) && !no.includes(x.id) && Date.parse(x.end_at || x.start_at) > now - ASK_WIN).slice(0, 3);
+  if (!list.length) { el.innerHTML = ''; return; }
+  const row = (x) => { const { base, otc } = sigPair(x.pair), up = x.direction === 'UP', P = SIG_PILL[x.status] || SIG_PILL.na;
+    return `<div class="ask-r" data-ask="${x.id}"><span class="ask-s">${assetIcon(base)}<b>${esc(base)}</b>${otc ? '<em class="note">OTC</em>' : ''}<span class="${up ? 'win' : 'loss'}" style="font-weight:800">${up ? '▲ UP' : '▼ DOWN'}</span><span class="muted mono">${fmtClock(x.start_at)} · ${x.expiry_min}m</span><span class="pill ${P[1]}">${P[0]}</span></span>
+      <span class="ask-b"><button class="btn pri" data-yes="${x.id}">Yes</button><button class="btn" data-no="${x.id}">No</button></span></div>`; };
+  el.innerHTML = `<div class="panel ask"><h3>${list.length > 1 ? 'Did you take these trades?' : 'Did you take this trade?'}</h3>
+    <p class="note">Tap Yes and it goes into your journal with the result. Amount: <b>${cur()}${num(DB.settings.defAmount, 0)}</b> (you can edit it).</p>${list.map(row).join('')}</div>`;
+  $$('#sgAsk [data-yes]').forEach((b) => (b.onclick = async () => {
+    const sig = list.find((x) => x.id === +b.dataset.yes), r = b.closest('.ask-r');
+    b.disabled = true;
+    const t = await quickTake(sig);
+    if (!t) { b.disabled = false; return; }
+    r.querySelector('.ask-b').innerHTML = `<span class="pill win">Added ✓</span><button class="btn sm" data-ed>Edit</button>`;
+    r.querySelector('[data-ed]').onclick = () => tradeModal(DB.trades.find((x) => x.id === t.id));
+  }));
+  $$('#sgAsk [data-no]').forEach((b) => (b.onclick = () => {
+    localStorage.setItem('atg_sig_no', JSON.stringify([+b.dataset.no, ...askNo()].slice(0, 60)));
+    const r = b.closest('.ask-r'), card = r.parentElement;
+    card.removeChild(r);
+    if (!card.querySelector('.ask-r')) $('#sgAsk').innerHTML = '';
+  }));
+}
 async function refreshSignalTrades() {
   const ids = DB.trades.filter((t) => t.result === 'pending' && t.signal_id).map((t) => t.id);
   if (!ids.length) return false;
@@ -2647,6 +2700,7 @@ function startSignalWatch() {
   if (SIGG_CH) return;
   SIGG_CH = sb.channel('signals-global').on('postgres_changes', { event: '*', schema: 'public', table: 'signals' }, async (p) => {
     if (VIEW === 'signals' && window._sigDraw) window._sigDraw();
+    else if (VIEW === 'dashboard' && p.new && p.new.status && p.new.status !== 'pending') setTimeout(askCard, 1000);
     if (p.eventType === 'UPDATE' && p.new.status !== 'pending' && DB && DB.trades.some((t) => t.signal_id === p.new.id && t.result === 'pending')) {
       setTimeout(async () => { if (await refreshSignalTrades()) { const t = DB.trades.find((x) => x.signal_id === p.new.id); if (t) toast(`${t.asset}: ${t.result.toUpperCase()} ${money(t.pnl)}`, t.result === 'win' ? 'ok' : t.result === 'loss' ? 'bad' : ''); if (['dashboard', 'trades'].includes(VIEW)) render(); } }, 1500);
     }
