@@ -651,6 +651,15 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .th-prev em{display:block;height:12px;border-radius:4px}
 .th-n{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13.5px;padding:0 4px}
 .th-n s{text-decoration:none;color:var(--blue)}
+.mb-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.mb-tabs .chip{cursor:pointer}.mb-tabs .chip.on{border-color:var(--blue);color:var(--ink)}
+.mb-t td{vertical-align:top}
+label.f > .pill{align-self:flex-start}
+.al-steps{margin:0 0 4px 18px;display:grid;gap:3px}
+.al-chats{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 8px}.al-chats .chip{cursor:pointer}
+.inv{box-shadow:none}
+.inv h3{font-size:14px}
+.inv-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.inv-row .i{flex:1 1 220px}
 </style>
 </head>
 <body>
@@ -1205,6 +1214,7 @@ function render() {
   if (VIEW !== 'signals') stopSignals();
   ({ dashboard, live: liveView, signals: signalsView, course: courseView, trades: tradesView, calendar: calendarView, reports, money: moneyView, challenge: challengeView, leaderboard: leaderboardView, share: shareView, rules: rulesView, settings: settingsView, admin: adminView })[VIEW]();
   if (VIEW === 'dashboard') bindStart();
+  if (VIEW === 'settings') inviteBox();
   addHelp($('#view'));
 }
 
@@ -2314,6 +2324,146 @@ async function botControlPanel(host) {
   };
   draw();
 }
+/* ================= admin: members ================= */
+const agoTxt = (iso) => {
+  if (!iso) return '—';
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  return m < 2 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago';
+};
+async function membersPanel(host) {
+  host.innerHTML = '<h3>Members</h3><p class="note">Loading…</p>';
+  const { data, error } = await sb.rpc('admin_members');
+  if (error) throw error;
+  const now = Date.now(), D = 864e5;
+  const list = (data || []).map((m) => {
+    const act = Math.max(...[m.last_seen, m.last_sign_in, m.last_trade].map((x) => (x ? Date.parse(x) : 0)));
+    const st = m.is_blocked ? 'blocked' : now - act < 3 * D ? 'active' : now - act < 14 * D ? 'quiet' : 'left';
+    return { ...m, act, st, isNew: now - Date.parse(m.joined) < 7 * D };
+  });
+  const cnt = (f) => list.filter(f).length;
+  const tabs = [['all', 'All', list.length], ['active', 'Active', cnt((m) => m.st === 'active')], ['new', 'New (7 days)', cnt((m) => m.isNew)],
+    ['quiet', 'Quiet', cnt((m) => m.st === 'quiet')], ['left', 'Left (14+ days)', cnt((m) => m.st === 'left')], ['blocked', 'Blocked', cnt((m) => m.st === 'blocked')]];
+  let tab = 'all', q = '', shown = 50;
+  const PILL = { active: ['ACTIVE', 'win'], quiet: ['QUIET', 'gold'], left: ['LEFT', 'draw'], blocked: ['BLOCKED', 'loss'] };
+  const draw = () => {
+    const L = list.filter((m) => (tab === 'all' || (tab === 'new' ? m.isNew : m.st === tab)) &&
+      (!q || (m.display_name + ' ' + (m.email || '')).toLowerCase().includes(q)));
+    host.innerHTML = `<h3>Members <span class="note">${list.length} total · active = used the app in the last 3 days</span></h3>
+      <div class="mb-tabs">${tabs.map(([k, l, n]) => `<button type="button" class="chip${k === tab ? ' on' : ''}" data-mt="${k}">${l} <b>${n}</b></button>`).join('')}</div>
+      <input class="i" id="mbQ" placeholder="Search name or email" value="${esc(q)}" style="max-width:320px;margin:10px 0">
+      ${L.length ? `<div class="tw"><table class="mb-t"><thead><tr><th>Member</th><th>Joined</th><th>Last active</th><th class="r">Trades</th><th class="r">7 days</th><th>Invited by</th><th class="r">Invites</th><th>Status</th><th></th></tr></thead><tbody>
+      ${L.slice(0, shown).map((m) => `<tr><td><b>${esc(m.display_name)}</b>${m.is_admin ? ' <span class="pill blue">ADMIN</span>' : ''}${m.isNew ? ' <span class="pill gold">NEW</span>' : ''}<div class="note">${esc(m.email || '')}</div>${m.is_blocked && m.blocked_reason ? `<div class="note loss">${esc(m.blocked_reason)}</div>` : ''}</td>
+        <td class="mono">${fmtDate(m.joined)}</td><td>${m.act ? agoTxt(new Date(m.act).toISOString()) : '—'}</td>
+        <td class="r mono">${m.trades}</td><td class="r mono">${m.trades_7d}</td><td>${esc(m.invited_by || '—')}</td><td class="r mono">${m.invites || 0}</td>
+        <td><span class="pill ${PILL[m.st][1]}">${PILL[m.st][0]}</span></td>
+        <td class="r">${m.is_admin ? '' : m.is_blocked ? `<button class="btn sm" data-unblock="${m.id}">Unblock</button>` : `<button class="btn sm dan" data-block="${m.id}">Block</button>`}</td></tr>`).join('')}
+      </tbody></table></div>${L.length > shown ? `<button class="btn" id="mbMore" style="margin-top:10px">Show more (${L.length - shown})</button>` : ''}` : '<p class="empty">No members here.</p>'}`;
+    $$('[data-mt]', host).forEach((b) => (b.onclick = () => { tab = b.dataset.mt; shown = 50; draw(); }));
+    const qi = $('#mbQ', host); qi.oninput = () => { q = qi.value.trim().toLowerCase(); const pos = qi.selectionStart; draw(); const n = $('#mbQ', host); n.focus(); n.setSelectionRange(pos, pos); };
+    const more = $('#mbMore', host); if (more) more.onclick = () => { shown += 100; draw(); };
+    $$('[data-block]', host).forEach((b) => (b.onclick = () => blockModal(list.find((m) => m.id === b.dataset.block), () => membersPanel(host))));
+    $$('[data-unblock]', host).forEach((b) => (b.onclick = async () => {
+      const r = await sb.rpc('admin_set_blocked', { p_user: b.dataset.unblock, p_blocked: false });
+      if (r.error) return sbErr(r.error, 'Unblock');
+      toast('Member unblocked.', 'ok'); membersPanel(host);
+    }));
+  };
+  draw();
+}
+async function inviteBox() {
+  const box = document.createElement('div');
+  box.className = 'panel mt inv'; box.id = 'invBox';
+  $('#view').appendChild(box);
+  const { data, error } = await sb.rpc('my_referrals');
+  if (error || !data || VIEW !== 'settings') { box.remove(); return; }
+  const link = JOURNAL_URL + '?ref=' + data.code, people = data.people || [];
+  box.innerHTML = `<h3>Invite friends</h3>
+    <p class="note">Share this link. When a friend signs up with it, they show up here.</p>
+    <div class="inv-row"><input class="i mono" id="invL" readonly value="${esc(link)}"><button class="btn" id="invC">Copy link</button>${navigator.share ? '<button class="btn" id="invS">Share</button>' : ''}</div>
+    <p class="note" style="margin-top:8px"><span>Friends joined</span>: <b>${people.length}</b>${people.length ? ' · ' + people.slice(0, 20).map((x) => esc(x.name)).join(', ') : ''}</p>`;
+  $('#invC').onclick = async () => { try { await navigator.clipboard.writeText(link); } catch (e) { $('#invL').select(); document.execCommand('copy'); } toast('Link copied.', 'ok'); };
+  const sh = $('#invS'); if (sh) sh.onclick = () => navigator.share({ title: 'Ansh Trader G Journal', text: 'Free trading journal for Quotex traders', url: link }).catch(() => {});
+}
+function blockModal(m, done) {
+  modal(`<header><h2>Block ${esc(m.display_name)}?</h2><button class="ib" data-close aria-label="Close">✕</button></header>
+    <div class="bd"><p class="note">${esc(m.email || '')}</p><p>The member will not be able to use the journal, signals or anything else until you unblock them. Their data is kept.</p>
+    <label class="f">Reason (the member sees this)<input class="i" id="bkR" maxlength="200" placeholder="e.g. Spam / fake account"></label></div>
+    <footer><button class="btn" data-close>Cancel</button><button class="btn dan" id="bkGo">Block</button></footer>`);
+  $('#bkGo').onclick = async () => {
+    $('#bkGo').disabled = true;
+    const r = await sb.rpc('admin_set_blocked', { p_user: m.id, p_blocked: true, p_reason: $('#bkR').value });
+    if (r.error) { $('#bkGo').disabled = false; return sbErr(r.error, 'Block'); }
+    closeModal(); toast(m.display_name + ' is blocked.', 'ok'); done();
+  };
+}
+
+/* ================= admin: bot health alert (Telegram) ================= */
+async function alertPanel(host) {
+  const [{ data: c }, { data: stt }] = await Promise.all([sb.from('bot_settings').select('*').eq('id', 1).maybeSingle(), sb.rpc('admin_alert_status')]);
+  const s0 = stt || {}, cfg = c || {};
+  const ST = { ok: ['All good', 'win'], offline: ['Bot offline', 'loss'], nosignal: ['No signals', 'gold'] };
+  const st = ST[cfg.alert_state] || ST.ok;
+  host.innerHTML = `<h3>Bot alert on Telegram ${cfg.alert_on ? `<span class="pill ${st[1]}">${st[0]}</span>` : '<span class="pill draw">OFF</span>'}</h3>
+    <p class="note" style="margin-bottom:10px">Phone wala bot band ho jaaye ya signal aana ruk jaaye, to aapko Telegram par message aayega. Theek hone par bhi message aayega.</p>
+    <ol class="al-steps note">
+      <li>Telegram mein <b>@BotFather</b> kholo → <b>/newbot</b> → ek naya alert bot banao → jo <b>token</b> mile use copy karo.</li>
+      <li>Token neeche daalkar <b>Save token</b> dabao (token sirf database mein band rehta hai, kabhi dikhaya nahi jaata).</li>
+      <li>Telegram mein apna naya bot kholo aur <b>Start</b> dabao.</li>
+      <li><b>Find my chat ID</b> dabao → apna naam chuno → Alerts ON → <b>Save</b> → <b>Send test</b>.</li></ol>
+    <div class="row" style="margin-top:10px"><label class="f">Bot token ${s0.token_set ? '<span class="pill win">SAVED</span>' : '<span class="pill loss">NOT SET</span>'}<input class="i mono" id="alTok" type="password" autocomplete="off" placeholder="${s0.token_set ? 'Saved — paste a new one only to change it' : '123456789:AA…'}"></label>
+      <button class="btn" id="alTokSave" style="flex:0 0 auto;align-self:end">Save token</button></div>
+    <div class="row"><label class="f">Your chat ID<input class="i mono" id="alChat" value="${esc(cfg.alert_chat_id || '')}" placeholder="e.g. 123456789"></label>
+      <button class="btn" id="alFind" style="flex:0 0 auto;align-self:end">Find my chat ID</button></div>
+    <div id="alChats"></div>
+    <div class="row"><label class="f chk" style="flex:0 0 auto;align-self:end"><input type="checkbox" id="alOn" ${cfg.alert_on ? 'checked' : ''}> Alerts ON</label>
+      <label class="f">Bot offline after (min)<input class="i mono" type="number" min="2" max="120" id="alOff" value="${cfg.alert_offline_min || 5}"></label>
+      <label class="f">No signal for (min)<input class="i mono" type="number" min="5" max="240" id="alNo" value="${cfg.alert_nosignal_min || 20}"></label></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn pri" id="alSave">Save</button><button class="btn" id="alTest">Send test</button></div>
+    <p class="note" id="alMsg" style="margin-top:8px">${cfg.alert_last_at ? 'Last alert sent: ' + fmtDate(cfg.alert_last_at) : ''}${cfg.bot_seen_at ? ' · Bot last seen: ' + agoTxt(cfg.bot_seen_at) : ''}</p>`;
+  const msg = (t, bad) => { const m = $('#alMsg', host); m.textContent = t; m.className = bad ? 'err' : 'note'; };
+  const httpResult = async () => {
+    await new Promise((r) => setTimeout(r, 3500));
+    const { data } = await sb.rpc('admin_alert_status');
+    return data || {};
+  };
+  $('#alTokSave').onclick = async () => {
+    const t = $('#alTok').value.trim();
+    if (!t) return msg('Paste the token from @BotFather first.', true);
+    const r = await sb.rpc('admin_set_alert_token', { p_token: t });
+    if (r.error) return msg(r.error.message, true);
+    toast('Token saved.', 'ok'); alertPanel(host);
+  };
+  $('#alFind').onclick = async () => {
+    msg('Looking for people who pressed Start in your bot…');
+    const r = await sb.rpc('admin_alert_action', { p_action: 'find_chat' });
+    if (r.error) return msg(r.error.message, true);
+    const d = await httpResult();
+    const ch = d.chats || [];
+    if (d.last_http && !d.last_http.ok) return msg('Telegram said: ' + (d.last_http.error || 'error') + ' — check the token.', true);
+    if (!ch.length) return msg('No one found. Open your new bot in Telegram, press Start, then try again.', true);
+    $('#alChats', host).innerHTML = `<div class="al-chats">${ch.map((x) => `<button type="button" class="chip" data-cid="${esc(x.id)}">${esc(x.name || x.id)} · ${esc(x.id)}</button>`).join('')}</div>`;
+    $$('[data-cid]', host).forEach((b) => (b.onclick = () => { $('#alChat', host).value = b.dataset.cid; msg('Chat ID filled in — now press Save.'); }));
+    msg('Choose your name:');
+  };
+  $('#alSave').onclick = async () => {
+    const chat = $('#alChat').value.trim();
+    if ($('#alOn').checked && !/^-?\d{4,20}$/.test(chat)) return msg('Enter a valid chat ID first (numbers only).', true);
+    const r = await sb.from('bot_settings').update({ alert_on: $('#alOn').checked, alert_chat_id: chat || null,
+      alert_offline_min: Math.max(2, Math.min(120, +$('#alOff').value || 5)), alert_nosignal_min: Math.max(5, Math.min(240, +$('#alNo').value || 20)) }).eq('id', 1);
+    if (r.error) return sbErr(r.error, 'Alerts');
+    toast('Alert settings saved.', 'ok'); alertPanel(host);
+  };
+  $('#alTest').onclick = async () => {
+    msg('Sending…');
+    const r = await sb.rpc('admin_alert_action', { p_action: 'test' });
+    if (r.error) return msg(r.error.message, true);
+    const d = await httpResult();
+    if (d.last_http && d.last_http.ok) msg('✓ Test message sent — check Telegram.');
+    else if (d.last_http) msg('Telegram said: ' + (d.last_http.error || 'error') + ' (did you press Start in the bot? is the chat ID right?)', true);
+    else msg('Sent — check Telegram in a few seconds.');
+  };
+}
+
 async function smartFilterAdmin(host) {
   const { data } = await sb.from('bot_settings').select('*').eq('id', 1).maybeSingle();
   const c = data || { auto_filter: true, min_signals: 8, min_winrate: 45, lookback_days: 14 };
@@ -2775,7 +2925,9 @@ async function adminView() {
         <label class="f">Note (shown in Hall of fame)<input class="i" id="aN" maxlength="500" value="${esc(ch.result_note)}"></label>
         <button class="btn pri" id="aDone">Save result &amp; mark completed</button></div>` : '<p class="empty">Select a trader from the applications first.</p>'}
     </div></div>
+    <div class="panel mt" id="membersAdm"></div>
     <div class="panel mt" id="botCtl"></div>
+    <div class="panel mt" id="alertAdm"></div>
     <div class="panel mt" id="sfAdm"></div>
     <div class="panel mt" id="courseAdm"></div>
     <div class="panel mt" id="liveAdm"></div>
@@ -2788,6 +2940,8 @@ async function adminView() {
       </tbody></table></div>` : '<p class="empty">No applications yet.</p>'}</div>`;
   botKeyPanel($('#botKey'));
   adminTop($('#admTop'));
+  membersPanel($('#membersAdm')).catch((e) => { $('#membersAdm').innerHTML = `<p class="err">Members: ${esc(e.message || e)}</p>`; });
+  alertPanel($('#alertAdm')).catch((e) => { $('#alertAdm').innerHTML = `<p class="err">Alerts: ${esc(e.message || e)}</p>`; });
   liveAdminPanel($('#liveAdm'));
   courseAdminPanel($('#courseAdm'));
   smartFilterAdmin($('#sfAdm'));
@@ -3095,6 +3249,7 @@ function showLanding() {
 
 /* ================= auth ================= */
 const JOURNAL_URL = location.origin + location.pathname;
+{ const rf = new URLSearchParams(location.search).get('ref'); if (rf && /^[A-Za-z0-9]{4,12}$/.test(rf)) localStorage.setItem('atg_ref', rf.toUpperCase()); }
 const isGmail = (e) => /@(gmail|googlemail)\.com$/i.test(e);
 const authMsg = (m) => {
   const k = String(m || '');
@@ -3282,6 +3437,18 @@ async function startCloud(user) {
   stopLanding(); $('#landHost').hidden = true; $('#authHost').hidden = true; $('.app').hidden = true;
   const bl = $('#bootLoad'); bl.hidden = false; bl.innerHTML = '<div class="ldr"><svg class="ldr-r" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="t"/><circle cx="50" cy="50" r="46" class="a"/></svg><span class="ldr-c"><img src="icons/logo-mark.png" alt="Ansh Trader G"></span></div>';
   MODE = 'cloud'; USER = user;
+  try {
+    const seen = await sb.rpc('touch_seen');
+    if (seen.data && seen.data.blocked) {
+      starting = false;
+      bl.innerHTML = `<div class="au-card" style="text-align:center;max-width:420px"><h2 style="margin-bottom:8px;color:var(--ink)">Your account is blocked</h2>
+        ${seen.data.reason ? `<p class="note" style="margin-bottom:8px"><span>Reason</span>: ${esc(seen.data.reason)}</p>` : ''}
+        <p class="note" style="margin-bottom:16px">If you think this is a mistake, contact support on Telegram.</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn pri" href="https://t.me/${SUPPORT_TG}" target="_blank" rel="noopener">@${SUPPORT_TG}</a><button class="btn" id="blOut">Log out</button></div></div>`;
+      $('#blOut').onclick = logout;
+      return;
+    }
+  } catch (e) { /* offline: carry on */ }
   try { await cloudLoad(); await loadLive(); await loadAnnouncements().catch(() => {}); startSignalWatch(); refreshSignalTrades().catch(() => {}); }
   catch (e) {
     starting = false; MODE = null; USER = null;
@@ -3291,6 +3458,10 @@ async function startCloud(user) {
   }
   starting = false;
   Q = null; showApp();
+  const rc = localStorage.getItem('atg_ref');
+  if (rc) sb.rpc('claim_referral', { p_code: rc }).then(() => localStorage.removeItem('atg_ref'), () => {});
+  clearInterval(window.__seenT);
+  window.__seenT = setInterval(() => sb.rpc('touch_seen').then((r) => { if (r.data && r.data.blocked) location.reload(); }, () => {}), 10 * 60 * 1000);
   // one-time move of trades kept in this browser by the old no-login version
   try {
     const raw = localStorage.getItem(KEY), flag = KEY + '_moved_' + user.id;

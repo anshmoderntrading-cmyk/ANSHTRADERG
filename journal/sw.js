@@ -1,7 +1,7 @@
 // Ansh Trader G Journal service worker: makes the site installable and opens fast.
 // Pages are always fetched fresh when online (network first) so updates show at once;
 // the cached copy is used only when the phone is offline. API calls are never cached.
-const CACHE = 'atg-journal-v6';
+const CACHE = 'atg-journal-v7';
 const SHELL = ['./', './index.html', './vendor/supabase-2.119.2.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
