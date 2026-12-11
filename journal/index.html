@@ -461,7 +461,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 }
 
 /* signals */
-.sg-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.sg-top{display:grid;grid-template-columns:minmax(0,760px);gap:14px;align-items:start}
 .sg-tk{padding:18px}
 .tk-h{display:flex;justify-content:space-between;align-items:center}
 .tk-live,.tk-idle{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--win)}
@@ -1864,7 +1864,7 @@ const ARW = (up) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"
 let SIG_F = 'all';
 async function signalsView() {
   const v = $('#view'), adm = isAdmin();
-  v.innerHTML = `<div class="sg-top"><div class="panel sg-tk" id="sgNow"><p class="note">Loading…</p></div><div class="panel" id="sgStats"></div></div>
+  v.innerHTML = `<div class="sg-top"><div class="panel sg-tk" id="sgNow"><p class="note">Loading…</p></div></div>
     <div class="panel mt"><div class="sg-hd"><h3>Signals <span class="note">Last 24 hours</span></h3>
       <div class="seg" id="sgF">${[['all', 'All'], ['win', 'Win'], ['loss', 'Loss']].map(([k, l]) => `<button data-f="${k}" class="${SIG_F === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div id="sgList"></div>
@@ -1894,17 +1894,12 @@ async function signalsView() {
   $$('#sgF button').forEach((b) => (b.onclick = () => { SIG_F = b.dataset.f; $$('#sgF button').forEach((x) => x.classList.toggle('on', x === b)); drawList(); }));
   const draw = async () => {
     const since = new Date(Date.now() - DAYMS).toISOString();
-    const [st, res, la] = await Promise.all([
-      Promise.all([1, 7, 30, 0].map((d) => sb.rpc('signal_stats', { p_days: d }))),
+    const [res, la] = await Promise.all([
       sb.from('signals').select('*').gte('start_at', since).order('start_at', { ascending: false }).limit(200),
       liveAssets().catch(() => []),
     ]);
     if (VIEW !== 'signals') return;
     payouts = Object.fromEntries((la || []).map((r) => [normPair(r.name), r.payout]));
-    $('#sgStats').innerHTML = `<h3>Accuracy</h3><div class="sg-acc">${['Today', '7 days', '30 days', 'All time'].map((l, i) => {
-      const r = (st[i].data && st[i].data[0]) || {};
-      return `<div><span class="note">${l}</span><b class="mono ${r.win_rate == null ? '' : +r.win_rate >= 54 ? 'win' : 'loss'}">${r.win_rate == null ? '—' : num(r.win_rate, 1) + '%'}</b><small>${r.wins || 0}W · ${r.losses || 0}L</small></div>`;
-    }).join('')}</div>`;
     rows = res.data || [];
     const live = rows.find((x) => x.status === 'pending'), last = rows.find((x) => x.status !== 'pending');
     if (live) {
@@ -2723,9 +2718,6 @@ function settingsView() {
       <label class="f">Daily loss limit (${cur()})<input class="i mono" type="number" min="0" step="any" id="sLL" value="${st.lossLimit}"></label>
       <label class="f">Daily profit target (${cur()})<input class="i mono" type="number" min="0" step="any" id="sTG" value="${st.target}"></label>
       <label class="f">Max trades per day<input class="i mono" type="number" min="0" step="1" id="sMT" value="${st.maxTrades}"></label>
-    </div></div>
-    <div class="panel"><h3>Lists <span class="note">Comma separated</span></h3><div class="grid" style="gap:11px">
-      ${[['assets', 'Assets / pairs'], ['strategies', 'Strategies'], ['emotions', 'Emotions'], ['mistakes', 'Mistakes']].map(([k, l]) => `<label class="f">${l}<textarea class="i" rows="2" data-list="${k}">${esc(DB.lists[k].join(', '))}</textarea></label>`).join('')}
     </div></div>
     <div class="panel" style="grid-column:1/-1"><h3>Data <span class="note">${DB.trades.length} trades in your account</span></h3>
       <div style="display:flex;flex-wrap:wrap;gap:8px">
