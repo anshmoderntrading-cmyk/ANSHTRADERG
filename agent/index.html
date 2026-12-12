@@ -214,17 +214,21 @@ const ERR = {
   no_key: 'Gemini API key abhi nahi daali gayi. Journal → Admin → "ATG Agent" box mein key daalo.',
   bad_key: 'Gemini API key galat hai ya band hai. Journal → Admin → "ATG Agent" box mein nayi key daalo.',
   model: 'Gemini model nahi mila. Thodi der baad try karo.',
+  timeout: 'Gemini ne time par jawab nahi diya. Dobara try karo.',
   rate_limit: 'Aaj ki free limit poori ho gayi ya bahut jaldi-jaldi pooch liya. Thodi der baad try karo.',
 };
 async function callServer() {
   const { data } = await sb.auth.getSession();
   const token = data.session && data.session.access_token;
   if (!token) throw Object.assign(new Error('login'), { code: 'login' });
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 90000);
   const r = await fetch(FN_URL, {
+    signal: ctl.signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + token },
     body: JSON.stringify({ messages: history }),
   });
+  clearTimeout(tm);
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.detail || j.error || ('HTTP ' + r.status)), { code: j.error });
   return j;
@@ -270,7 +274,8 @@ async function loop(startLen) {
   } catch (e) {
     // Roll back this whole turn so the saved conversation stays valid.
     history.length = startLen; save();
-    bubble('err', ERR[e.code] || ('Kuch gadbad hui: ' + e.message));
+    const why = e.name === 'AbortError' ? 'Server ne 90 second tak jawab nahi diya.' : (e.message === 'Failed to fetch' ? 'Internet ya server se connection nahi hua.' : e.message);
+    bubble('err', (ERR[e.code] ? ERR[e.code] + '\n' : 'Kuch gadbad hui: ') + (e.code && ERR[e.code] && e.message !== e.code ? '(' + e.message + ')' : ERR[e.code] ? '' : why));
     setStatus('Dobara try karo');
   } finally {
     busy = false; mic.classList.remove('busy');

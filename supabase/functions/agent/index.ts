@@ -82,16 +82,26 @@ function json(body: unknown, status: number, origin: string | null) {
 
 /* ---------- Gemini calls ---------- */
 async function gemini(path: string, key: string, body?: unknown) {
-  const r = await fetch(`${API}/${path}`, {
-    method: body ? "POST" : "GET",
-    headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  const t0 = Date.now();
+  let r: Response;
+  try {
+    r = await fetch(`${API}/${path}`, {
+      method: body ? "POST" : "GET",
+      headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(40000),
+    });
+  } catch (e) {
+    console.error("gemini fetch failed", path.split("?")[0], Date.now() - t0, "ms", String(e));
+    throw new HttpErr("timeout", 504, `Gemini did not answer (${String(e).slice(0, 120)})`);
+  }
+  console.log("gemini", path.split("?")[0], r.status, Date.now() - t0, "ms");
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     const msg = String(j?.error?.message || `HTTP ${r.status}`).slice(0, 300);
     if (r.status === 429) throw new HttpErr("rate_limit", 429, msg);
     if (r.status === 401 || r.status === 403 || (r.status === 400 && /api key/i.test(msg))) throw new HttpErr("bad_key", 500, msg);
+    console.error("gemini error", r.status, msg);
     if (r.status === 404) throw new HttpErr("model", 502, msg);
     throw new HttpErr("api", 502, msg);
   }
@@ -112,7 +122,8 @@ async function models(key: string): Promise<string[]> {
   const ver = (n: string) => parseFloat(n.split("-")[1]);
   const lite = (n: string) => (n.endsWith("-lite") ? 1 : 0);
   names.sort((a, b) => lite(a) - lite(b) || ver(b) - ver(a));
-  MODELS = names.length ? names.slice(0, 4) : ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  MODELS = names.length ? names.slice(0, 3) : ["gemini-flash-latest", "gemini-flash-lite-latest"];
+  console.log("models", MODELS.join(","));
   return MODELS;
 }
 
@@ -123,7 +134,7 @@ async function generate(key: string, body: unknown) {
     try { return await gemini(`models/${m}:generateContent`, key, body); }
     catch (e) {
       last = e;
-      if (!(e instanceof HttpErr) || !["rate_limit", "model"].includes(e.code)) throw e;
+      if (!(e instanceof HttpErr) || !["rate_limit", "model", "timeout"].includes(e.code)) throw e;
     }
   }
   throw last;
@@ -199,6 +210,7 @@ Deno.serve(async (req) => {
   if (ue || !u?.user) return json({ error: "login" }, 401, origin);
   const { data: prof } = await admin.from("profiles").select("is_admin").eq("id", u.user.id).single();
   if (!prof?.is_admin) return json({ error: "not_admin" }, 403, origin);
+  console.log("agent request from admin", u.user.id);
 
   // Key: saved from the journal admin panel (Supabase Vault), or a GEMINI_API_KEY secret.
   const { data: vaultKey } = await admin.rpc("agent_gemini_key");
@@ -262,6 +274,7 @@ Deno.serve(async (req) => {
     }
     return json({ added, stop_reason: "end_turn" }, 200, origin);
   } catch (e) {
+    console.error("agent failed", String(e));
     if (e instanceof HttpErr) return json({ error: e.code, detail: e.message }, e.status, origin);
     return json({ error: "server", detail: String(e).slice(0, 300) }, 500, origin);
   }
