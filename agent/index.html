@@ -211,9 +211,10 @@ function startListening() {
 const ERR = {
   login: 'Login khatam ho gaya. Page refresh karke dobara login karo.',
   not_admin: 'Ye agent sirf admin account ke liye hai.',
-  no_key: 'Server par Claude API key abhi nahi daali gayi hai.',
-  bad_key: 'Claude API key galat hai ya band hai. Supabase secret check karo.',
-  rate_limit: 'Abhi bahut zyada requests ho gayi. Thodi der baad try karo.',
+  no_key: 'Server par Gemini API key abhi nahi daali gayi hai (Supabase secret GEMINI_API_KEY).',
+  bad_key: 'Gemini API key galat hai ya band hai. Supabase secret GEMINI_API_KEY check karo.',
+  model: 'Gemini model nahi mila. Thodi der baad try karo.',
+  rate_limit: 'Aaj ki free limit poori ho gayi ya bahut jaldi-jaldi pooch liya. Thodi der baad try karo.',
 };
 async function callServer() {
   const { data } = await sb.auth.getSession();
