@@ -1,6 +1,9 @@
 # ANSHTRADERG
 
 - `/` – Ansh Trader G official fraud notice page
+- `/agent/` – ATG Agent, a voice assistant for the owner (Android Chrome, installable). Speak in Hindi/Hinglish/English; it answers aloud, searches the web, saves notes, and prepares phone actions (call, WhatsApp, SMS, email, alarm, calendar reminder, maps, YouTube) as buttons to tap.
+  - Only journal admins can use it (log in at `/journal/` first).
+  - Server: Supabase Edge Function `agent` (`supabase/functions/agent/index.ts`) calls the Claude API. Needs the Supabase secret `ANTHROPIC_API_KEY`.
 - `/journal/` – Free Quotex trading journal.
   - Login / sign up with Supabase Auth (email + password). Each user's trades, notes and rules are stored in Supabase Postgres with row-level security (users can only read their own rows). P&L is computed by a database trigger.
   - Guest mode: works without login, data kept in the browser (localStorage).
