@@ -2,7 +2,7 @@
 // Files of the app itself are served from the cache at once and refreshed in the background
 // ("stale while revalidate"). When a newer version of the page arrives, open pages get a
 // message so they can offer a refresh. Supabase/API calls and other sites are never cached.
-const CACHE = 'atg-journal-v12';
+const CACHE = 'atg-journal-v13';
 const SHELL = ['./', './vendor/supabase-2.119.2.js', './manifest.webmanifest', './icons/icon-192.png', './icons/logo-mark-160.webp',
   './fonts/inter-latin.woff2', './fonts/inter-latin-ext.woff2', './fonts/jbmono-latin.woff2', './fonts/jbmono-latin-ext.woff2'];
 
