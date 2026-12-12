@@ -19,6 +19,7 @@ header b{font-size:17px;letter-spacing:.5px}
 header b span{background:linear-gradient(90deg,var(--cyan),var(--blue),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hb{display:flex;gap:6px}
 .ib{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 11px;font-size:14px;cursor:pointer}
+.ib.on{background:#0f2a1f;border-color:var(--green);color:#dfffee}
 #log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
 .m{max-width:88%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word}
 .m.u{align-self:flex-end;background:linear-gradient(135deg,var(--blue),var(--violet));border-bottom-right-radius:4px}
@@ -57,6 +58,7 @@ footer{padding:12px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));bo
 <header>
   <b><span>ATG</span> AGENT</b>
   <div class="hb">
+    <button class="ib" id="hfBtn" title="Hands-free: 'ATG agent' bolkar kaam batao">👂 Hands-free</button>
     <button class="ib" id="voiceBtn" title="Awaaz on/off">🔊</button>
     <button class="ib" id="newBtn" title="Nayi baat-cheet">Naya</button>
   </div>
@@ -77,7 +79,7 @@ footer{padding:12px 14px;padding-bottom:max(14px,env(safe-area-inset-bottom));bo
 const SB_URL = 'https://zwnqdyvwyqixmyhejxdo.supabase.co';
 const SB_KEY = 'sb_publishable_kf_JPta6uNR_UGg-5CkGAA_v2Sq-Yjn';
 const FN_URL = SB_URL + '/functions/v1/agent';
-const HIST_KEY = 'atg_agent_history_v1', NOTES_KEY = 'atg_agent_notes_v1', VOICE_KEY = 'atg_agent_voice';
+const HIST_KEY = 'atg_agent_history_v1', NOTES_KEY = 'atg_agent_notes_v1', VOICE_KEY = 'atg_agent_voice', HF_KEY = 'atg_agent_handsfree';
 const MAX_MSGS = 120; // start a fresh conversation after this many messages
 
 const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
@@ -87,10 +89,13 @@ const log = $('#log'), statusEl = $('#status'), mic = $('#mic'), txt = $('#txt')
 let history = load(HIST_KEY, []);
 let voiceOn = localStorage.getItem(VOICE_KEY) !== 'off';
 let busy = false;
+let hf = false;            // hands-free: always listening for "ATG agent"
+let speaking = false;
 
 function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function save() { try { localStorage.setItem(HIST_KEY, JSON.stringify(history)); } catch { history = history.slice(-20); } }
 function setStatus(t) { statusEl.textContent = t; }
+function idleStatus() { setStatus(hf ? '👂 Sun raha hoon — "ATG agent" bolkar kaam batao' : 'Mic dabao aur bolo'); }
 
 /* ---------- rendering ---------- */
 function bubble(cls, text) {
@@ -108,7 +113,8 @@ function renderAll() {
     log.innerHTML = `<div class="hint"><h2>Namaste! Main aapka ATG Agent hoon</h2>Neeche mic dabao aur bolo. Jaise:<ul>
       <li>"Aaj Nifty aur Bitcoin ka kya haal hai?"</li><li>"Rahul ko WhatsApp karo ki meeting 5 baje hai"</li>
       <li>"Kal subah 6 baje ka alarm lagao"</li><li>"Note kar lo: Friday ko live session"</li>
-      <li>"Telegram channel ke liye aaj ki post likho"</li></ul></div>`;
+      <li>"Telegram channel ke liye aaj ki post likho"</li></ul>
+      <p style="margin-top:14px">👂 <b>Hands-free</b> dabao, phir bina haath lagaye bolo: "ATG agent, aaj ki market news batao".</p></div>`;
     return;
   }
   for (const m of history) renderMsg(m);
@@ -158,8 +164,9 @@ function actionButton(a) {
   log.appendChild(el); log.scrollTop = log.scrollHeight;
 }
 
-/* ---------- Telegram drafts (posted only when the owner taps Send) ---------- */
+/* ---------- Telegram drafts (posted only when the owner says "haan" or taps Send) ---------- */
 const SENT_KEY = 'atg_agent_tg_sent_v1';
+const TG = {}; // block id -> { a, el, send(), cancel() }
 function tgCard(b) {
   const a = b.input || {}, sent = load(SENT_KEY, {});
   const el = document.createElement('div'); el.className = 'tg';
@@ -167,20 +174,53 @@ function tgCard(b) {
   el.querySelector('h4').textContent = '✈️ Telegram: ' + (a.channel || 'channel');
   el.querySelector('p').textContent = a.text || '';
   const btn = el.querySelector('button'), done = el.querySelector('.done');
-  if (sent[b.id]) { btn.hidden = true; done.textContent = '✓ Bhej diya'; }
+  const note = (t, c) => { done.textContent = t; done.style.color = c || ''; };
+  if (sent[b.id] > 0) { btn.hidden = true; note('✓ Bhej diya'); }
   else btn.textContent = 'Telegram par bhejo';
-  btn.onclick = async () => {
-    btn.disabled = true; btn.textContent = 'Bhej raha hoon…';
-    try {
-      const j = await callServer({ action: 'tg_send', channel: a.channel, text: a.text });
-      sent[b.id] = Date.now(); localStorage.setItem(SENT_KEY, JSON.stringify(sent));
-      btn.hidden = true; done.textContent = '✓ ' + (j.channel || 'Channel') + ' par bhej diya'; done.style.color = 'var(--green)';
-    } catch (e) {
-      btn.disabled = false; btn.textContent = 'Dobara bhejo';
-      done.textContent = (ERR[e.code] || 'Nahi gaya') + (e.message && e.message !== e.code ? ' (' + e.message + ')' : ''); done.style.color = 'var(--red)';
-    }
+  const ctl = {
+    a, el, note,
+    isSent: () => load(SENT_KEY, {})[b.id] > 0,
+    async send() {
+      if (ctl.isSent()) return true;
+      btn.disabled = true; btn.textContent = 'Bhej raha hoon…';
+      try {
+        const j = await callServer({ action: 'tg_send', channel: a.channel, text: a.text });
+        const s2 = load(SENT_KEY, {}); s2[b.id] = Date.now(); localStorage.setItem(SENT_KEY, JSON.stringify(s2));
+        btn.hidden = true; note('✓ ' + (j.channel || 'Channel') + ' par bhej diya', 'var(--green)');
+        return true;
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'Dobara bhejo';
+        note((ERR[e.code] || 'Nahi gaya') + (e.message && e.message !== e.code ? ' (' + e.message + ')' : ''), 'var(--red)');
+        return false;
+      }
+    },
+    cancel() { note('✗ Post nahi kiya. Chaho to button se bhej sakte ho.', 'var(--muted)'); },
   };
+  btn.onclick = () => { confirmCb = null; ctl.send(); };
+  TG[b.id] = ctl;
   log.appendChild(el); log.scrollTop = log.scrollHeight;
+}
+
+/* Voice confirmation: read the draft aloud, then "haan" posts it and "nahi" cancels. */
+const NO_RE = /(^|[\s,.!?])(nahi|nahin|nai|no|mat|cancel|ruko|rehne)([\s,.!?]|$)|नहीं|नही|मत|कैंसल|रुको|रहने|(^|\s)ना(\s|$)/i;
+const YES_RE = /(^|[\s,.!?])(haan|han|haa|ha|yes|yeah|ok|okay|theek|thik|bhej|bhejo|bhej do|post|kar do|kardo|send)([\s,.!?]|$)|हाँ|हां|हान|(^|\s)हा(\s|$)|(^|\s)जी|भेज|पोस्ट|कर दो|करदो|ओके|यस|ठीक/i;
+let confirmCb = null, confirmUntil = 0;
+async function askConfirm(ctl, tries = 0) {
+  if (!ctl || ctl.isSent()) return;
+  const t = String(ctl.a.text || '');
+  const short = t.length > 260 ? t.slice(0, 260).replace(/\s+\S*$/, '') + '…' : t;
+  ctl.note('🎤 "Haan" bolo to post ho jayega, "nahi" bolo to cancel. Ya button dabao.', '#7cc8f0');
+  await speak(tries ? 'Post kar doon? Haan ya nahi boliye.' : `${ctl.a.channel || 'Channel'} ke liye post: ${short.replace(/[.!?।…\s]+$/, "")}. Post kar doon? Haan ya nahi boliye.`);
+  if (ctl.isSent()) return;
+  confirmUntil = Date.now() + 30000;
+  confirmCb = async (heard) => {
+    confirmCb = null;
+    if (NO_RE.test(heard)) { ctl.cancel(); speak('Theek hai, post nahi kiya.'); }
+    else if (YES_RE.test(heard)) { const ok = await ctl.send(); speak(ok ? 'Post ho gaya.' : 'Post nahi gaya. Screen par error dekho.'); }
+    else if (tries < 1) askConfirm(ctl, tries + 1);
+    else { ctl.note('Samajh nahi aaya. Bhejna ho to button dabao.', 'var(--muted)'); idleStatus(); }
+  };
+  if (hf) hfSoon(100); else listen(true);
 }
 
 /* ---------- local tools (notes) ---------- */
@@ -195,7 +235,7 @@ function runLocalTool(b) {
     if (!notes.length) return 'No notes saved yet.';
     return notes.slice(0, 30).map((n) => new Date(n.t).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + ': ' + n.text).join('\n');
   }
-  if (b.name === 'telegram_post') return 'Draft shown on the phone with a Send button; it is posted only if the owner taps Send.';
+  if (b.name === 'telegram_post') return 'Draft shown on the phone. The phone now reads it aloud and asks the owner to say haan (post) or nahi (cancel); do not ask again yourself.';
   if (b.name === 'phone_action') return actionLink(b.input) ? 'Button shown on the phone; the owner will tap it.' : 'Could not prepare this action (missing or invalid details).';
   return 'Unknown tool.';
 }
@@ -205,40 +245,116 @@ function pickVoice() {
   const vs = speechSynthesis.getVoices();
   return vs.find((v) => v.lang === 'hi-IN') || vs.find((v) => v.lang === 'en-IN') || null;
 }
+// Resolves when speaking ends; the mic stays off meanwhile so the agent doesn't hear itself.
 function speak(t) {
-  if (!voiceOn || !t || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(t.replace(/https?:\/\/\S+/g, ''));
-  const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'hi-IN';
-  u.rate = 1.05; speechSynthesis.speak(u);
+  return new Promise((resolve) => {
+    if (!voiceOn || !t || !('speechSynthesis' in window)) return resolve();
+    speechSynthesis.cancel();
+    if (listening && rec && !rec.direct) try { rec.abort(); } catch {}
+    const clean = t.replace(/https?:\/\/\S+/g, '');
+    const u = new SpeechSynthesisUtterance(clean);
+    const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'hi-IN';
+    u.rate = 1.05;
+    speaking = true;
+    let done = false;
+    const fin = () => { if (done) return; done = true; speaking = false; resolve(); hfSoon(400); };
+    u.onend = fin; u.onerror = fin;
+    setTimeout(fin, 5000 + clean.length * 110); // some Android voices never fire onend
+    speechSynthesis.speak(u);
+  });
 }
+
+/* ---------- listening ----------
+   listen(true): one command from the mic button.
+   Hands-free: listen(false) runs again and again; only speech containing "ATG agent" is acted on. */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false;
-function startListening() {
-  if (!SR) { bubble('err', 'Is browser mein mic se bolna nahi chalta. Android par Google Chrome mein kholo, ya neeche likh kar bhejo.'); return; }
-  if (busy) return;
-  speechSynthesis && speechSynthesis.cancel();
-  rec = new SR(); rec.lang = 'hi-IN'; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
-  let finalText = '';
-  rec.onresult = (e) => {
+let rec = null, listening = false, hfTimer = 0, awaitCmdUntil = 0, failCount = 0;
+// "ATG agent" as Chrome may write it in Hindi or English ("एटीजी एजेंट", "ATG agent", "a t g", "ATJ").
+const WAKE_RE = /(^|[\s,.!?।])(a\.?\s?t\.?\s?[gj]i?\.?|ए\s?टी\s?(जी|जे)|एटीजी|एटीजे|ऐटीजी|ए\.टी\.जी\.?)(?![a-z\u0900-\u097F])(\s*(agent|agents|एजेंट|एजेन्ट|ऐजेंट|एजंट|एजेंट्स|एजेंसी))?[\s,.!?।]*/i;
+function splitWake(t) {
+  const m = WAKE_RE.exec(t);
+  if (!m) return null;
+  return { rest: (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).trim() };
+}
+function hfSoon(delay = 300) {
+  clearTimeout(hfTimer);
+  hfTimer = setTimeout(() => {
+    if (hf && !busy && !speaking && !listening && !document.hidden) listen(false);
+  }, delay);
+}
+function listen(direct) {
+  if (!SR) { bubble('err', 'Is browser mein mic se bolna nahi chalta. Android par Google Chrome mein kholo, ya neeche likh kar bhejo.'); if (hf) hfSet(false); return; }
+  if (busy || listening) return;
+  if (direct && 'speechSynthesis' in window) speechSynthesis.cancel();
+  const r = new SR(); rec = r;
+  r.lang = 'hi-IN'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+  r.direct = direct;
+  const t0 = Date.now();
+  let finalText = '', err = '';
+  r.onresult = (e) => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       if (e.results[i].isFinal) finalText += e.results[i][0].transcript; else interim += e.results[i][0].transcript;
     }
-    setStatus((finalText + ' ' + interim).trim() || 'Sun raha hoon…');
+    const shown = (finalText + ' ' + interim).trim();
+    if (shown) setStatus((r.direct || confirmCb ? '' : '👂 ') + shown);
   };
-  rec.onerror = (e) => {
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') bubble('err', 'Mic ki permission nahi mili. Chrome settings mein is site ko microphone allow karo.');
-    else if (e.error !== 'no-speech' && e.error !== 'aborted') bubble('err', 'Mic error: ' + e.error);
+  r.onerror = (e) => {
+    err = e.error;
+    if (err === 'not-allowed' || err === 'service-not-allowed') {
+      bubble('err', 'Mic ki permission nahi mili. Chrome settings mein is site ko microphone allow karo.');
+      if (hf) hfSet(false);
+    } else if (r.direct && err !== 'no-speech' && err !== 'aborted') bubble('err', 'Mic error: ' + err);
   };
-  rec.onend = () => {
-    listening = false; mic.classList.remove('on');
+  r.onend = () => {
+    if (rec === r) { listening = false; mic.classList.remove('on'); }
     const t = finalText.trim();
-    if (t) send(t); else setStatus('Kuch suna nahi. Mic dabao aur bolo');
+    if (t) { failCount = 0; heard(t, r.direct); }
+    else if (r.direct) { if (confirmCb) setStatus('Kuch suna nahi. "Haan" bolne ke liye mic dabao, ya button dabao'); else setStatus('Kuch suna nahi. Mic dabao aur bolo'); }
+    else if (!speaking && !busy) idleStatus();
+    // Quick repeated failures (no network, mic busy): wait longer before trying again.
+    const quick = (Date.now() - t0 < 1200 && !t && err !== 'no-speech' && err !== 'aborted') || err === 'network' || err === 'audio-capture';
+    failCount = quick ? failCount + 1 : 0;
+    hfSoon(quick ? Math.min(1500 * failCount, 15000) : 250);
   };
-  listening = true; mic.classList.add('on'); setStatus('Sun raha hoon…');
-  try { rec.start(); } catch { listening = false; mic.classList.remove('on'); }
+  listening = true;
+  if (direct) { mic.classList.add('on'); setStatus(confirmCb ? '"Haan" ya "nahi" boliye…' : 'Sun raha hoon…'); }
+  else if (!confirmCb) idleStatus();
+  try { r.start(); } catch { listening = false; mic.classList.remove('on'); hfSoon(2000); }
 }
+function heard(t, direct) {
+  if (confirmCb && Date.now() < confirmUntil) { const c = confirmCb; c(t); return; }
+  confirmCb = null;
+  if (direct || !hf) { send(t); return; }
+  const w = splitWake(t);
+  if (w) {
+    if (w.rest.replace(/[\s,.!?।]/g, '').length > 1) { send(w.rest); return; }
+    awaitCmdUntil = Date.now() + 12000;
+    setStatus('Haan ji, boliye…');
+    speak('Haan ji, boliye');
+    return;
+  }
+  if (Date.now() < awaitCmdUntil) { awaitCmdUntil = 0; send(t); return; }
+  idleStatus();
+}
+
+/* ---------- hands-free mode (screen stays on while it is running) ---------- */
+let wakeLock = null;
+async function keepAwake() {
+  try { if (hf && !wakeLock && 'wakeLock' in navigator && !document.hidden) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch {}
+}
+function hfSet(on) {
+  hf = on; localStorage.setItem(HF_KEY, on ? 'on' : 'off');
+  hfBtn.classList.toggle('on', on);
+  if (on) { keepAwake(); idleStatus(); hfSoon(200); }
+  else {
+    clearTimeout(hfTimer); awaitCmdUntil = 0;
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    if (listening && rec && !rec.direct) try { rec.abort(); } catch {}
+    idleStatus();
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && hf) { keepAwake(); hfSoon(300); } });
 
 /* ---------- talking to the server ---------- */
 const ERR = {
@@ -284,6 +400,8 @@ async function send(text) {
 
 async function loop(startLen) {
   busy = true; mic.classList.add('busy'); setStatus('Soch raha hoon…');
+  if (listening && rec) try { rec.abort(); } catch {}
+  let speech = Promise.resolve(), newTg = null;
   try {
     for (let step = 0; step < 6; step++) {
       const res = await callServer();
@@ -295,10 +413,11 @@ async function loop(startLen) {
         for (const b of m.content) {
           if (b.type === 'text') spoken += ' ' + b.text;
           if (b.type === 'tool_use') toolResults.push({ type: 'tool_result', tool_use_id: b.id, content: runLocalTool(b) });
+          if (b.type === 'tool_use' && b.name === 'telegram_post' && !newTg) newTg = b.id;
         }
       }
       save();
-      if (spoken.trim()) speak(spoken.trim());
+      if (spoken.trim()) speech = speak(spoken.trim());
       if (res.stop_reason === 'tool_use' && toolResults.length) {
         history.push({ role: 'user', content: toolResults }); save();
         continue;
@@ -307,8 +426,9 @@ async function loop(startLen) {
       if (res.stop_reason === 'max_tokens') bubble('s', 'Jawab bahut lamba tha, beech mein kat gaya.');
       break;
     }
-    setStatus('Mic dabao aur bolo');
+    idleStatus();
   } catch (e) {
+    newTg = null;
     // Roll back this whole turn so the saved conversation stays valid.
     history.length = startLen; save();
     const why = e.name === 'AbortError' ? 'Server ne 90 second tak jawab nahi diya.' : (e.message === 'Failed to fetch' ? 'Internet ya server se connection nahi hua.' : e.message);
@@ -317,6 +437,8 @@ async function loop(startLen) {
   } finally {
     busy = false; mic.classList.remove('busy');
   }
+  if (newTg && TG[newTg]) { await speech; askConfirm(TG[newTg]); }
+  else hfSoon(300);
 }
 
 /* ---------- start ---------- */
@@ -329,8 +451,16 @@ async function boot() {
   }
   $('#foot').hidden = false;
   renderAll();
+  if (localStorage.getItem(HF_KEY) === 'on') hfSet(true);
 }
-mic.addEventListener('click', () => { if (listening) rec && rec.stop(); else startListening(); });
+// Mic button: talk now. While hands-free is listening, a tap makes the current listening a direct command.
+mic.addEventListener('click', () => {
+  if (listening && rec && !rec.direct) { rec.direct = true; mic.classList.add('on'); setStatus('Sun raha hoon…'); return; }
+  if (listening) { rec && rec.stop(); return; }
+  listen(true);
+});
+const hfBtn = $('#hfBtn');
+hfBtn.addEventListener('click', () => hfSet(!hf));
 $('#send').addEventListener('click', () => { const t = txt.value; txt.value = ''; send(t); });
 txt.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const t = txt.value; txt.value = ''; send(t); } });
 $('#newBtn').addEventListener('click', () => { if (busy) return; history = []; save(); speechSynthesis && speechSynthesis.cancel(); renderAll(); });

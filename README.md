@@ -1,7 +1,7 @@
 # ANSHTRADERG
 
 - `/` – Ansh Trader G official fraud notice page
-- `/agent/` – ATG Agent, a voice assistant for the owner (Android Chrome, installable). Speak in Hindi/Hinglish/English; it answers aloud, searches the web, saves notes, and prepares phone actions (call, WhatsApp, SMS, email, alarm, calendar reminder, maps, YouTube) as buttons to tap, and drafts Telegram channel posts that go out only when you tap Send (channels + bot token are set in Journal → Admin → ATG Agent).
+- `/agent/` – ATG Agent, a voice assistant for the owner (Android Chrome, installable). Speak in Hindi/Hinglish/English; it answers aloud, searches the web, saves notes, and prepares phone actions (call, WhatsApp, SMS, email, alarm, calendar reminder, maps, YouTube) as buttons to tap, and drafts Telegram channel posts that it reads aloud and posts when you say "haan" or tap Send (channels + bot token are set in Journal → Admin → ATG Agent). **Hands-free** (👂 button): while the page is open and the screen is on, it keeps listening and acts only on speech that contains "ATG agent" (e.g. "ATG agent, aaj ki news batao"). Browsers stop the mic when the screen is off or the app is in the background, so true 24-hour listening would need a native Android app.
   - Only journal admins can use it (log in at `/journal/` first).
   - Server: Supabase Edge Function `agent` (`supabase/functions/agent/index.ts`) calls the Google Gemini API (newest Flash model the key can use; web search via Google Search grounding). The Gemini API key is saved from the journal Admin page ("ATG Agent" box, stored in Supabase Vault); a `GEMINI_API_KEY` function secret also works. Optional `GEMINI_MODEL` pins a model.
 - `/journal/` – Free Quotex trading journal.
