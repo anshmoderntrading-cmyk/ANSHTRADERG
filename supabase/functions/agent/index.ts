@@ -1,7 +1,8 @@
 // Ansh Trader G voice agent - server side (Google Gemini).
 // The phone app (/agent/) sends the conversation here; this function calls Gemini
-// and returns the reply. The Gemini API key stays here as a Supabase secret
-// (GEMINI_API_KEY) and never reaches the browser. Only logged-in admins may use it.
+// and returns the reply. The Gemini API key is saved from the journal admin panel
+// (kept in Supabase Vault; a GEMINI_API_KEY secret also works) and never reaches the browser.
+// Only logged-in admins may use it.
 //
 // Optional secret GEMINI_MODEL pins a model (e.g. "gemini-2.5-flash"). Without it the
 // function lists the models the key can use and picks the newest stable Flash model.
@@ -199,7 +200,9 @@ Deno.serve(async (req) => {
   const { data: prof } = await admin.from("profiles").select("is_admin").eq("id", u.user.id).single();
   if (!prof?.is_admin) return json({ error: "not_admin" }, 403, origin);
 
-  const key = Deno.env.get("GEMINI_API_KEY");
+  // Key: saved from the journal admin panel (Supabase Vault), or a GEMINI_API_KEY secret.
+  const { data: vaultKey } = await admin.rpc("agent_gemini_key");
+  const key = (typeof vaultKey === "string" && vaultKey) || Deno.env.get("GEMINI_API_KEY");
   if (!key) return json({ error: "no_key" }, 500, origin);
 
   // 2. Conversation from the phone.

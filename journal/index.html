@@ -2414,6 +2414,32 @@ function blockModal(m, done) {
   };
 }
 
+/* ================= admin: ATG voice agent (Gemini key) ================= */
+async function agentKeyPanel(host) {
+  const { data: st, error } = await sb.rpc('admin_gemini_status');
+  if (error) throw error;
+  const s0 = st || {};
+  host.innerHTML = `<h3>ATG Agent (voice assistant) ${s0.key_set ? '<span class="pill win">KEY SAVED</span>' : '<span class="pill loss">KEY NOT SET</span>'}</h3>
+    <p class="note" style="margin-bottom:10px">Aapka voice agent <a href="../agent/" target="_blank" rel="noopener">anshtraderg.online/agent</a> par hai. Ye Google Gemini se chalta hai, jiski free API key yahan daalni hai.</p>
+    <ol class="al-steps note">
+      <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><b>aistudio.google.com/apikey</b></a> kholo, Gmail se login karo → <b>Create API key</b> → key copy karo (<span class="mono">AIza…</span>).</li>
+      <li>Key neeche daalkar <b>Save key</b> dabao. Key sirf database mein band rehti hai, kabhi wapas dikhayi nahi jaati.</li>
+      <li>Phir <a href="../agent/" target="_blank" rel="noopener"><b>ATG Agent</b></a> kholo aur mic dabao.</li></ol>
+    <div class="row" style="margin-top:10px"><label class="f">Gemini API key ${s0.key_set ? `<span class="note">(${esc(s0.hint || '')}${s0.updated_at ? ' · ' + fmtDate(s0.updated_at) : ''})</span>` : ''}<input class="i mono" id="agKey" type="password" autocomplete="off" placeholder="${s0.key_set ? 'Saved — paste a new one only to change it' : 'AIza…'}"></label>
+      <button class="btn pri" id="agKeySave" style="flex:0 0 auto;align-self:end">Save key</button></div>
+    <p class="note" id="agMsg" style="margin-top:8px"></p>`;
+  $('#agKeySave', host).onclick = async () => {
+    const k = $('#agKey', host).value.trim();
+    const m = $('#agMsg', host);
+    if (!k) { m.textContent = 'Pehle Gemini key paste karo.'; m.className = 'err'; return; }
+    $('#agKeySave', host).disabled = true;
+    const r = await sb.rpc('admin_set_gemini_key', { p_key: k });
+    $('#agKeySave', host).disabled = false;
+    if (r.error) { m.textContent = r.error.message; m.className = 'err'; return; }
+    toast('Gemini key saved.', 'ok'); agentKeyPanel(host);
+  };
+}
+
 /* ================= admin: bot health alert (Telegram) ================= */
 async function alertPanel(host) {
   const [{ data: c }, { data: stt }] = await Promise.all([sb.from('bot_settings').select('*').eq('id', 1).maybeSingle(), sb.rpc('admin_alert_status')]);
@@ -3006,6 +3032,7 @@ async function adminView() {
     <div class="panel mt" id="membersAdm"></div>
     <div class="panel mt" id="botCtl"></div>
     <div class="panel mt" id="alertAdm"></div>
+    <div class="panel mt" id="agentAdm"></div>
     <div class="panel mt" id="sfAdm"></div>
     <div class="panel mt" id="courseAdm"></div>
     <div class="panel mt" id="liveAdm"></div>
@@ -3020,6 +3047,7 @@ async function adminView() {
   adminTop($('#admTop'));
   membersPanel($('#membersAdm')).catch((e) => { $('#membersAdm').innerHTML = `<p class="err">Members: ${esc(e.message || e)}</p>`; });
   alertPanel($('#alertAdm')).catch((e) => { $('#alertAdm').innerHTML = `<p class="err">Alerts: ${esc(e.message || e)}</p>`; });
+  agentKeyPanel($('#agentAdm')).catch((e) => { $('#agentAdm').innerHTML = `<p class="err">ATG Agent: ${esc(e.message || e)}</p>`; });
   liveAdminPanel($('#liveAdm'));
   courseAdminPanel($('#courseAdm'));
   smartFilterAdmin($('#sfAdm'));
