@@ -252,6 +252,7 @@ const ERR = {
   no_tg_token: 'Telegram bot token nahi daala. Journal → Admin → ATG Agent mein bot token daalo.',
   telegram: 'Telegram ne mana kar diya — bot channel ka admin hai?',
   rate_limit: 'Aaj ki free limit poori ho gayi ya bahut jaldi-jaldi pooch liya. Thodi der baad try karo.',
+  busy: 'Google ke Gemini par abhi bheed hai. 1-2 minute baad dobara bolo.',
 };
 async function callServer(payload) {
   const { data } = await sb.auth.getSession();

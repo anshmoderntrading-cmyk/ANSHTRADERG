@@ -102,7 +102,7 @@ async function gemini(path: string, key: string, body?: unknown) {
       method: body ? "POST" : "GET",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(body && (body as { tools?: { google_search?: unknown }[] }).tools?.[0]?.google_search ? 30000 : 25000),
+      signal: AbortSignal.timeout(body && (body as { tools?: { google_search?: unknown }[] }).tools?.[0]?.google_search ? 30000 : 20000),
     });
   } catch (e) {
     console.error("gemini fetch failed", path.split("?")[0], Date.now() - t0, "ms", String(e));
@@ -116,6 +116,8 @@ async function gemini(path: string, key: string, body?: unknown) {
     if (r.status === 401 || r.status === 403 || (r.status === 400 && /api key/i.test(msg))) throw new HttpErr("bad_key", 500, msg);
     console.error("gemini error", r.status, msg);
     if (r.status === 404) throw new HttpErr("model", 502, msg);
+    // 500/503/504 or "high demand"/"overloaded": Google is busy, another model usually answers.
+    if (r.status >= 500 || /high demand|overloaded|unavailable|try again/i.test(msg)) throw new HttpErr("busy", 503, msg);
     throw new HttpErr("api", 502, msg);
   }
   return j;
@@ -135,8 +137,9 @@ async function models(key: string): Promise<string[]> {
   const ver = (n: string) => parseFloat(n.split("-")[1]);
   const lite = (n: string) => (n.endsWith("-lite") ? 1 : 0);
   names.sort((a, b) => lite(a) - lite(b) || ver(b) - ver(a));
-  // Models seen answering fast on the free key come first; the very newest ones were seen hanging.
-  const PREFER = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
+  // Models seen answering fast on the free key come first; 3.1-flash-lite answered in about 1-2 s every time,
+  // while 3.6/3.5-flash sometimes hung or were "high demand".
+  const PREFER = ["gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
   const pref = PREFER.filter((n) => names.includes(n));
   const rest = names.filter((n) => !pref.includes(n));
   MODELS = pref.length || rest.length ? [...pref, ...rest].slice(0, 4) : ["gemini-flash-latest", "gemini-flash-lite-latest"];
@@ -145,7 +148,7 @@ async function models(key: string): Promise<string[]> {
 }
 
 // Run a request on the first model that works (moves on when a model is out of free quota or unknown).
-// A model that timed out or ran out of quota is skipped for 15 minutes (per worker).
+// A model that timed out or ran out of quota is skipped for 15 minutes, a busy one for 2 minutes (per worker).
 const BENCH: Record<string, number> = {};
 async function generate(key: string, body: unknown) {
   let last: unknown = new HttpErr("model", 502, "No Gemini model available");
@@ -155,8 +158,8 @@ async function generate(key: string, body: unknown) {
     try { return await gemini(`models/${m}:generateContent`, key, body); }
     catch (e) {
       last = e;
-      if (!(e instanceof HttpErr) || !["rate_limit", "model", "timeout"].includes(e.code)) throw e;
-      BENCH[m] = Date.now() + 15 * 60 * 1000;
+      if (!(e instanceof HttpErr) || !["rate_limit", "model", "timeout", "busy"].includes(e.code)) throw e;
+      BENCH[m] = Date.now() + (e.code === "busy" ? 2 : 15) * 60 * 1000;
     }
   }
   throw last;
