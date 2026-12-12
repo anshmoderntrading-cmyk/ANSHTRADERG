@@ -386,7 +386,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .gauge-c .gv{font:800 34px var(--f-mono);margin-top:-6px}
 .bento{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
 .bento .gcard{padding:22px}
-.bento .art{height:190px;border-radius:14px;background:#0b0815;border:1px solid rgba(245,197,66,.1);margin-bottom:16px;display:grid;place-items:center;overflow:hidden;position:relative}
+.bento .art{height:190px;border-radius:14px;background:#100e09;border:1px solid rgba(245,197,66,.1);margin-bottom:16px;display:grid;place-items:center;overflow:hidden;position:relative}
 .bento .art.goldbg{background:radial-gradient(60% 70% at 50% 100%,rgba(255,215,110,.55),rgba(245,197,66,.1) 60%,transparent),#0c0b08}
 .bento h3{font-size:17px;color:#f4f1e8;margin-bottom:4px;letter-spacing:-.02em}
 .bento p{color:#9a958a}
@@ -418,7 +418,7 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .free-c ul{list-style:none;text-align:left;display:grid;gap:10px;margin:22px 0 26px;color:#b9b3a4}
 .free-c li::before{content:'✦';color:#f5c542;margin-right:10px}
 .faq{max-width:780px;margin:0;display:grid;gap:10px}
-.faq details{background:#0f0b1b;border:1px solid rgba(245,197,66,.12);border-radius:14px;padding:2px 18px}
+.faq details{background:#14120d;border:1px solid rgba(245,197,66,.12);border-radius:14px;padding:2px 18px}
 .faq summary{cursor:pointer;font-weight:600;padding:15px 0;list-style:none;display:flex;justify-content:space-between;gap:10px;color:#f4f1e8}
 .faq summary::after{content:'+';color:#f5c542;font-size:20px;line-height:1}
 .faq details[open] summary::after{content:'−'}
@@ -465,16 +465,16 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .ln-tag{border-radius:6px}
 .ln-h{text-align:left;margin-left:0}
 .btn.pri,.btn.ghost{border-radius:10px}
-.soc{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.soc-t{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;background:#0f0d08;border:1px solid #2a2416;color:#f4f1e8;text-decoration:none;text-align:left;font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
-.soc-t:hover{border-color:#5a4a20;transform:translateY(-2px)}
-.soc-t .si{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex:none;overflow:hidden}
-.soc-t .si svg{width:24px;height:24px;fill:#fff}.soc-t .si img{width:46px;height:46px;object-fit:cover;background:#fff}
-.soc-t .sn{display:grid;line-height:1.25}
-.soc-t .sn b{font:800 22px var(--f-mono);color:#f4f1e8}.soc-t .sn b.sj{font:700 16px var(--f-body);color:#f5c542}
-.soc-t small{color:#9a958a;font-size:12px}
-@media (max-width:600px){.ln-nav .ln-in{padding:0 12px;gap:8px}.ln-nav .brand small{display:none}}
-.soc-t .go{margin-left:auto;color:#6f6a5e;font-size:18px}
+.soc{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-width:900px}
+.soc-t{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;background:#0f0d08;border:1px solid #2a2416;color:#f4f1e8;text-decoration:none;text-align:left;font:inherit;cursor:pointer;transition:border-color .2s}
+.soc-t:hover{border-color:#5a4a20}
+.soc-t .si{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;overflow:hidden}
+.soc-t .si svg{width:16px;height:16px;fill:#fff}.soc-t .si img{width:30px;height:30px;object-fit:cover;background:#fff}
+.soc-t .sn{display:grid;line-height:1.2;min-width:0}
+.soc-t .sn b{font:700 14px var(--f-mono);color:#f4f1e8}.soc-t .sn b.sj{font:600 13px var(--f-body);color:#f5c542}
+.soc-t small{color:#9a958a;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soc-t .go{margin-left:auto;color:#6f6a5e;font-size:13px}
+@media (max-width:600px){.soc{grid-template-columns:1fr 1fr}.ln-nav .ln-in{padding:0 12px;gap:8px}.ln-nav .brand small{display:none}}
 /* responsive */
 .mbar{display:none}
 @media (max-width:1180px){.ov{grid-template-columns:repeat(2,1fr)}.ov>div:nth-child(4n){border-right:1px solid var(--line)}.ov>div:nth-child(2n){border-right:0}.ov>div:nth-last-child(-n+4){border-bottom:1px solid var(--line)}.ov>div:nth-last-child(-n+2){border-bottom:0}.g4{grid-template-columns:repeat(2,1fr)}}
@@ -2563,13 +2563,13 @@ async function socialPanel(host) {
   host.innerHTML = `<h3>Social media numbers <span class="note">Shown at the bottom of the home page</span></h3>
     <p class="note" style="margin-bottom:10px">Write how many people follow each account. The home page counts up to this number. Leave 0 to show "Join" instead.</p>
     ${data.map((x) => `<div class="row" style="align-items:end"><label class="f" style="max-width:160px">${esc(SOC_META[x.key] ? SOC_META[x.key][0] : x.key)}<input class="i mono" type="number" min="0" step="1" data-sm="${x.key}" value="${x.members}"></label>
-      <label class="f">Link<input class="i" data-su="${x.key}" value="${esc(x.url)}"></label></div>`).join('')}
+      ${x.key === 'journal' ? '<p class="note" style="flex:1;align-self:center">0 = the real number of journal members is shown automatically.</p>' : `<label class="f">Link<input class="i" data-su="${x.key}" value="${esc(x.url)}"></label>`}</div>`).join('')}
     <button class="btn pri" id="socSave" style="margin-top:10px">Save</button>`;
   $('#socSave').onclick = async () => {
     $('#socSave').disabled = true;
     for (const x of data) {
-      const members = Math.max(0, Math.round(+$(`[data-sm="${x.key}"]`, host).value || 0)), url = $(`[data-su="${x.key}"]`, host).value.trim();
-      if (!/^https:\/\//.test(url)) { $('#socSave').disabled = false; return toast(`${x.key}: the link must start with https://`, 'bad'); }
+      const members = Math.max(0, Math.round(+$(`[data-sm="${x.key}"]`, host).value || 0)), url = x.key === 'journal' ? '' : $(`[data-su="${x.key}"]`, host).value.trim();
+      if (x.key !== 'journal' && !/^https:\/\//.test(url)) { $('#socSave').disabled = false; return toast(`${x.key}: the link must start with https://`, 'bad'); }
       const { error: e } = await sb.from('site_social').update({ members, url, updated_at: new Date().toISOString() }).eq('key', x.key);
       if (e) { $('#socSave').disabled = false; return sbErr(e, 'Could not save'); }
     }
@@ -3362,7 +3362,7 @@ function showLanding() {
 
     <section class="ln-sec" id="ln-community" style="padding-top:0"><div class="ln-in">
       <div class="ln-h"><h2>Our community</h2><p>Only these are our official accounts.</p></div>
-      <div class="soc" id="lnSoc">${socTiles(SOC_DEFAULT, null)}</div>
+      <div class="soc" id="lnSoc">${socTiles(SOC_DEFAULT)}</div>
     </div></section>
 
     <footer class="ln-foot"><div class="ln-in">
@@ -3391,14 +3391,14 @@ const SOC_META = {
   tiktok: ['TikTok', 'followers', '#111', '<svg viewBox="0 0 24 24"><path d="M16.6 2h-3.3v13.2a2.9 2.9 0 1 1-2.9-2.9c.3 0 .6 0 .9.1V9a6.3 6.3 0 1 0 5.3 6.2V8.6a7.9 7.9 0 0 0 4.6 1.5V6.8a4.6 4.6 0 0 1-4.6-4.8Z"/></svg>'],
 };
 const SOC_DEFAULT = [
+  { key: 'journal', url: '', members: 0 },
   { key: 'telegram', url: 'https://t.me/anshtraderg', members: 0 },
   { key: 'youtube', url: 'https://www.youtube.com/@anshtraderg', members: 0 },
   { key: 'instagram', url: 'https://www.instagram.com/anshtraderg', members: 0 },
   { key: 'tiktok', url: 'https://www.tiktok.com/@anshtraderg', members: 0 },
 ];
-function socTiles(list, journal) {
-  const all = (journal ? [{ key: 'journal', url: '', members: journal }] : []).concat(list);
-  return all.filter((x) => SOC_META[x.key]).map((x) => {
+function socTiles(list) {
+  return list.filter((x) => SOC_META[x.key]).map((x) => {
     const [name, unit, col, icon] = SOC_META[x.key], n = +x.members || 0;
     const inner = `<span class="si" style="background:${col}">${icon}</span><span class="sn"><small>${name}</small>${n ? `<b data-count="${n}">0</b><small>${unit}</small>` : '<b class="sj">Join</b>'}</span><span class="go">↗</span>`;
     return x.key === 'journal' ? `<button class="soc-t" data-auth="signup">${inner}</button>` : `<a class="soc-t" href="${esc(x.url)}" target="_blank" rel="noopener">${inner}</a>`;
@@ -3411,14 +3411,18 @@ function countUp(el) {
 }
 async function loadSocial() {
   const host = $('#lnSoc'); if (!host) return;
-  let list = SOC_DEFAULT, journal = 0;
+  let list = SOC_DEFAULT.map((x) => ({ ...x }));
   if (sb) {
-    const [a, b] = await Promise.all([sb.from('site_social').select('key,url,members,sort').order('sort'), sb.rpc('journal_member_count')]).catch(() => [{}, {}]);
-    if (a && a.data && a.data.length) list = a.data;
-    if (b && typeof b.data === 'number') journal = b.data;
+    const { data } = await sb.from('site_social').select('key,url,members,sort').order('sort').then((r) => r, () => ({}));
+    if (data && data.length) list = data.map((x) => ({ ...x }));
+    const j = list.find((x) => x.key === 'journal');
+    if (j && !(+j.members > 0)) {  // 0 = show the real number of journal members
+      const { data: n } = await sb.rpc('journal_member_count').then((r) => r, () => ({}));
+      if (typeof n === 'number') j.members = n;
+    }
   }
   if (!$('#lnSoc')) return;
-  host.innerHTML = socTiles(list, journal);
+  host.innerHTML = socTiles(list);
   $$('#lnSoc [data-auth]').forEach((x) => (x.onclick = () => showAuth(x.dataset.auth)));
   const nums = $$('#lnSoc [data-count]'); if (!nums.length) return;
   if (!('IntersectionObserver' in window)) return nums.forEach(countUp);
