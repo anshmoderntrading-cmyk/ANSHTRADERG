@@ -453,6 +453,19 @@ i.lg.l{background:var(--loss)}i.lg.l2{background:var(--loss);opacity:.45}i.lg.w{
 .or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:11.5px;text-transform:uppercase;letter-spacing:1px}.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
 
 /* plainer landing */
+.hero-g{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:center}
+.hero-t{text-align:left}.hero-t h1,.hero-t p.lead{margin-left:0!important}.hero-t .ln-cta,.hero-t .ln-trust{justify-content:flex-start!important}
+.hero-p{position:relative;max-width:420px;justify-self:center;width:100%}
+.hero-p img{display:block;width:100%;height:auto;-webkit-mask-image:linear-gradient(180deg,#000 78%,transparent 100%);mask-image:linear-gradient(180deg,#000 78%,transparent 100%);filter:drop-shadow(0 20px 40px rgba(0,0,0,.35))}
+.hero-p::before{content:'';position:absolute;inset:8% 6% 20%;background:radial-gradient(closest-side,rgba(19,181,91,.22),transparent);z-index:-1}
+.fc{position:absolute;background:rgba(38,43,60,.92);border:1px solid #3c455c;border-radius:12px;padding:8px 12px;display:grid;line-height:1.25;box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(6px);animation:fcf 5s ease-in-out infinite}
+.fc small{font-size:10.5px;color:#9aa3b8}.fc b{font:700 15px var(--f-mono);color:#fff}.fc b.win{color:#22c56a}
+.fc1{top:4%;right:-2%}.fc2{top:22%;right:-12%;animation-delay:-1.6s}.fc3{top:40%;left:-8%;animation-delay:-3.2s}
+.th{position:absolute;border-radius:50%;background:rgba(255,255,255,.75)}
+.th1{width:6px;height:6px;top:22%;left:63%}.th2{width:9px;height:9px;top:17%;left:68%}.th3{width:12px;height:12px;top:11%;left:74%}
+@keyframes fcf{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.fc{animation:none}}
+@media (max-width:860px){.hero-g{grid-template-columns:1fr}.hero-t{text-align:center}.hero-t h1,.hero-t p.lead{margin-left:auto!important;margin-right:auto!important}.hero-t .ln-cta,.hero-t .ln-trust{justify-content:center!important}.hero-p{max-width:300px;margin-top:10px}.fc2{right:-6%}.fc3{left:-4%}}
 #landHost{background:#1d2130}
 .ln-hero{background:linear-gradient(180deg,#1f3a3f 0%,#1d2533 45%,#1d2130 100%)}
 #landHost .btn.white{background:#13b55b;color:#fff;border-color:#13b55b}
@@ -3301,12 +3314,21 @@ function showLanding() {
       <button type="button" class="lang-pill ln-lang short" data-langpick></button><button class="btn ghost pill hide-m" data-auth="login">Log in</button><button class="btn white pill" data-auth="signup">Start now</button>
     </div></nav>
     <header class="ln-hero">
-      <div class="ln-in">
+      <div class="ln-in hero-g">
+      <div class="hero-t">
         <span class="ln-tag">Free for Quotex traders</span>
         <h1>Write down every trade.<br><span class="gold-t">See where your money goes.</span></h1>
         <p class="lead">A free journal by Ansh Trader G. Add a trade in a few seconds, check your win rate by pair and time of day, and follow our live signals.</p>
         <div class="ln-cta"><button class="btn pri" data-auth="signup">Create free account</button><button class="btn ghost" data-sc="features">See what's inside</button></div>
         <div class="ln-trust"><span><b>✓</b> Free for members</span><span><b>✓</b> Sign in with Gmail</span><span><b>✓</b> We never ask for your Quotex password</span></div>
+      </div>
+      <div class="hero-p" aria-hidden="true">
+        <img src="icons/ansh-hero.webp" alt="" width="600" height="1006" fetchpriority="high">
+        <i class="th th1"></i><i class="th th2"></i><i class="th th3"></i>
+        <div class="fc fc1"><small>Win rate</small><b class="win">61.2%</b></div>
+        <div class="fc fc2"><small>Today</small><b class="win">+₹4,280</b></div>
+        <div class="fc fc3"><small>Trade Score</small><b>78 / 100</b></div>
+      </div>
       </div>
       <div class="mock-w">
         <div class="mock" aria-label="Product preview with sample data">
