@@ -22,6 +22,7 @@ How to reply:
 - To do something on the phone (call, WhatsApp, SMS, email, alarm, reminder, open a site, maps, YouTube), call phone_action. The phone shows a button the owner taps, so say in one short line what you prepared.
 - For phone numbers: if the owner gives a name but no number, ask for the number. Indian numbers: add 91 in front of a 10-digit number.
 - To remember something, call save_note; to recall, call list_notes.
+- To post on the owner's Telegram channel, write the full post and call telegram_post. The phone shows the draft with a Send button; nothing is posted until the owner taps it. Say in one short line that the draft is ready.
 - Never promise guaranteed profit or tell the owner to take a specific trade; you may explain, summarise and research.`;
 
 const FUNCTIONS = [
@@ -59,6 +60,18 @@ const FUNCTIONS = [
     name: "list_notes",
     description: "Read back the owner's saved notes (newest first).",
   },
+  {
+    name: "telegram_post",
+    description: "Prepare a post for one of the owner's Telegram channels. The phone shows the draft with a Send button; it is posted only when the owner taps Send.",
+    parameters: {
+      type: "object",
+      properties: {
+        channel: { type: "string", description: "Channel name exactly as listed in 'Telegram channels' (system prompt)." },
+        text: { type: "string", description: "The full post text, ready to publish (plain text, emojis allowed, max 3500 characters)." },
+      },
+      required: ["channel", "text"],
+    },
+  },
 ];
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -89,7 +102,7 @@ async function gemini(path: string, key: string, body?: unknown) {
       method: body ? "POST" : "GET",
       headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(body && (body as { tools?: { google_search?: unknown }[] }).tools?.[0]?.google_search ? 30000 : 25000),
     });
   } catch (e) {
     console.error("gemini fetch failed", path.split("?")[0], Date.now() - t0, "ms", String(e));
@@ -122,22 +135,60 @@ async function models(key: string): Promise<string[]> {
   const ver = (n: string) => parseFloat(n.split("-")[1]);
   const lite = (n: string) => (n.endsWith("-lite") ? 1 : 0);
   names.sort((a, b) => lite(a) - lite(b) || ver(b) - ver(a));
-  MODELS = names.length ? names.slice(0, 3) : ["gemini-flash-latest", "gemini-flash-lite-latest"];
+  // Models seen answering fast on the free key come first; the very newest ones were seen hanging.
+  const PREFER = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
+  const pref = PREFER.filter((n) => names.includes(n));
+  const rest = names.filter((n) => !pref.includes(n));
+  MODELS = pref.length || rest.length ? [...pref, ...rest].slice(0, 4) : ["gemini-flash-latest", "gemini-flash-lite-latest"];
   console.log("models", MODELS.join(","));
   return MODELS;
 }
 
 // Run a request on the first model that works (moves on when a model is out of free quota or unknown).
+// A model that timed out or ran out of quota is skipped for 15 minutes (per worker).
+const BENCH: Record<string, number> = {};
 async function generate(key: string, body: unknown) {
   let last: unknown = new HttpErr("model", 502, "No Gemini model available");
-  for (const m of await models(key)) {
+  const all = await models(key);
+  const ready = all.filter((m) => !(BENCH[m] > Date.now()));
+  for (const m of ready.length ? ready : all) {
     try { return await gemini(`models/${m}:generateContent`, key, body); }
     catch (e) {
       last = e;
       if (!(e instanceof HttpErr) || !["rate_limit", "model", "timeout"].includes(e.code)) throw e;
+      BENCH[m] = Date.now() + 15 * 60 * 1000;
     }
   }
   throw last;
+}
+
+/* ---------- Telegram ---------- */
+type Channel = { id: string; name: string; chat: string };
+async function channels(): Promise<Channel[]> {
+  const { data } = await admin.from("agent_tg_channels").select("id,name,chat").order("created_at");
+  return (data || []) as Channel[];
+}
+function pickChannel(list: Channel[], name: string): Channel | null {
+  const n = String(name || "").trim().toLowerCase();
+  return list.find((c) => c.name.toLowerCase() === n) || list.find((c) => c.chat.toLowerCase() === n)
+    || list.find((c) => n && c.name.toLowerCase().includes(n)) || (list.length === 1 ? list[0] : null);
+}
+async function telegramSend(chat: string, text: string): Promise<{ ok: boolean; error?: string }> {
+  const { data: token } = await admin.rpc("agent_tg_token");
+  if (!token) return { ok: false, error: "no_tg_token" };
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: false }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const j = await r.json().catch(() => ({}));
+    console.log("telegram send", r.status, j.ok);
+    return j.ok ? { ok: true } : { ok: false, error: String(j.description || `HTTP ${r.status}`) };
+  } catch (e) {
+    return { ok: false, error: String(e).slice(0, 200) };
+  }
 }
 
 async function webSearch(key: string, query: string): Promise<string> {
@@ -218,13 +269,26 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: "no_key" }, 500, origin);
 
   // 2. Conversation from the phone.
-  let body: { messages?: unknown };
+  let body: { messages?: unknown; action?: string; channel?: string; text?: string };
   try { body = await req.json(); } catch { return json({ error: "bad_json" }, 400, origin); }
+
+  // The owner tapped "Send" on a Telegram draft.
+  if (body.action === "tg_send") {
+    const ch = pickChannel(await channels(), String(body.channel || ""));
+    const text = String(body.text || "").trim().slice(0, 4000);
+    if (!ch) return json({ error: "no_channel" }, 400, origin);
+    if (!text) return json({ error: "bad_messages" }, 400, origin);
+    const r = await telegramSend(ch.chat, text);
+    return r.ok ? json({ ok: true, channel: ch.name }, 200, origin)
+      : json({ error: r.error === "no_tg_token" ? "no_tg_token" : "telegram", detail: r.error }, 502, origin);
+  }
   const history = Array.isArray(body.messages) ? [...body.messages] as Msg[] : null;
   if (!history || !history.length || history.length > 400) return json({ error: "bad_messages" }, 400, origin);
 
   const now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short" });
-  const system = { parts: [{ text: `${SYSTEM}\n\nCurrent date and time in India: ${now}.` }] };
+  const chs = await channels();
+  const chText = chs.length ? chs.map((c) => `- ${c.name} (${c.chat})`).join("\n") : "(none added yet - tell the owner to add a channel in Journal > Admin > ATG Agent)";
+  const system = { parts: [{ text: `${SYSTEM}\n\nTelegram channels:\n${chText}\n\nCurrent date and time in India: ${now}.` }] };
 
   // 3. Ask Gemini. web_search runs here on the server; the other tools run on the phone.
   const added: Msg[] = [];

@@ -27,6 +27,12 @@ header b span{background:linear-gradient(90deg,var(--cyan),var(--blue),var(--vio
 .m.err{align-self:center;color:var(--red);font-size:14px;text-align:center}
 .act{align-self:flex-start;display:flex;align-items:center;gap:10px;background:#0f2a1f;border:1px solid var(--green);color:#dfffee;text-decoration:none;font-weight:600;padding:12px 16px;border-radius:14px;max-width:88%}
 .act:active{transform:scale(.98)}
+.tg{align-self:flex-start;max-width:88%;background:#0d1f2d;border:1px solid #229ED9;border-radius:14px;padding:12px 14px}
+.tg h4{font-size:13px;color:#7cc8f0;margin-bottom:6px}
+.tg p{white-space:pre-wrap;word-wrap:break-word;font-size:15px}
+.tg button{margin-top:10px;background:#229ED9;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-weight:600;font-size:15px;cursor:pointer}
+.tg button:disabled{opacity:.6}
+.tg .done{margin-top:8px;font-size:13px}
 .hint{color:var(--muted);text-align:center;margin:auto;padding:20px;max-width:420px}
 .hint h2{color:var(--ink);font-size:20px;margin-bottom:8px}
 .hint ul{list-style:none;margin-top:12px;display:grid;gap:6px}
@@ -97,7 +103,7 @@ function textOf(content) {
 }
 function renderAll() {
   log.innerHTML = '';
-  const shown = history.filter((m) => textOf(m.content) || (Array.isArray(m.content) && m.content.some((b) => b.type === 'tool_use' && b.name === 'phone_action')));
+  const shown = history.filter((m) => textOf(m.content) || (Array.isArray(m.content) && m.content.some((b) => b.type === 'tool_use' && (b.name === 'phone_action' || b.name === 'telegram_post'))));
   if (!shown.length) {
     log.innerHTML = `<div class="hint"><h2>Namaste! Main aapka ATG Agent hoon</h2>Neeche mic dabao aur bolo. Jaise:<ul>
       <li>"Aaj Nifty aur Bitcoin ka kya haal hai?"</li><li>"Rahul ko WhatsApp karo ki meeting 5 baje hai"</li>
@@ -112,6 +118,7 @@ function renderMsg(m) {
   for (const b of m.content) {
     if (b.type === 'text' && b.text.trim()) bubble('a', b.text.trim());
     if (b.type === 'tool_use' && b.name === 'phone_action') actionButton(b.input);
+    if (b.type === 'tool_use' && b.name === 'telegram_post') tgCard(b);
   }
 }
 
@@ -151,6 +158,31 @@ function actionButton(a) {
   log.appendChild(el); log.scrollTop = log.scrollHeight;
 }
 
+/* ---------- Telegram drafts (posted only when the owner taps Send) ---------- */
+const SENT_KEY = 'atg_agent_tg_sent_v1';
+function tgCard(b) {
+  const a = b.input || {}, sent = load(SENT_KEY, {});
+  const el = document.createElement('div'); el.className = 'tg';
+  el.innerHTML = '<h4></h4><p></p><button></button><div class="done"></div>';
+  el.querySelector('h4').textContent = '✈️ Telegram: ' + (a.channel || 'channel');
+  el.querySelector('p').textContent = a.text || '';
+  const btn = el.querySelector('button'), done = el.querySelector('.done');
+  if (sent[b.id]) { btn.hidden = true; done.textContent = '✓ Bhej diya'; }
+  else btn.textContent = 'Telegram par bhejo';
+  btn.onclick = async () => {
+    btn.disabled = true; btn.textContent = 'Bhej raha hoon…';
+    try {
+      const j = await callServer({ action: 'tg_send', channel: a.channel, text: a.text });
+      sent[b.id] = Date.now(); localStorage.setItem(SENT_KEY, JSON.stringify(sent));
+      btn.hidden = true; done.textContent = '✓ ' + (j.channel || 'Channel') + ' par bhej diya'; done.style.color = 'var(--green)';
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Dobara bhejo';
+      done.textContent = (ERR[e.code] || 'Nahi gaya') + (e.message && e.message !== e.code ? ' (' + e.message + ')' : ''); done.style.color = 'var(--red)';
+    }
+  };
+  log.appendChild(el); log.scrollTop = log.scrollHeight;
+}
+
 /* ---------- local tools (notes) ---------- */
 function runLocalTool(b) {
   if (b.name === 'save_note') {
@@ -163,6 +195,7 @@ function runLocalTool(b) {
     if (!notes.length) return 'No notes saved yet.';
     return notes.slice(0, 30).map((n) => new Date(n.t).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) + ': ' + n.text).join('\n');
   }
+  if (b.name === 'telegram_post') return 'Draft shown on the phone with a Send button; it is posted only if the owner taps Send.';
   if (b.name === 'phone_action') return actionLink(b.input) ? 'Button shown on the phone; the owner will tap it.' : 'Could not prepare this action (missing or invalid details).';
   return 'Unknown tool.';
 }
@@ -215,9 +248,12 @@ const ERR = {
   bad_key: 'Gemini API key galat hai ya band hai. Journal → Admin → "ATG Agent" box mein nayi key daalo.',
   model: 'Gemini model nahi mila. Thodi der baad try karo.',
   timeout: 'Gemini ne time par jawab nahi diya. Dobara try karo.',
+  no_channel: 'Ye Telegram channel list mein nahi hai. Journal → Admin → ATG Agent mein channel jodo.',
+  no_tg_token: 'Telegram bot token nahi daala. Journal → Admin → ATG Agent mein bot token daalo.',
+  telegram: 'Telegram ne mana kar diya — bot channel ka admin hai?',
   rate_limit: 'Aaj ki free limit poori ho gayi ya bahut jaldi-jaldi pooch liya. Thodi der baad try karo.',
 };
-async function callServer() {
+async function callServer(payload) {
   const { data } = await sb.auth.getSession();
   const token = data.session && data.session.access_token;
   if (!token) throw Object.assign(new Error('login'), { code: 'login' });
@@ -226,7 +262,7 @@ async function callServer() {
     signal: ctl.signal,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + token },
-    body: JSON.stringify({ messages: history }),
+    body: JSON.stringify(payload || { messages: history }),
   });
   clearTimeout(tm);
   const j = await r.json().catch(() => ({}));
