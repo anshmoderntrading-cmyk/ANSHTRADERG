@@ -65,6 +65,7 @@ const st = Object.assign({
   timerMode: 'timer', timer: 60, amt: 10, amtPct: false, notes: [], pending: [], hideBal: false, limit: 0,
   theme: 'light', sound: true, tnotes: true, refills: [], tickets: [], sortBy: 'name', tour: false, readAt: 0,
 }, LS.get(KEY, {}));
+if (!st.ui4) { st.theme = 'light'; st.ui4 = 1; }
 if (!P[st.pair]) st.pair = 'EURUSD';
 if (Array.isArray(st.ind)) delete st.ind;
 if (!Array.isArray(st.inds)) st.inds = [];
@@ -224,10 +225,10 @@ const chartEl = $('#chart');
 const tc = themeColors();
 chart = LC.createChart(chartEl, {
   autoSize: true,
-  layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.text, fontFamily: 'Inter, Roboto, sans-serif', attributionLogo: false, panes: { separatorColor: tc.sep, enableResize: true } },
+  layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.text, fontFamily: 'Inter, Roboto, sans-serif', fontSize: 13, attributionLogo: false, panes: { separatorColor: tc.sep, enableResize: true } },
   grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
-  rightPriceScale: { borderColor: tc.border, scaleMargins: { top: .2, bottom: .12 } },
-  timeScale: { borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 9 },
+  rightPriceScale: { borderVisible: false, borderColor: tc.border, scaleMargins: { top: .2, bottom: .12 } },
+  timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13 },
   crosshair: { mode: 0 },
 });
 let series = null, markers = null, base = [], indObjs = [], loadSeq = 0;
@@ -276,7 +277,7 @@ function buildInd() {
   });
   chart.panes().forEach((pp, i) => { try { pp.setStretchFactor(i ? .3 : 1); } catch (e) {} });
 }
-function fitRecent() { const n = base.length; if (!n) return; const w = chart.timeScale().width() || 300; const bars = Math.max(20, Math.round(w / 9)); try { chart.timeScale().setVisibleLogicalRange({ from: n - bars, to: n - 1 + Math.round(bars * .35) }); } catch (e) {} }
+function fitRecent() { const n = base.length; if (!n) return; const w = chart.timeScale().width() || 300; const bars = Math.max(15, Math.round(w / 20)); try { chart.timeScale().setVisibleLogicalRange({ from: n - bars, to: n - 1 + Math.round(bars * .35) }); } catch (e) {} }
 let indT = 0;
 function updInd(force) {
   if (!indObjs.length) return; const now = Date.now(); if (!force && now - indT < 1000) return; indT = now;
@@ -285,7 +286,7 @@ function updInd(force) {
 
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
-  $('#pName').textContent = p.name; $('#pIco').innerHTML = ico(p, 22); updPayout();
+  $('#pName').textContent = p.name; $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
   $('#tpTf').textContent = tfLabel(st.tf);
   chart.applyOptions({ timeScale: { secondsVisible: st.tf < 3600 } });
   base = [];
@@ -364,9 +365,9 @@ function drawOv() {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H0); ctx.clip();
   // beginning / end of trade
   const xNow = xOf(now / 1000), xEnd = xOf(expiryTs() / 1000);
-  ctx.font = '12px Inter, sans-serif';
-  if (xNow != null) { ctx.save(); ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xNow, 0); ctx.lineTo(xNow, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText('Beginning of trade', xNow - 6, 76); ctx.textAlign = 'left'; }
-  if (xEnd != null) { ctx.save(); ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.fillText('End of trade', xEnd + 6, 76); ctx.fillText(ms_((expiryTs() - now) / 1000), xEnd + 6, 92); }
+  ctx.font = '13px Inter, sans-serif';
+  if (xNow != null) { ctx.save(); ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xNow, 0); ctx.lineTo(xNow, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText('Beginning of trade', xNow - 6, 34); ctx.textAlign = 'left'; }
+  if (xEnd != null) { ctx.save(); ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.fillText('End of trade', xEnd + 6, 34); ctx.fillText(ms_((expiryTs() - now) / 1000), xEnd + 6, 52); }
   // drawings
   const env = { W, H: H0, tf: st.tf, fmtP: fP, fmtT: t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), placing: false };
   const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });

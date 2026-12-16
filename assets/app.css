@@ -382,3 +382,50 @@ section h3{font-size:21px;margin:14px 0 10px}
   .drop{top:66px;left:18px}
   .tpanel{left:auto;width:420px;height:70%;right:12px;border-radius:14px 14px 0 0}
 }
+
+/* phone: sizes measured from reference screenshots (923px shot ≈ 2.3x css) */
+@media (max-width:899px){
+  html,body{font-size:14px}
+  .bar{padding:7px 10px;gap:7px}
+  .acct{height:26px;padding:0 8px;gap:6px;border-radius:5px}
+  .acct .acc-ico{width:16px;height:16px;border-radius:4px;font-size:9px}
+  .acct .acc-k{font-size:11px}.acct b{font-size:13px}.acct .cv{width:14px;height:14px}
+  .icon-btn{width:30px;height:26px;border-radius:5px}.icon-btn svg{width:16px;height:16px}
+  .icon-btn .dot{top:4px;right:6px;width:7px;height:7px}
+  .deposit{height:26px;padding:0 13px;border-radius:5px;font-size:13px;box-shadow:0 3px 8px rgba(25,179,90,.3)}
+  .drop{top:42px;left:10px}
+  .fabs{left:10px;top:12px;gap:11px}
+  .fab{width:37px;height:37px;border-radius:8px}.fab svg{width:18px;height:18px}
+  .fbadge{top:-7px;right:-7px;min-width:17px;height:17px;font-size:10px;line-height:15px;padding:0 4px;border-width:1px}
+  .ctop{top:12px;left:62px;gap:8px}
+  .clk{font-size:11.5px;gap:6px;padding:2px 4px;background:none}
+  .ld{width:7px;height:7px;box-shadow:0 0 0 2px color-mix(in srgb,var(--orange) 25%,transparent)}
+  .ld.ok{box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 25%,transparent)}
+  .info{width:21px;height:21px;font-size:12px;box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 18%,transparent)}
+  .panel{padding:7px 10px 11px}
+  .row1{flex-wrap:nowrap;gap:8px;margin-bottom:10px}
+  .pairbtn{height:27px;padding:0 8px;gap:6px;border-radius:5px;min-width:0;max-width:62%}
+  .pairbtn b,.pairbtn em{font-size:13px}.pairbtn svg{width:13px;height:13px}
+  .pairbtn img,.pairbtn .pico{width:18px;height:18px;font-size:9px}
+  .pend{font-size:10.5px;gap:6px}
+  .tg{width:28px;height:16px;border-width:1.5px;border-radius:8px}
+  .tg i{top:2px;left:2px;width:9px;height:9px}.pend.on .tg i{left:14px}
+  .fields{gap:13px}
+  .fld{height:42px;border-width:1px;border-radius:4px}
+  .fld>label{top:-8px;left:8px;padding:0 4px;font-size:12px;line-height:15px}
+  .fv{padding:0 13px;font-size:14.5px}
+  .amt{padding:0 8px;gap:3px}
+  .amt input,.amt span,.amt em{font-size:14.5px}
+  .pm{flex:0 0 20px;height:20px;font-size:15px}
+  .switch{bottom:-8px;font-size:10.5px;line-height:15px;padding:0 4px}
+  .pay{margin-top:14px;font-size:12.5px;gap:6px}.pay b{font-size:13px}
+  .pay.sm{margin-top:2px;font-size:11px}.pay.sm b{font-size:11.5px}
+  .bs{gap:11px;margin-top:13px}
+  .buy,.sell{height:39px;border-radius:4px;padding:0 10px 0 12px;font-size:15.5px}
+  .buy i,.sell i{width:20px;height:20px}.buy i svg,.sell i svg{width:12px;height:12px}
+  .timepop{left:10px}
+  .nav{height:calc(42px + var(--safe))}.nav svg{width:21px;height:21px}
+  .nbadge{top:2px;min-width:17px;height:17px;font-size:10px;line-height:15px;padding:0 4px;border-width:1px}
+  .sheet{bottom:calc(42px + var(--safe))}
+  .toasts{top:44px}
+}
