@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bintex Admin — OTC markets</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0B1230">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B1230;--card:#121C45;--card2:#1A2657;--line:#25336B;--text:#EAF0FF;--muted:#8C9AC8;--blue:#2F8CFF;--green:#19B35A;--red:#E5483B;--orange:#F29A12}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input,select{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--blue)}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.top img{height:18px}.top b{font-size:15px;white-space:nowrap}.top .sp{flex:1}
+.btn{height:38px;padding:0 16px;border-radius:8px;background:var(--blue);color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.g{background:var(--card2);color:var(--text)}.btn.r{background:rgba(229,72,59,.15);color:#FF8A80}.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.btn:disabled{opacity:.5}
+.auth{max-width:380px;margin:12vh auto 0;background:var(--card);border-radius:16px;padding:26px}
+.auth h1{font-size:22px;margin-bottom:4px}.auth p{color:var(--muted);margin-bottom:18px}
+.auth label{display:block;color:var(--muted);font-size:12px;font-weight:600;margin:12px 0 6px;letter-spacing:.03em}
+.auth .btn{width:100%;margin-top:18px;height:44px}
+.err{color:#FF8A80;margin-top:12px;min-height:20px}
+.note{background:rgba(47,140,255,.1);border:1px solid rgba(47,140,255,.3);border-radius:12px;padding:12px 14px;color:#B9D7FF;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stats div{background:var(--card);border-radius:12px;padding:12px}.stats b{font-size:22px;display:block}.stats span{color:var(--muted);font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;border:1px solid transparent}
+.card.dirty{border-color:var(--orange)}
+.ch{display:flex;align-items:center;gap:10px}
+.ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:0 0 auto}
+.ch .nm{flex:1;min-width:0}.ch .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch .nm small{color:var(--muted)}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;letter-spacing:.03em}
+.pill.on{background:rgba(25,179,90,.15);color:#4ADE80}.pill.off{background:rgba(140,154,200,.15);color:var(--muted)}
+.px{display:flex;align-items:flex-end;justify-content:space-between;margin:10px 0 4px}
+.px b{font-size:20px;font-variant-numeric:tabular-nums}.px small{font-weight:700}
+.up{color:#4ADE80}.dn{color:#FF8A80}
+svg.sp{width:100%;height:54px;display:block}
+.sec{margin-top:12px}.sec>span{display:block;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em;margin-bottom:6px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card2);border-radius:9px;padding:3px;gap:3px}
+.seg3 button{height:34px;border-radius:7px;font-weight:700;color:var(--muted)}
+.seg3 button.on[data-v=up]{background:var(--green);color:#fff}.seg3 button.on[data-v=flat]{background:#5B6B9E;color:#fff}.seg3 button.on[data-v=down]{background:var(--red);color:#fff}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{height:30px;border-radius:6px;background:var(--card2);color:var(--muted);font-size:12px;font-weight:700}
+.days button.on{background:var(--blue);color:#fff}
+.tg{width:46px;height:26px;border-radius:13px;background:var(--card2);position:relative;flex:0 0 auto;border:1px solid var(--line)}
+.tg i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.15s}
+.tg.on{background:var(--green);border-color:var(--green)}.tg.on i{left:23px;background:#fff}
+.acts{display:flex;gap:8px;margin-top:14px}.acts .btn{flex:1}
+.msg{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px}
+.msg.ok{color:#4ADE80}.msg.err{color:#FF8A80}
+.add{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px}
+.add h3{margin-bottom:10px}
+.add .f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.add label{color:var(--muted);font-size:12px;font-weight:600;display:block;margin-bottom:4px}
+.lbl{color:var(--muted);font-size:11px;margin-top:3px}
+@media (max-width:520px){.grid{grid-template-columns:1fr}.stats b{font-size:18px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="assets/otc.js"></script>
+<script>
+(function () {
+'use strict';
+const O = window.BXO, app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const CRED = 'bx_admin_cred';
+let cred = null; try { cred = JSON.parse(sessionStorage.getItem(CRED)); } catch (e) {}
+const VOLBASE = { forex: 0.00003, crypto: 0.00012, commodities: 0.00006, stocks: 0.00008 };
+const VOLS = [[0.5, 'Calm'], [1, 'Normal'], [2, 'Fast'], [3, 'Wild']];
+const D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const CATS = { forex: 'Currencies', crypto: 'Crypto', commodities: 'Commodities', stocks: 'Stocks' };
+const COLORS = ['#7C4DFF', '#00A3A3', '#E8833A', '#3D7BFD', '#C2185B', '#2E7D32'];
+
+async function call(fn, args) {
+  try { return await O.rpc(fn, args); } catch (e) { return { ok: false, error: 'Network error — check internet and try again' }; }
+}
+
+// ---------- auth ----------
+async function start() {
+  if (cred) { const r = await call('bx_admin_login', cred); if (r.ok) return dash(); cred = null; sessionStorage.removeItem(CRED); }
+  let exists = true; try { exists = await O.rpc('bx_admin_exists', {}); } catch (e) {}
+  authForm(!exists);
+}
+function authForm(setup) {
+  app.innerHTML = '<div class="auth"><h1>' + (setup ? 'Create admin ID' : 'Admin login') + '</h1><p>' + (setup ? 'First time only. This becomes the one admin ID for Bintex OTC markets. Keep the password safe — it cannot be recovered.' : 'Bintex OTC markets control panel') + '</p>' +
+    '<label>ADMIN ID</label><input id="u" autocomplete="username" autocapitalize="none">' +
+    '<label>PASSWORD</label><input id="p" type="password" autocomplete="' + (setup ? 'new-password' : 'current-password') + '">' +
+    (setup ? '<label>CONFIRM PASSWORD</label><input id="p2" type="password" autocomplete="new-password">' : '') +
+    '<button class="btn" id="go">' + (setup ? 'Create admin' : 'Log in') + '</button><div class="err" id="err"></div></div>';
+  const go = async () => {
+    const u = document.getElementById('u').value.trim(), p = document.getElementById('p').value, err = document.getElementById('err');
+    if (setup) {
+      if (u.length < 3) return err.textContent = 'ID must be at least 3 characters';
+      if (p.length < 8) return err.textContent = 'Password must be at least 8 characters';
+      if (p !== document.getElementById('p2').value) return err.textContent = 'Passwords do not match';
+      const r = await call('bx_admin_setup', { u, p }); if (!r.ok) return err.textContent = r.error;
+    }
+    const r = await call('bx_admin_login', { u, p }); if (!r.ok) return err.textContent = r.error;
+    cred = { u, p }; sessionStorage.setItem(CRED, JSON.stringify(cred)); dash();
+  };
+  document.getElementById('go').onclick = go;
+  app.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go(); });
+}
+
+// ---------- dashboard ----------
+let data = [], models = {}, edits = {}, tickT = 0;
+async function refresh() {
+  data = await O.load();
+  models = {}; data.forEach(({ pair, segs }) => models[pair.id] = O.prep(pair, segs));
+}
+function icon(p) {
+  const m = /^([A-Z]{3})\/([A-Z]{3})/.exec(p.name || '');
+  const t = m ? m[1].slice(0, 1) + m[2].slice(0, 1) : (p.name || '?').trim()[0].toUpperCase();
+  return '<span class="ic" style="background:' + COLORS[Math.abs(O.seedOf(p.id)) % COLORS.length] + '">' + esc(t) + '</span>';
+}
+const volMul = p => { const b = VOLBASE[p.cat] || 0.00004; return Math.round(p.vol / b * 2) / 2; };
+function card(p) {
+  const e = edits[p.id] || p, open = O.isOpen(e), vm = volMul(e);
+  return '<div class="card' + (edits[p.id] ? ' dirty' : '') + '" data-id="' + p.id + '">' +
+    '<div class="ch">' + icon(p) + '<span class="nm"><b>' + esc(e.name) + '</b><small>' + CATS[e.cat] + ' · ' + p.id + '</small></span><span class="pill ' + (open ? 'on' : 'off') + '">' + (open ? 'OPEN' : 'CLOSED') + '</span><button class="tg ' + (e.enabled ? 'on' : '') + '" data-k="enabled" aria-label="On/off"><i></i></button></div>' +
+    '<div class="px"><b data-px>—</b><small data-ch></small></div><svg class="sp" data-sp viewBox="0 0 300 54" preserveAspectRatio="none"></svg>' +
+    '<div class="sec"><span>MARKET DIRECTION</span><div class="seg3">' + [['up', '▲ Up'], ['flat', '◆ Sideways'], ['down', '▼ Down']].map(([v, l]) => '<button data-trend data-v="' + v + '" class="' + (e.trend === v ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>' +
+    '<div class="sec"><span>TREND STRENGTH — ' + e.strength + ' / 10</span><input type="range" min="1" max="10" step="1" value="' + e.strength + '" data-k="strength"' + (e.trend === 'flat' ? ' disabled' : '') + '><div class="lbl">' + (e.trend === 'flat' ? 'Sideways: price moves randomly around its level.' : 'About ' + (e.strength * 0.015 * 3600 * e.vol * 100).toFixed(2) + '% per hour ' + (e.trend === 'up' ? 'up' : 'down') + ', plus normal swings.') + '</div></div>' +
+    '<div class="sec"><span>SPEED (VOLATILITY)</span><div class="seg3" style="grid-template-columns:repeat(4,1fr)">' + VOLS.map(([m, l]) => '<button data-vol="' + m + '" class="' + (vm === m ? 'on' : '') + '" style="' + (vm === m ? 'background:var(--blue);color:#fff' : '') + '">' + l + '</button>').join('') + '</div></div>' +
+    '<div class="sec"><span>PAYOUT %</span><div class="row"><div><input type="number" min="10" max="100" value="' + e.pay + '" data-k="pay"><div class="lbl">Under 5 min</div></div><div><input type="number" min="10" max="100" value="' + e.pay5 + '" data-k="pay5"><div class="lbl">5 min and more</div></div></div></div>' +
+    '<div class="sec"><span>OPEN DAYS</span><div class="days">' + D.map((d, i) => '<button data-day="' + i + '" class="' + ((e.days || []).includes(i) ? 'on' : '') + '">' + d + '</button>').join('') + '</div></div>' +
+    '<div class="sec"><span>HOURS (INDIA TIME)</span><div class="row"><div><input type="time" value="' + e.t_from + '" data-k="t_from"><div class="lbl">Opens</div></div><div><input type="time" value="' + e.t_to + '" data-k="t_to"><div class="lbl">Closes</div></div></div></div>' +
+    '<div class="sec"><span>NAME AND ORDER</span><div class="row"><input value="' + esc(e.name) + '" data-k="name" maxlength="40"><input type="number" value="' + e.sort + '" data-k="sort" style="flex:0 0 80px" title="Order in list"></div></div>' +
+    '<div class="acts"><button class="btn" data-save>Save</button><button class="btn g" data-undo' + (edits[p.id] ? '' : ' disabled') + '>Undo</button><button class="btn r sm" data-del style="flex:0 0 auto;height:38px">Delete</button></div><div class="msg" data-msg></div></div>';
+}
+function dash() {
+  app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">OTC Admin</b><span class="sp"></span><button class="btn g sm" id="pw">Password</button><button class="btn g sm" id="out">Log out</button></div>' +
+    '<div class="wrap"><div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
+    '<div class="stats" id="stats"></div><div class="bar"><button class="btn sm" id="addBtn">+ Add OTC market</button><button class="btn g sm" id="allOn">Turn all ON</button><button class="btn g sm" id="allOff">Turn all OFF</button><button class="btn g sm" id="reload">Reload</button></div>' +
+    '<div id="addBox"></div><div class="grid" id="grid">Loading…</div></div>';
+  document.getElementById('out').onclick = () => { sessionStorage.removeItem(CRED); cred = null; start(); };
+  document.getElementById('pw').onclick = changePw;
+  document.getElementById('reload').onclick = async () => { edits = {}; await refresh(); render(); };
+  document.getElementById('addBtn').onclick = addForm;
+  document.getElementById('allOn').onclick = () => bulk(true);
+  document.getElementById('allOff').onclick = () => bulk(false);
+  refresh().then(render).catch(() => { document.getElementById('grid').textContent = 'Could not load markets. Check internet and press Reload.'; });
+  clearInterval(tickT); tickT = setInterval(live, 1000);
+}
+function render() {
+  const g = document.getElementById('grid'); if (!g) return;
+  g.innerHTML = data.length ? data.map(d => card(d.pair)).join('') : '<p>No OTC markets yet. Press “Add OTC market”.</p>';
+  const open = data.filter(d => O.isOpen(d.pair)).length;
+  document.getElementById('stats').innerHTML = '<div><b>' + data.length + '</b><span>OTC markets</span></div><div><b class="up">' + open + '</b><span>Open now</span></div><div><b>' + (data.length - open) + '</b><span>Closed / off</span></div>';
+  g.querySelectorAll('.card').forEach(bind);
+  live();
+}
+function edit(id) { if (!edits[id]) { const d = data.find(x => x.pair.id === id); edits[id] = JSON.parse(JSON.stringify(d.pair)); } return edits[id]; }
+function rerender(id) { const el = document.querySelector('.card[data-id="' + id + '"]'); const d = data.find(x => x.pair.id === id); el.outerHTML = card(d.pair); bind(document.querySelector('.card[data-id="' + id + '"]')); live(); }
+function bind(el) {
+  const id = el.dataset.id;
+  el.querySelectorAll('[data-k]').forEach(i => {
+    const k = i.dataset.k;
+    const set = () => { const e = edit(id); if (k === 'enabled') e.enabled = !e.enabled; else e[k] = i.type === 'number' || i.type === 'range' ? +i.value : i.value; rerender(id); };
+    if (i.tagName === 'BUTTON') i.onclick = set; else if (i.type === 'range') i.onchange = set; else i.onchange = set;
+  });
+  el.querySelectorAll('[data-trend]').forEach(b => b.onclick = () => { edit(id).trend = b.dataset.v; rerender(id); });
+  el.querySelectorAll('[data-vol]').forEach(b => b.onclick = () => { const e = edit(id); e.vol = +(VOLBASE[e.cat] * +b.dataset.vol).toPrecision(3); rerender(id); });
+  el.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { const e = edit(id), d = +b.dataset.day; e.days = (e.days || []).includes(d) ? e.days.filter(x => x !== d) : (e.days || []).concat(d).sort(); rerender(id); });
+  el.querySelector('[data-undo]').onclick = () => { delete edits[id]; rerender(id); };
+  el.querySelector('[data-save]').onclick = () => save(id);
+  el.querySelector('[data-del]').onclick = async () => {
+    if (!confirm('Delete this OTC market? Open trades on it are refunded to traders.')) return;
+    const r = await call('bx_otc_delete', Object.assign({ pid: id }, cred));
+    if (!r.ok) return msg(id, r.error, 'err');
+    delete edits[id]; await refresh(); render();
+  };
+}
+function msg(id, t, cls) { const m = document.querySelector('.card[data-id="' + id + '"] [data-msg]'); if (m) { m.textContent = t; m.className = 'msg ' + (cls || ''); } }
+async function save(id) {
+  const e = edits[id]; if (!e) return msg(id, 'Nothing changed', '');
+  if (!e.days || !e.days.length) return msg(id, 'Pick at least one open day', 'err');
+  if (e.pay < 10 || e.pay > 100 || e.pay5 < 10 || e.pay5 > 100) return msg(id, 'Payout must be 10–100%', 'err');
+  const old = data.find(x => x.pair.id === id).pair;
+  const r = await call('bx_otc_save', { u: cred.u, p: cred.p, c: e });
+  if (!r.ok) return msg(id, r.error, 'err');
+  const moved = old.trend !== e.trend || old.strength !== e.strength || +old.vol !== +e.vol;
+  delete edits[id]; await refresh(); rerender(id);
+  msg(id, moved ? 'Saved. New direction/speed starts in 30 seconds.' : 'Saved.', 'ok');
+}
+async function bulk(on) {
+  if (!confirm('Turn ' + (on ? 'ON' : 'OFF') + ' all ' + data.length + ' OTC markets?')) return;
+  for (const d of data) { if (d.pair.enabled === on) continue; await call('bx_otc_save', { u: cred.u, p: cred.p, c: Object.assign({}, d.pair, { enabled: on }) }); }
+  edits = {}; await refresh(); render();
+}
+function live() {
+  const now = Date.now() / 1000;
+  data.forEach(({ pair }) => {
+    const el = document.querySelector('.card[data-id="' + pair.id + '"]'); const m = models[pair.id]; if (!el || !m) return;
+    const v = O.priceAt(m, now), v1 = O.priceAt(m, now - 3600), ch = (v / v1 - 1) * 100;
+    el.querySelector('[data-px]').textContent = v.toFixed(pair.dp);
+    const c = el.querySelector('[data-ch]'); c.textContent = (ch >= 0 ? '+' : '') + ch.toFixed(2) + '% 1h'; c.className = ch >= 0 ? 'up' : 'dn';
+    const pts = []; for (let i = 0; i <= 60; i++) pts.push(O.priceAt(m, now - 3600 + i * 60));
+    const lo = Math.min(...pts), hi = Math.max(...pts), rg = hi - lo || 1;
+    el.querySelector('[data-sp]').innerHTML = '<polyline fill="none" stroke="' + (ch >= 0 ? '#19B35A' : '#E5483B') + '" stroke-width="2" vector-effect="non-scaling-stroke" points="' + pts.map((p, i) => (i * 5) + ',' + (50 - (p - lo) / rg * 46).toFixed(1)).join(' ') + '"/>';
+  });
+}
+function addForm() {
+  const box = document.getElementById('addBox');
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="add"><h3>New OTC market</h3><div class="f">' +
+    '<div><label>Name</label><input id="aName" placeholder="USD/INR (OTC)" maxlength="40"></div>' +
+    '<div><label>Category</label><select id="aCat">' + Object.entries(CATS).map(([k, l]) => '<option value="' + k + '">' + l + '</option>').join('') + '</select></div>' +
+    '<div><label>Start price</label><input id="aBase" type="number" step="any" placeholder="84.50"></div>' +
+    '<div><label>Decimals</label><input id="aDp" type="number" min="0" max="8" value="5"></div>' +
+    '<div><label>Payout under 5 min %</label><input id="aPay" type="number" value="90"></div>' +
+    '<div><label>Payout 5 min+ %</label><input id="aPay5" type="number" value="91"></div>' +
+    '</div><div class="acts"><button class="btn" id="aGo">Create market</button><button class="btn g" id="aX">Cancel</button></div><div class="msg" id="aMsg"></div></div>';
+  document.getElementById('aX').onclick = () => box.innerHTML = '';
+  document.getElementById('aGo').onclick = async () => {
+    const name = document.getElementById('aName').value.trim(), cat = document.getElementById('aCat').value, base = +document.getElementById('aBase').value;
+    const am = document.getElementById('aMsg');
+    if (!name) return am.textContent = 'Enter a name';
+    if (!(base > 0)) return am.textContent = 'Enter a start price above 0';
+    let id = name.toUpperCase().replace(/\(OTC\)/, '').replace(/[^A-Z0-9]/g, '').slice(0, 20) + '_OTC';
+    if (id === '_OTC') return am.textContent = 'Name needs letters or numbers';
+    if (data.some(d => d.pair.id === id)) return am.textContent = 'A market with this name already exists';
+    const c = { id, name: /OTC/i.test(name) ? name : name + ' (OTC)', cat, base, dp: +document.getElementById('aDp').value, vol: VOLBASE[cat], pay: +document.getElementById('aPay').value, pay5: +document.getElementById('aPay5').value, trend: 'flat', strength: 3, enabled: true, days: [0, 1, 2, 3, 4, 5, 6], t_from: '00:00', t_to: '23:59', sort: (data.length + 1) * 10 };
+    const r = await call('bx_otc_save', { u: cred.u, p: cred.p, c });
+    if (!r.ok) return am.textContent = r.error;
+    box.innerHTML = ''; await refresh(); render();
+  };
+}
+function changePw() {
+  const np = prompt('New password (min 8 characters)'); if (!np) return;
+  if (np.length < 8) return alert('Password must be at least 8 characters');
+  if (prompt('Type the new password again') !== np) return alert('Passwords do not match');
+  call('bx_admin_passwd', { u: cred.u, p: cred.p, newp: np }).then(r => {
+    if (!r.ok) return alert(r.error);
+    cred.p = np; sessionStorage.setItem(CRED, JSON.stringify(cred)); alert('Password changed');
+  });
+}
+start();
+})();
+</script>
+</body>
+</html>

@@ -40,9 +40,10 @@ const PAIRS = [
 ];
 const P = Object.fromEntries(PAIRS.map(p => [p.id, p]));
 const CATS = [['forex','CURRENCIES'],['crypto','CRYPTO'],['commodities','COMMODITIES'],['stocks','STOCKS']];
-const FLAG = { eu:'#003399', us:'#B22234', gb:'#012169', jp:'#fff', au:'#00247D', ca:'#fff', ch:'#D52B1E' };
-const FLAGTXT = { eu:'★', us:'US', gb:'UK', jp:'●', au:'AU', ca:'🍁', ch:'+' };
-const FLAGFG = { eu:'#FFCC00', us:'#fff', gb:'#fff', jp:'#BC002D', au:'#fff', ca:'#D80621', ch:'#fff' };
+const FLAG = { eu:'#003399', us:'#B22234', gb:'#012169', jp:'#fff', au:'#00247D', ca:'#fff', ch:'#D52B1E', in:'#FF9933', cn:'#DE2910', br:'#009C3B', mx:'#006847', ng:'#008751', ae:'#00732F', sa:'#006C35', tr:'#E30A17', za:'#007A4D', ru:'#0039A6', nz:'#00247D', sg:'#EF3340', hk:'#DE2910', kr:'#fff', pk:'#01411C', bd:'#006A4E', eg:'#CE1126', id:'#CE1126', th:'#2D2A4A', ar:'#74ACDF', kz:'#00AFCA', ua:'#0057B7', my:'#010066', ph:'#0038A8', vn:'#DA251D', cl:'#D52B1E', co:'#FCD116', qa:'#8A1538', kw:'#007A3D', jo:'#000', ma:'#C1272D', dz:'#006233', ke:'#000', no:'#BA0C2F', se:'#006AA7', pl:'#DC143C', hu:'#436F4D', cz:'#11457E' };
+const FLAGTXT = { eu:'★', us:'US', gb:'UK', jp:'●', au:'AU', ca:'🍁', ch:'+', kr:'☯' };
+const FLAGFG = { eu:'#FFCC00', us:'#fff', gb:'#fff', jp:'#BC002D', au:'#fff', ca:'#D80621', ch:'#fff', in:'#fff', co:'#003893', kr:'#CD2E3A', ar:'#fff' };
+const CCY = { EUR:'eu', USD:'us', GBP:'gb', JPY:'jp', AUD:'au', CAD:'ca', CHF:'ch', INR:'in', CNY:'cn', CNH:'cn', BRL:'br', MXN:'mx', NGN:'ng', AED:'ae', SAR:'sa', TRY:'tr', ZAR:'za', RUB:'ru', NZD:'nz', SGD:'sg', HKD:'hk', KRW:'kr', PKR:'pk', BDT:'bd', EGP:'eg', IDR:'id', THB:'th', ARS:'ar', KZT:'kz', UAH:'ua', MYR:'my', PHP:'ph', VND:'vn', CLP:'cl', COP:'co', QAR:'qa', KWD:'kw', JOD:'jo', MAD:'ma', DZD:'dz', KES:'ke', NOK:'no', SEK:'se', PLN:'pl', HUF:'hu', CZK:'cz' };
 
 const TFS = [[5,'5s'],[10,'10s'],[15,'15s'],[30,'30s'],[60,'1m'],[120,'2m'],[180,'3m'],[300,'5m'],[600,'10m'],[900,'15m'],[1800,'30m'],[3600,'1h'],[14400,'4h'],[86400,'1d']];
 const TIMERS = [5,10,15,30,60,120,300,600,900,1800,3600,7200];
@@ -66,7 +67,8 @@ const st = Object.assign({
   theme: 'light', sound: true, tnotes: true, refills: [], tickets: [], sortBy: 'name', tour: false, readAt: 0,
 }, LS.get(KEY, {}));
 if (!st.ui4) { st.theme = 'light'; st.ui4 = 1; }
-if (!P[st.pair]) st.pair = 'EURUSD';
+let wantPair = null;
+if (!P[st.pair]) { if (/_OTC$/.test(st.pair)) wantPair = st.pair; st.pair = 'EURUSD'; }
 if (Array.isArray(st.ind)) delete st.ind;
 if (!Array.isArray(st.inds)) st.inds = [];
 if (!st.draws || typeof st.draws !== 'object') st.draws = {};
@@ -92,8 +94,8 @@ const payFor = (p, dur) => dur >= 300 ? p.pay5 : p.pay;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function ico(p, sz) {
   sz = sz || 26;
-  if (p.f) return '<span class="flags" style="--s:' + sz + 'px">' + p.f.map(c => '<i style="background:' + FLAG[c] + ';color:' + FLAGFG[c] + '">' + FLAGTXT[c] + '</i>').join('') + '</span>';
-  return '<span class="cico" style="--s:' + sz + 'px;background:' + p.ico[0] + '">' + p.ico[1] + '</span>';
+  if (p.f) return '<span class="flags" style="--s:' + sz + 'px">' + p.f.map(c => '<i style="background:' + (FLAG[c] || '#888') + ';color:' + (FLAGFG[c] || '#fff') + '">' + (FLAGTXT[c] || c.toUpperCase()) + '</i>').join('') + '</span>';
+  return '<span class="cico" style="--s:' + sz + 'px;background:' + p.ico[0] + '">' + esc(p.ico[1]) + '</span>';
 }
 const ICON = {
   chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 6 6 6-6 6"/></svg>',
@@ -109,6 +111,8 @@ const ICON = {
 };
 
 // ---------- market data ----------
+const isOtc = p => p && p.src === 'otc';
+const otcOpen = p => !isOtc(p) || BXO.isOpen(p.otc);
 const M = {};
 PAIRS.forEach(p => M[p.id] = { price: null, chg: null, ts: 0, ticks: [], dead: false });
 const listeners = new Set();
@@ -120,7 +124,7 @@ function tick(id, price, chg) {
   if (m.ticks.length > 9000) m.ticks.splice(0, m.ticks.length - 8000);
   listeners.forEach(f => f(id, price, now));
 }
-const feed = { binance: 'connecting', kraken: 'connecting' };
+const feed = { binance: 'connecting', kraken: 'connecting', otc: 'connecting' };
 function setFeed(src, s) { feed[src] = s; }
 
 const BN_REST = 'https://data-api.binance.vision/api/v3/klines';
@@ -284,6 +288,63 @@ function updInd(force) {
   indObjs.forEach(o => { const d = DEFS[o.inst.k]; let specs = []; try { specs = d.calc(base, o.inst.p, st.tf, o.inst.c); } catch (e) {} specs.forEach((sp, i) => { if (o.series[i]) o.series[i].setData(shiftData(sp.data)); }); });
 }
 
+// ---------- OTC markets (simulated, set from the admin panel) ----------
+const BXO = window.BXO;
+const OTC_COLORS = ['#7C4DFF', '#00A3A3', '#E8833A', '#3D7BFD', '#C2185B', '#2E7D32'];
+function otcIcon(row) {
+  const m = /^([A-Z]{3})\/([A-Z]{3})/.exec(row.name || '');
+  if (m && CCY[m[1]] && CCY[m[2]]) return { f: [CCY[m[1]], CCY[m[2]]] };
+  if (row.ico && /^#[0-9a-fA-F]{6}\|.{1,2}$/.test(row.ico)) { const [c, t] = row.ico.split('|'); return { ico: [c, t] }; }
+  return { ico: [OTC_COLORS[Math.abs(BXO.seedOf(row.id)) % OTC_COLORS.length], (row.name || '?').trim()[0].toUpperCase()] };
+}
+function applyOtc(list) {
+  const seen = new Set();
+  list.forEach(({ pair: row, segs }) => {
+    seen.add(row.id);
+    let p = P[row.id];
+    if (!p) { p = { id: row.id, src: 'otc' }; PAIRS.push(p); P[row.id] = p; M[row.id] = { price: null, chg: null, ts: 0, ticks: [], dead: false }; }
+    const sig = JSON.stringify(segs) + row.base;
+    Object.assign(p, { name: row.name, cat: row.cat, dp: row.dp, pay: row.pay, pay5: row.pay5, otc: row, sort: row.sort }, otcIcon(row));
+    if (p.sig !== sig) {
+      const first = !p.model; p.model = BXO.prep(row, segs); p.sig = sig;
+      if (!first && st.pair === p.id) reloadOtcChart();
+    }
+  });
+  for (let i = PAIRS.length - 1; i >= 0; i--) {
+    const p = PAIRS[i]; if (!isOtc(p) || seen.has(p.id)) continue;
+    PAIRS.splice(i, 1); delete P[p.id];
+    if (st.pair === p.id) { st.pair = 'EURUSD'; save(); loadPair(); }
+  }
+  feed.otc = 'ok';
+}
+let otcReloadT = 0;
+function reloadOtcChart() {
+  // admin changed the market: recalc history so the chart matches every other screen
+  clearTimeout(otcReloadT);
+  otcReloadT = setTimeout(() => { const p = P[st.pair]; if (!isOtc(p)) return; base = otcHistory(p, st.tf); series.setData(seriesData()); buildInd(); refreshMarkers(); }, 50);
+}
+function otcHistory(p, tf) {
+  const now = Date.now() / 1000;
+  return BXO.candles(p.model, tf, now - tf * 300, Math.floor(now));
+}
+const otcPrice = (p, ms) => BXO.priceAt(p.model, ms / 1000);
+let otcLoaded = false;
+async function otcSync() {
+  try { applyOtc(await BXO.load()); otcLoaded = true; }
+  catch (e) { if (feed.otc !== 'ok') feed.otc = 'down'; }
+}
+let otcChgT = 0;
+setInterval(() => {
+  const now = Date.now(), doChg = now - otcChgT > 10000; if (doChg) otcChgT = now;
+  PAIRS.forEach(p => {
+    if (!isOtc(p) || !p.model) return;
+    if (!BXO.isOpen(p.otc) && p.id !== st.pair) return;
+    if (!BXO.isOpen(p.otc)) { if (M[p.id].price == null) tick(p.id, otcPrice(p, now)); return; }
+    const v = otcPrice(p, now);
+    tick(p.id, v, doChg ? (v / otcPrice(p, now - 86400000) - 1) * 100 : null);
+  });
+}, 250);
+
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
   $('#pName').textContent = p.name; $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
@@ -293,7 +354,7 @@ async function loadPair() {
   makeSeries(); buildInd();
   let c = [];
   for (let attempt = 0; attempt < 3 && seq === loadSeq; attempt++) {
-    try { c = p.src === 'binance' ? await binanceHistory(p, st.tf) : await krakenHistory(p, st.tf); break; }
+    try { c = isOtc(p) ? otcHistory(p, st.tf) : p.src === 'binance' ? await binanceHistory(p, st.tf) : await krakenHistory(p, st.tf); break; }
     catch (e) { await new Promise(r => setTimeout(r, 1500)); }
   }
   if (seq !== loadSeq) return;
@@ -452,7 +513,7 @@ function canTrade(amt) {
 function openTrade(pairId, dir, amt, closeT) {
   const p = P[pairId], m = M[pairId];
   const dur = (closeT - Date.now()) / 1000;
-  const t = { id: uid(), pair: p.id, dir, amt, pay: payFor(p, dur), open: m.price, openT: Date.now(), closeT, status: 'open', cur: st.cur };
+  const t = { id: uid(), pair: p.id, dir, amt, pay: payFor(p, dur), open: isOtc(p) ? +m.price.toFixed(p.dp) : m.price, openT: Date.now(), closeT, status: 'open', cur: st.cur };
   st.balance = Math.round((st.balance - amt) * 100) / 100;
   st.trades.unshift(t); if (st.trades.length > 500) st.trades.length = 500;
   save(); updBal(); renderTrades(); beep('open');
@@ -460,20 +521,28 @@ function openTrade(pairId, dir, amt, closeT) {
 }
 function place(dir) {
   const p = P[st.pair], m = M[p.id];
+  if (!otcOpen(p)) return toast('Market closed', p.name + ' is closed right now. ' + otcHours(p), '');
   if (m.price == null || Date.now() - m.ts > 30000) return toast('No live price', 'Waiting for market data for ' + p.name + '.', '');
   const amt = curAmt(); if (!canTrade(amt)) return;
   const t = openTrade(p.id, dir, amt, expiryTs());
   if (st.tnotes) toast((dir === 'up' ? 'Buy ' : 'Sell ') + p.name, money(amt) + ' at ' + fmtP(t.open, p.dp), '');
 }
+function otcHours(p) {
+  if (!isOtc(p)) return '';
+  const o = p.otc, all = (o.days || []).length === 7, D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  if (!o.enabled) return 'Switched off by Bintex.';
+  return 'Open ' + (all ? 'every day' : (o.days || []).map(d => D[d]).join(', ')) + ', ' + o.t_from + '–' + o.t_to + ' IST.';
+}
 function checkPending() {
   if (!st.pending.length) return;
   const now = Date.now(); let changed = false;
   st.pending = st.pending.filter(o => {
+    if (!P[o.pair]) { if (otcLoaded) { changed = true; return false; } return true; }
     const m = M[o.pair]; let hit = false;
     if (o.exp && now > o.exp) { note('Pending order expired', P[o.pair].name + ' · ' + money(o.amt)); changed = true; return false; }
     if (o.kind === 'time') hit = now >= o.at;
     else if (m.price != null) { if (o.side == null) o.side = m.price < o.quote ? 'below' : 'above'; hit = o.side === 'below' ? m.price >= o.quote : m.price <= o.quote; }
-    if (!hit || m.price == null || now - m.ts > 30000) return true;
+    if (!hit || m.price == null || now - m.ts > 30000 || !otcOpen(P[o.pair])) return true;
     changed = true;
     if (!canTrade(o.amt)) { note('Pending order cancelled', P[o.pair].name + ': not enough balance or limit reached'); return false; }
     openTrade(o.pair, o.dir, o.amt, now + o.dur * 1000);
@@ -486,8 +555,9 @@ function settle() {
   const now = Date.now(); let changed = false;
   st.trades.forEach(t => {
     if (t.status !== 'open' || now < t.closeT) return;
+    if (!P[t.pair]) { if (otcLoaded) { t.status = 'tie'; t.profit = 0; t.close = t.open; st.balance = Math.round((st.balance + t.amt) * 100) / 100; note('Trade refunded', t.pair.replace('_OTC', '') + ' (OTC) was removed by Bintex · ' + money(t.amt)); changed = true; } return; }
     const m = M[t.pair]; if (!m || m.price == null) return;
-    t.close = m.price; const diff = t.close - t.open;
+    const sp = P[t.pair]; t.close = isOtc(sp) && sp.model ? +otcPrice(sp, t.closeT).toFixed(sp.dp) : m.price; const diff = t.close - t.open;
     if (diff === 0) { t.status = 'tie'; t.profit = 0; st.balance += t.amt; }
     else if ((diff > 0) === (t.dir === 'up')) { t.status = 'win'; t.profit = Math.round(t.amt * t.pay) / 100; st.balance += t.amt + t.profit; }
     else { t.status = 'loss'; t.profit = -t.amt; }
@@ -632,12 +702,14 @@ function indSettings(k, inst) {
 let pairCat = P[st.pair].cat, pairQ = '', favOnly = false;
 function pairList() {
   const q = pairQ.toLowerCase();
-  if (pairCat === 'stocks' && !favOnly) return '<p class="empty">Stock quotes are not connected yet.<br><small>Free real-time stock data needs a licensed feed. Coming later.</small></p>';
+  if (pairCat === 'stocks' && !favOnly && !PAIRS.some(p => p.cat === 'stocks')) return '<p class="empty">Stock quotes are not connected yet.<br><small>Free real-time stock data needs a licensed feed. Coming later.</small></p>';
   const list = PAIRS.filter(p => (favOnly ? st.favs.includes(p.id) : p.cat === pairCat) && (!q || (p.name + p.id).toLowerCase().includes(q)));
   const sb = st.sortBy;
-  list.sort((a, b) => sb === 'profit' ? b.pay - a.pay : sb === 'change' ? (M[b.id].chg || 0) - (M[a.id].chg || 0) : a.name.localeCompare(b.name));
+  list.sort((a, b) => sb === 'profit' ? b.pay - a.pay : sb === 'change' ? (M[b.id].chg || 0) - (M[a.id].chg || 0) : (otcOpen(b) - otcOpen(a)) || (isOtc(b) - isOtc(a)) || a.name.localeCompare(b.name));
   return list.map(p => {
     const m = M[p.id], ch = m.chg;
+    if (!otcOpen(p)) return '<div class="prow closed" data-pick="' + p.id + '" role="button" tabindex="0"><button class="star ' + (st.favs.includes(p.id) ? 'on' : '') + '" data-fav="' + p.id + '" aria-label="Favourite">' + (st.favs.includes(p.id) ? '★' : '☆') + '</button>' + ico(p, 30) +
+      '<span class="nm"><b>' + esc(p.name) + '</b><small>' + esc(otcHours(p)) + '</small></span><span class="ch"><small class="cl">Closed</small></span></div>';
     return '<div class="prow" data-pick="' + p.id + '" role="button" tabindex="0"><button class="star ' + (st.favs.includes(p.id) ? 'on' : '') + '" data-fav="' + p.id + '" aria-label="Favourite">' + (st.favs.includes(p.id) ? '★' : '☆') + '</button>' + ico(p, 30) +
       '<span class="nm"><b>' + esc(p.name) + '</b><small>Profit 1+ min <em>' + p.pay + '%</em> &nbsp; 5+ min <em>' + p.pay5 + '%</em></small></span>' +
       '<span class="ch ' + (ch == null ? '' : ch >= 0 ? 'up' : 'dn') + '">' + (m.dead ? '<small>n/a</small>' : ch == null ? '<small>' + (m.price == null ? '…' : fmtP(m.price, p.dp)) + '</small>' : '<i>' + (ch >= 0 ? ICON.up : ICON.dn) + '</i>' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%') + '</span></div>';
@@ -723,7 +795,7 @@ function openPending() {
                     : '<label class="ofld"><span>Time:</span><input id="pt1" type="time" value="' + tv + '"></label>') +
     '<label class="ofld"><span>Period:</span><select id="pd1">' + PERIODS.map(([s, l]) => '<option value="' + s + '"' + (s === 60 ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>' +
     '<div class="ofld amtf"><span>Investment</span><div class="amt"><button class="pm" id="pm1" aria-label="Decrease">−</button><input id="pa1" inputmode="decimal" value="' + pAmt + '" aria-label="Investment"><em>' + (pPct ? '%' : C().sym) + '</em><button class="pm" id="pp1" aria-label="Increase">+</button></div><button class="switch" id="psw">SWITCH</button></div>' +
-    '<div class="bs"><button class="buy" data-pdir="up">' + ICON.clock + '<span>Buy</span><i>' + ICON.up + '</i></button><button class="sell" data-pdir="down">' + ICON.clock + '<span>Sell</span><i>' + ICON.dn + '</i></button></div>' +
+    '<div class="bs"><button class="sell" data-pdir="down">' + ICON.clock + '<span>Sell</span><i>' + ICON.dn + '</i></button><button class="buy" data-pdir="up">' + ICON.clock + '<span>Buy</span><i>' + ICON.up + '</i></button></div>' +
     '<button class="how" id="howBtn">HOW IT WORKS?</button><p class="mnote" id="howTxt" hidden>A pending order waits and opens a normal trade automatically: <b>Quote</b> — when the price reaches your quote; <b>Time</b> — at the time you choose. The trade then runs for the chosen period. Money is only taken when the trade opens. Orders that don\'t open within 24 hours are removed.</p>' +
     (st.pending.length ? '<div class="grp">WAITING (' + st.pending.length + ')</div>' + st.pending.map(pendingRow).join('') : ''));
   const box = $('#modalBox');
@@ -936,7 +1008,7 @@ function openMore() {
 }
 function openTradesPage() { openSheet('Trades', '<div class="grp">PENDING (' + st.pending.length + ')</div>' + (st.pending.length ? tradesHtml('pending') : '<p class="empty sm">No pending orders</p>') + '<div class="grp">TRADES</div>' + tradesHtml('trades'), 'more'); curView = 'more-trades'; }
 function openMarket() {
-  const rows = () => PAIRS.slice().sort((a, b) => Math.abs(M[b.id].chg || 0) - Math.abs(M[a.id].chg || 0)).map(p => { const m = M[p.id]; return '<div class="prow" data-mk="' + p.id + '" role="button" tabindex="0">' + ico(p, 28) + '<span class="nm"><b>' + esc(p.name) + '</b><small>' + (p.src === 'binance' ? 'Binance' : 'Kraken') + ' · live</small></span><span class="px"><b>' + fmtP(m.price, p.dp) + '</b><small class="' + ((m.chg || 0) >= 0 ? 'up' : 'dn') + '">' + (m.chg == null ? '' : (m.chg >= 0 ? '+' : '') + m.chg.toFixed(2) + '% 24h') + '</small></span></div>'; }).join('');
+  const rows = () => PAIRS.slice().sort((a, b) => Math.abs(M[b.id].chg || 0) - Math.abs(M[a.id].chg || 0)).map(p => { const m = M[p.id]; return '<div class="prow" data-mk="' + p.id + '" role="button" tabindex="0">' + ico(p, 28) + '<span class="nm"><b>' + esc(p.name) + '</b><small>' + (isOtc(p) ? (otcOpen(p) ? 'OTC · simulated' : 'OTC · closed') : (p.src === 'binance' ? 'Binance' : 'Kraken') + ' · live') + '</small></span><span class="px"><b>' + fmtP(m.price, p.dp) + '</b><small class="' + ((m.chg || 0) >= 0 ? 'up' : 'dn') + '">' + (m.chg == null ? '' : (m.chg >= 0 ? '+' : '') + m.chg.toFixed(2) + '% 24h') + '</small></span></div>'; }).join('');
   openSheet('Market', '<p class="mnote">Live prices, biggest moves first. Tap to open the chart.</p><div id="mkl">' + rows() + '</div>', 'more');
   $('#mkl').onclick = e => { const r = e.target.closest('[data-mk]'); if (r) { st.pair = r.dataset.mk; save(); closeSheet(); loadPair(); } };
   clearInterval(openMarket.t); openMarket.t = setInterval(() => { if ($('#sheet').hidden || !$('#mkl')) return clearInterval(openMarket.t); $('#mkl').innerHTML = rows(); }, 2000);
@@ -987,7 +1059,7 @@ document.querySelectorAll('.nav button').forEach(b => b.onclick = () => {
 // pair info
 $('#infoBtn').onclick = () => {
   const p = P[st.pair], m = M[p.id];
-  openModal('<div class="mh"><b>' + esc(p.name) + '</b><button class="x" data-mclose aria-label="Close">✕</button></div><div class="kv"><span>Data source</span><b>' + (p.src === 'binance' ? 'Binance (live)' : 'Kraken (live)') + '</b><span>Status</span><b>' + (m.dead ? 'Not available' : feed[p.src] === 'ok' ? 'Live' : feed[p.src] === 'down' ? 'Reconnecting' : 'Connecting') + '</b><span>Price</span><b>' + fmtP(m.price, p.dp) + '</b><span>Profit, under 5 min</span><b>' + p.pay + '%</b><span>Profit, 5 min and more</span><b>' + p.pay5 + '%</b><span>Investment</span><b>' + money0(C().min) + ' – ' + money0(C().max) + '</b><span>Trade time</span><b>5 sec – 4 hours</b></div>');
+  openModal('<div class="mh"><b>' + esc(p.name) + '</b><button class="x" data-mclose aria-label="Close">✕</button></div><div class="kv"><span>Data source</span><b>' + (isOtc(p) ? 'OTC — simulated by Bintex' : p.src === 'binance' ? 'Binance (live)' : 'Kraken (live)') + '</b><span>Status</span><b>' + (isOtc(p) ? (otcOpen(p) ? 'Open' : 'Closed') : m.dead ? 'Not available' : feed[p.src] === 'ok' ? 'Live' : feed[p.src] === 'down' ? 'Reconnecting' : 'Connecting') + '</b>' + (isOtc(p) ? '<span>Hours</span><b>' + esc(otcHours(p).replace(/^Open /, '')) + '</b>' : '') + '<span>Price</span><b>' + fmtP(m.price, p.dp) + '</b><span>Profit, under 5 min</span><b>' + p.pay + '%</b><span>Profit, 5 min and more</span><b>' + p.pay5 + '%</b><span>Investment</span><b>' + money0(C().min) + ' – ' + money0(C().max) + '</b><span>Trade time</span><b>5 sec – 4 hours</b></div>' + (isOtc(p) ? '<p class="mnote">OTC markets are not traded on an exchange. Bintex generates this price with a fixed formula, so every trader sees the same chart.</p>' : ''));
 };
 
 // ---------- tutorial ----------
@@ -1028,6 +1100,10 @@ setInterval(updTournBadge, 5000);
 // ---------- start ----------
 updBal(); updBell(); updPendingUi(); renderTrades(); updTypeIco(); updTournBadge();
 binanceConnect(); krakenConnect();
-loadPair();
+Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
+  if (wantPair && P[wantPair]) { st.pair = wantPair; pairCat = P[st.pair].cat; }
+  loadPair();
+});
+setInterval(otcSync, 10000);
 if (!st.tour) setTimeout(() => startTour(0), 1200);
 })();
