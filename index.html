@@ -3,105 +3,144 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bintex — Trade with clarity</title>
+<title>Bintex — Trade smarter</title>
 <meta name="description" content="Bintex trading platform. Free $10,000 demo, $10 minimum deposit, 24/7 support.">
 <meta name="theme-color" content="#050A24">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;600&family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#050A24;--bg2:#0A1236;--card:#0E1842;--line:rgba(120,160,255,.16);--text:#EAF0FF;--muted:#9AA8D4;--cyan:#19C3FF;--grad:linear-gradient(135deg,#1E6BFF,#19C3FF);--warn:#FFB547}
+:root{--bg:#050A24;--bg2:#081032;--card:#0E1842;--line:rgba(120,160,255,.14);--text:#EAF0FF;--muted:#94A3CF;--cyan:#19C3FF;--green:#2BD37E;--grad:linear-gradient(135deg,#1E6BFF,#19C3FF);--warn:#FFB547}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font:16px/1.55 Inter,"Noto Sans Devanagari",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-h1,h2,h3{font-family:Sora,"Noto Sans Devanagari",sans-serif;line-height:1.15}
+body{background:var(--bg);color:var(--text);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:Sora,sans-serif;line-height:1.15;letter-spacing:-.015em}
 img{max-width:100%;height:auto;display:block}
 a{color:inherit}
 .wrap{width:min(1120px,100% - 40px);margin-inline:auto}
-.btn{display:inline-flex;align-items:center;justify-content:center;padding:15px 28px;border-radius:12px;font:600 16px/1 Inter,"Noto Sans Devanagari",sans-serif;text-decoration:none;transition:box-shadow .15s,background .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:15px 28px;border-radius:12px;font:600 16px/1 Inter,sans-serif;text-decoration:none;transition:box-shadow .2s,background .2s,transform .2s}
+.btn:hover{transform:translateY(-1px)}
 .btn-p{background:var(--grad);color:#fff;box-shadow:0 8px 28px rgba(30,107,255,.4)}
-.btn-p:hover{box-shadow:0 10px 34px rgba(25,195,255,.55)}
-.btn-g{border:1px solid rgba(160,190,255,.35);color:var(--text)}
+.btn-p:hover{box-shadow:0 12px 36px rgba(25,195,255,.55)}
+.btn-g{border:1px solid rgba(160,190,255,.3);color:var(--text)}
 .btn-g:hover{background:rgba(255,255,255,.06)}
-.btn:focus-visible,.lang button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.btn:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 .row{display:flex;flex-wrap:wrap;gap:12px}
+.eyebrow{font:600 12px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+section{padding:96px 0}
+.head{text-align:center;max-width:620px;margin:0 auto 48px}
+.head h2{font-size:clamp(28px,4vw,42px);margin-top:10px}
 
-header{position:sticky;top:0;z-index:20;background:rgba(5,10,36,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;gap:14px;height:64px}
-.logo{display:flex;align-items:center;gap:10px;margin-right:auto}
-.logo .ic{width:34px;height:34px;border-radius:9px}
-.logo .wm{height:20px;width:auto}
-.lang{display:flex;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:3px}
-.lang button{background:none;border:0;color:var(--muted);font:600 13px Inter,"Noto Sans Devanagari",sans-serif;padding:7px 10px;border-radius:7px;cursor:pointer}
-.lang button[aria-pressed=true]{background:var(--grad);color:#fff}
-.nav .btn{padding:11px 18px;font-size:14px}
+/* header */
+header{position:fixed;inset:0 0 auto;z-index:20;transition:background .25s,border-color .25s;border-bottom:1px solid transparent}
+header.solid{background:rgba(5,10,36,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line)}
+.nav{display:flex;align-items:center;gap:10px;height:72px}
+.nav .wm{height:24px;width:auto;margin-right:auto}
+.nav .btn{padding:11px 20px;font-size:14px}
+.nav .login{background:none;color:var(--text);border:0;box-shadow:none}
+.nav .login:hover{color:var(--cyan)}
 
-.hero{padding:48px 0 24px;position:relative}
-.hero-g{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center}
-.hero h1{font-size:clamp(38px,5.6vw,62px);font-weight:800}
+/* hero */
+.hero{min-height:100svh;display:flex;align-items:center;padding:110px 0 60px;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-30% -20% auto auto;width:900px;height:900px;background:radial-gradient(closest-side,rgba(30,107,255,.28),transparent);pointer-events:none}
+.hero-g{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;position:relative}
+.hero h1{font-size:clamp(42px,6vw,72px);font-weight:800}
 .hero h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{color:var(--muted);font-size:18px;margin:16px 0 26px;max-width:460px}
+.hero p{color:var(--muted);font-size:19px;margin:20px 0 32px;max-width:440px}
 .hero img{width:100%;max-width:500px;margin-inline:auto}
-.risk{margin-top:22px;font-size:13px;color:#E8CFA0;display:flex;gap:8px;align-items:flex-start}
-.risk::before{content:"⚠";color:var(--warn)}
+.risk{margin-top:24px;font-size:13px;color:#D9C29A;opacity:.9}
+.risk::before{content:"⚠ ";color:var(--warn)}
+.scroll{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:26px;height:42px;border:2px solid rgba(160,190,255,.35);border-radius:14px}
+.scroll::after{content:"";position:absolute;left:50%;top:8px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:var(--cyan);animation:wheel 1.6s infinite}
+@keyframes wheel{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:0;transform:translateY(12px)}}
 
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:40px 0 64px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 18px;text-align:center}
-.tile img{width:84px;height:84px;margin:0 auto 10px}
-.tile b{display:block;font:800 26px Sora,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* stats */
+.stats{padding:0 0 96px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tile{background:linear-gradient(180deg,#101C4C,#0B1438);border:1px solid var(--line);border-radius:20px;padding:26px 18px;text-align:center;transition:border-color .2s,transform .2s}
+.tile:hover{border-color:rgba(25,195,255,.45);transform:translateY(-3px)}
+.tile img{width:80px;height:80px;margin:0 auto 12px}
+.tile b{display:block;font:800 28px Sora,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tile span{color:var(--muted);font-size:15px}
-.tile small{display:block;color:#7F8CB8;font-size:12px;margin-top:6px}
+.tile small{display:block;color:#75839F;font-size:12px;margin-top:6px}
 
-.cta{text-align:center;padding:60px 0 70px;background:radial-gradient(ellipse at center,rgba(30,107,255,.25),transparent 70%)}
-.cta h2{font-size:clamp(28px,4vw,40px);margin-bottom:22px}
+/* steps */
+.steps{background:var(--bg2)}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;position:relative}
+.st::before{content:"";position:absolute;top:58px;left:16%;right:16%;height:2px;background:linear-gradient(90deg,transparent,rgba(25,195,255,.5),transparent)}
+.step{text-align:center;position:relative}
+.step img{width:116px;height:116px;margin:0 auto 18px;background:var(--bg2);border-radius:50%}
+.step i{font:600 12px Inter,sans-serif;font-style:normal;color:var(--cyan);letter-spacing:.12em}
+.step h3{font-size:21px;margin:6px 0 6px}
+.step p{color:var(--muted);font-size:15px}
+
+/* platform */
+.plat{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.plat h2{font-size:clamp(28px,4vw,42px);margin:10px 0 22px}
+.checks{list-style:none;display:grid;gap:14px}
+.checks li{display:flex;gap:12px;align-items:center;font-size:17px}
+.checks li::before{content:"";flex:none;width:26px;height:26px;border-radius:50%;background:rgba(43,211,126,.15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-9' fill='none' stroke='%232BD37E' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/16px no-repeat}
+
+/* cta */
+.cta{text-align:center}
+.cta .box{background:linear-gradient(135deg,rgba(30,107,255,.22),rgba(25,195,255,.08));border:1px solid rgba(25,195,255,.28);border-radius:28px;padding:64px 24px}
+.cta h2{font-size:clamp(30px,4.4vw,46px)}
+.cta p{color:var(--muted);margin:12px 0 28px}
 .cta .row{justify-content:center}
 
-footer{border-top:1px solid var(--line);padding:32px 0 calc(32px + env(safe-area-inset-bottom));font-size:13px;color:var(--muted);display:grid;gap:10px}
-footer .links{display:flex;flex-wrap:wrap;gap:6px 18px}
-footer .links a{text-decoration:none}
+footer{border-top:1px solid var(--line);padding:40px 0 calc(36px + env(safe-area-inset-bottom));font-size:13px;color:var(--muted)}
+.f{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.f .wm{height:20px;width:auto}
+.f nav{display:flex;gap:20px;flex-wrap:wrap}
+.f nav a{text-decoration:none}
+.f nav a:hover{color:var(--text)}
+footer p{max-width:900px;line-height:1.7}
 .mcta{display:none}
 
-@media (max-width:860px){
-  .hero-g{grid-template-columns:1fr;text-align:center}
+/* scroll reveal */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}
+
+@media (max-width:880px){
+  .hero{min-height:auto;padding-top:100px}
+  .hero-g,.plat{grid-template-columns:1fr;text-align:center}
   .hero p{margin-inline:auto}
-  .hero .row{justify-content:center}
-  .risk{justify-content:center;text-align:left}
+  .hero .row,.plat .row{justify-content:center}
+  .checks{justify-content:center;text-align:left;width:max-content;margin-inline:auto}
   .tiles{grid-template-columns:1fr 1fr}
+  .st{grid-template-columns:1fr;gap:36px}
+  .st::before{display:none}
+  .scroll{display:none}
+  .plat img{order:-1}
 }
 @media (max-width:560px){
-  .hero{padding-top:28px}
-  .nav .btn{display:none}
+  section{padding:72px 0}
+  .stats{padding-bottom:72px}
+  .nav .btn-p{display:none}
   .row .btn{flex:1 1 100%}
-  .hero img{max-width:340px}
+  .hero img{max-width:330px}
   .tiles{gap:12px}
-  .tile{padding:18px 12px}
-  .tile img{width:64px;height:64px}
+  .tile{padding:20px 10px}
+  .tile img{width:60px;height:60px}
   .tile b{font-size:22px}
-  .mcta{display:flex;gap:10px;position:fixed;inset:auto 0 0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(5,10,36,.95);border-top:1px solid var(--line)}
+  .cta .box{padding:44px 18px}
+  .mcta{display:flex;gap:10px;position:fixed;inset:auto 0 0;z-index:30;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(5,10,36,.95);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .3s}
+  .mcta.on{transform:none}
   .mcta .btn{flex:1;padding:14px 8px;font-size:15px}
   footer{padding-bottom:100px}
 }
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rv{opacity:1;transform:none;transition:none}.scroll::after{animation:none}}
 </style>
 </head>
 <body>
-<script>
-/* SETTINGS — khaali ("") chhodoge to wo cheez page par nahi dikhegi */
-const CONFIG = {
-  signupUrl: "", demoUrl: "", telegram: "",
-  minDeposit: "$10", demoBalance: "$10,000", bonusPct: 30, bonusMin: "$100",
-  company: "", address: "", licence: "",
-  restricted: "USA, Canada, UK, EEA, Israel, Hong Kong, Russia",
-  termsUrl: "", privacyUrl: ""
-};
-</script>
-
-<header>
+<header id="hdr">
   <div class="wrap nav">
-    <a class="logo" href="#top" aria-label="Bintex"><img class="ic" src="assets/icon-192.png" alt=""><img class="wm" src="assets/wordmark-light.png" alt="Bintex"></a>
-    <div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="hi" aria-pressed="false">हिन्दी</button></div>
-    <a class="btn btn-p" data-go="signup" href="#" data-i="open">Open account</a>
+    <a href="#top" aria-label="Bintex home" style="margin-right:auto"><img class="wm" src="assets/wordmark-light.png" alt="Bintex" width="129" height="24"></a>
+    <a class="btn login" href="login.html">Log in</a>
+    <a class="btn btn-p" href="register.html">Sign up</a>
   </div>
 </header>
 
@@ -109,83 +148,91 @@ const CONFIG = {
   <section class="hero">
     <div class="wrap hero-g">
       <div>
-        <h1 data-i="h1">Trade smarter. <span>Start free.</span></h1>
-        <p data-i="sub">Practise on a free {demoBalance} demo. Go live from {minDeposit}.</p>
-        <div class="row">
-          <a class="btn btn-p" data-go="demo" href="#" data-i="demo">Try free demo</a>
-          <a class="btn btn-g" data-go="signup" href="#" data-i="open">Open account</a>
+        <h1 class="rv">Trade smarter.<br><span>Start free.</span></h1>
+        <p class="rv d1">Practise on a free $10,000 demo. Go live from $10.</p>
+        <div class="row rv d2">
+          <a class="btn btn-p" href="register.html">Try free demo</a>
+          <a class="btn btn-g" href="register.html">Open account</a>
         </div>
-        <p class="risk" data-i="risk">Trading is risky. You can lose your money. 18+ only.</p>
+        <p class="risk rv d3">Trading is risky. You can lose your money. 18+ only.</p>
       </div>
-      <img src="assets/hero.svg" alt="Bintex app on a phone" width="520" height="560">
+      <img class="rv d1" src="assets/hero.svg" alt="Bintex app on a phone" width="520" height="560">
+    </div>
+    <a class="scroll" href="#stats" aria-label="Scroll down"></a>
+  </section>
+
+  <section class="stats" id="stats">
+    <div class="wrap tiles">
+      <div class="tile rv"><img src="assets/i-deposit.svg" alt=""><b>$10</b><span>Min deposit</span></div>
+      <div class="tile rv d1"><img src="assets/i-demo.svg" alt=""><b>$10,000</b><span>Free demo</span></div>
+      <div class="tile rv d2"><img src="assets/i-bonus.svg" alt=""><b>+30%</b><span>Bonus</span><small>Optional · on $100+ · T&amp;C</small></div>
+      <div class="tile rv d3"><img src="assets/i-support.svg" alt=""><b>24/7</b><span>Support</span></div>
     </div>
   </section>
 
-  <section class="wrap tiles">
-    <div class="tile"><img src="assets/i-deposit.svg" alt=""><b>{minDeposit}</b><span data-i="t1">Min deposit</span></div>
-    <div class="tile"><img src="assets/i-demo.svg" alt=""><b>{demoBalance}</b><span data-i="t2">Free demo</span></div>
-    <div class="tile"><img src="assets/i-bonus.svg" alt=""><b>+{bonusPct}%</b><span data-i="t3">Bonus</span><small data-i="t3s">Optional · on {bonusMin}+ · T&amp;C</small></div>
-    <div class="tile"><img src="assets/i-support.svg" alt=""><b>24/7</b><span data-i="t4">Support</span></div>
+  <section class="steps">
+    <div class="wrap">
+      <div class="head rv"><span class="eyebrow">How it works</span><h2>Start in 3 steps</h2></div>
+      <div class="st">
+        <div class="step rv"><img src="assets/i-user.svg" alt=""><i>STEP 1</i><h3>Sign up</h3><p>Free account in 1 minute.</p></div>
+        <div class="step rv d1"><img src="assets/i-demo.svg" alt=""><i>STEP 2</i><h3>Practise</h3><p>Learn on the free demo.</p></div>
+        <div class="step rv d2"><img src="assets/i-trade.svg" alt=""><i>STEP 3</i><h3>Trade</h3><p>Deposit from $10 and go live.</p></div>
+      </div>
+    </div>
   </section>
 
-  <section class="cta">
+  <section>
+    <div class="wrap plat">
+      <img class="rv" src="assets/devices.svg" alt="Bintex on laptop and phone" width="600" height="400">
+      <div class="rv d1">
+        <span class="eyebrow">Platform</span>
+        <h2>One account.<br>Every device.</h2>
+        <ul class="checks">
+          <li>Live charts &amp; indicators</li>
+          <li>Secure, verified accounts</li>
+          <li>Fast deposits &amp; withdrawals</li>
+          <li>Web and Android app</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta" style="padding-top:0">
     <div class="wrap">
-      <h2 data-i="ctaH">Ready to start?</h2>
-      <div class="row">
-        <a class="btn btn-p" data-go="demo" href="#" data-i="demo">Try free demo</a>
-        <a class="btn btn-g" data-go="signup" href="#" data-i="open">Open account</a>
+      <div class="box rv">
+        <h2>Ready to start?</h2>
+        <p>Free demo. No card needed.</p>
+        <div class="row">
+          <a class="btn btn-p" href="register.html">Create free account</a>
+          <a class="btn btn-g" href="login.html">Log in</a>
+        </div>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="wrap">
-  <div class="links">
-    <a data-show="termsUrl" data-href="termsUrl" href="#" data-i="terms">Terms</a>
-    <a data-show="privacyUrl" data-href="privacyUrl" href="#" data-i="privacy">Privacy</a>
-    <a data-show="telegram" data-href="telegram" href="#" target="_blank" rel="noopener">Telegram</a>
+<footer>
+  <div class="wrap">
+    <div class="f">
+      <img class="wm" src="assets/wordmark-light.png" alt="Bintex" width="108" height="20">
+      <nav><a href="login.html">Log in</a><a href="register.html">Sign up</a><a href="#top">Back to top ↑</a></nav>
+    </div>
+    <p>Not available in USA, Canada, UK, EEA, Israel, Hong Kong, Russia or to persons under 18. Trading carries a high risk of losing all your money. Past and demo results do not guarantee future results.</p>
+    <p style="margin-top:10px">© <span id="yr"></span> Bintex</p>
   </div>
-  <p id="legal" data-show="company"></p>
-  <p data-i="foot">Not available in {restricted} or under 18. Trading carries a high risk of losing all your money. Past and demo results do not guarantee future results.</p>
-  <p>© <span id="yr"></span> Bintex</p>
 </footer>
 
-<div class="mcta"><a class="btn btn-g" data-go="demo" href="#" data-i="demoS">Free demo</a><a class="btn btn-p" data-go="signup" href="#" data-i="open">Open account</a></div>
+<div class="mcta" id="mcta"><a class="btn btn-g" href="login.html">Log in</a><a class="btn btn-p" href="register.html">Sign up free</a></div>
 
 <script>
-const C = CONFIG;
-const HI = {
-  open:"अकाउंट खोलें", demo:"मुफ़्त डेमो आज़माएँ", demoS:"मुफ़्त डेमो",
-  h1:"स्मार्ट ट्रेड करें। <span>मुफ़्त शुरू करें।</span>",
-  sub:"{demoBalance} के मुफ़्त डेमो पर प्रैक्टिस करें। {minDeposit} से लाइव शुरू करें।",
-  risk:"ट्रेडिंग में जोखिम है। आप अपना पैसा खो सकते हैं। केवल 18+।",
-  t1:"न्यूनतम डिपॉज़िट", t2:"मुफ़्त डेमो", t3:"बोनस", t3s:"वैकल्पिक · {bonusMin}+ पर · शर्तें लागू", t4:"सपोर्ट",
-  ctaH:"शुरू करने के लिए तैयार?", terms:"शर्तें", privacy:"प्राइवेसी",
-  foot:"{restricted} में और 18 से कम उम्र के लिए उपलब्ध नहीं। ट्रेडिंग में पूरा पैसा डूबने का बड़ा जोखिम है। पिछले या डेमो नतीजे भविष्य की गारंटी नहीं हैं।"
-};
-const fill = s => s.replace(/\{(\w+)\}/g,(m,k)=>C[k]??m);
-document.querySelectorAll('.tile b').forEach(b=>b.textContent=fill(b.textContent));
-const EN = {}; document.querySelectorAll('[data-i]').forEach(e=>{ if(!(e.dataset.i in EN)) EN[e.dataset.i]=e.innerHTML; });
-function setLang(l){
-  const d = l==='hi' ? HI : EN;
-  document.documentElement.lang = l;
-  document.querySelectorAll('[data-i]').forEach(e=>{ const t=d[e.dataset.i]??EN[e.dataset.i]; e.innerHTML=fill(t); });
-  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.lang===l));
-  try{localStorage.setItem('bintex_lang',l)}catch(e){}
-}
-document.querySelectorAll('[data-show]').forEach(e=>{ if(!C[e.dataset.show]) e.remove(); });
-document.querySelectorAll('[data-href]').forEach(e=>e.href=C[e.dataset.href]);
-const legal=document.getElementById('legal');
-if(legal) legal.textContent=[C.company,C.address,C.licence].filter(Boolean).join(' · ');
-const qs=location.search, withQs=u=>!qs?u:u+(u.includes('?')?'&':'?')+qs.slice(1);
-document.querySelectorAll('[data-go]').forEach(a=>{
-  const u = a.dataset.go==='demo' ? (C.demoUrl||C.signupUrl) : C.signupUrl;
-  a.href = u ? withQs(u) : '#top';
-});
-document.querySelectorAll('.lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 document.getElementById('yr').textContent=new Date().getFullYear();
-let l='en'; try{ l=new URLSearchParams(qs).get('lang')||localStorage.getItem('bintex_lang')||((navigator.language||'').startsWith('hi')?'hi':'en'); }catch(e){}
-setLang(l==='hi'?'hi':'en');
+const hdr=document.getElementById('hdr'), mcta=document.getElementById('mcta');
+const onScroll=()=>{const y=scrollY>20;hdr.classList.toggle('solid',y);mcta.classList.toggle('on',scrollY>500)};
+addEventListener('scroll',onScroll,{passive:true});onScroll();
+if('IntersectionObserver' in window){
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+  document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+}else document.querySelectorAll('.rv').forEach(el=>el.classList.add('in'));
 </script>
 </body>
 </html>
