@@ -1,5 +1,5 @@
 // Bintex login/register — language, validation, password eye/strength.
-// Accounts are not connected to a server yet: on submit we show a note.
+// Demo accounts are stored only in this browser (localStorage); after sign-in we open app.html.
 (function(){
   const T = {
     en: {
@@ -10,7 +10,8 @@
       agree:"I am 18+ and accept the <a href='#'>Terms</a> and <a href='#'>Privacy Policy</a>",
       or:"or continue with", secure:"256-bit SSL secured",
       eEmail:"Enter a valid email", ePass:"Password must be at least 8 characters", ePassL:"Enter your password", eAgree:"Please accept to continue",
-      notConnected:"Account server is not connected yet. Please try again soon.",
+      notConnected:"Google and Facebook sign-in are not available in demo mode. Please use email.",
+      eExists:"An account with this email already exists. Log in instead.", eNoUser:"No account with this email on this device. Create one first.", eWrong:"Wrong password",
       risk:"Trading is risky. You can lose your money."
     },
     hi: {
@@ -21,7 +22,8 @@
       agree:"मैं 18+ हूँ और <a href='#'>शर्तें</a> व <a href='#'>प्राइवेसी पॉलिसी</a> स्वीकार करता/करती हूँ",
       or:"या इससे जारी रखें", secure:"256-bit SSL से सुरक्षित",
       eEmail:"सही ईमेल डालें", ePass:"पासवर्ड कम से कम 8 अक्षर का हो", ePassL:"पासवर्ड डालें", eAgree:"आगे बढ़ने के लिए स्वीकार करें",
-      notConnected:"अकाउंट सर्वर अभी जुड़ा नहीं है। कृपया थोड़ी देर बाद कोशिश करें।",
+      notConnected:"डेमो में Google और Facebook लॉगिन उपलब्ध नहीं है। कृपया ईमेल इस्तेमाल करें।",
+      eExists:"इस ईमेल से अकाउंट पहले से है। लॉग इन करें।", eNoUser:"इस डिवाइस पर इस ईमेल का अकाउंट नहीं है। पहले अकाउंट बनाएँ।", eWrong:"गलत पासवर्ड",
       risk:"ट्रेडिंग में जोखिम है। आप अपना पैसा खो सकते हैं।"
     }
   };
@@ -69,8 +71,11 @@
 
   const note = document.getElementById('note');
   const showNote = () => { note.innerHTML = T[lang].notConnected; note.classList.add('on'); };
-  document.querySelectorAll('.social button, #forgot').forEach(b => b.addEventListener('click', e => { e.preventDefault(); showNote(); }));
+  document.querySelectorAll('.social button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); showNote(); }));
 
+  const fg = document.getElementById('forgot');
+  if (fg) fg.addEventListener('click', e => { e.preventDefault(); note.innerHTML = lang==='hi' ? 'डेमो अकाउंट सिर्फ़ इसी डिवाइस पर सेव है। पासवर्ड भूल गए तो नया अकाउंट बना लें।' : 'Demo accounts are saved only on this device. If you forgot the password, just create a new account.'; note.classList.add('on'); });
+  try { if (localStorage.getItem('bintex_session')) location.replace('app.html'); } catch(e){}
   const form = document.getElementById('form');
   const isReg = form.dataset.mode === 'register';
   const setErr = (id, msg) => { const f = document.getElementById(id).closest('.f, .agree'); f.classList.toggle('err', !!msg); const m = f.querySelector('.msg'); if (m) m.textContent = msg || ''; return !msg; };
@@ -82,8 +87,27 @@
     let ok = setErr('email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em) ? '' : d.eEmail);
     ok = setErr('password', isReg ? (p.length >= 8 ? '' : d.ePass) : (p ? '' : d.ePassL)) && ok;
     if (isReg) ok = setErr('agree', document.getElementById('agree').checked ? '' : d.eAgree) && ok;
-    if (ok) showNote();
+    if (!ok) return;
+    finish(em.toLowerCase(), p, isReg);
   });
+  async function sha(t){ try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); } catch(e){ let h=0; for (const c of t) h=(h*31+c.charCodeAt(0))|0; return 'x'+h; } }
+  async function finish(email, pass, reg){
+    const d = T[lang];
+    let users = {}; try { users = JSON.parse(localStorage.getItem('bintex_users')||'{}'); } catch(e){}
+    const h = await sha(email + ':' + pass);
+    if (reg) {
+      if (users[email]) return setErr('email', d.eExists);
+      users[email] = { id: 80000000 + Math.floor(Math.random()*9999999), h, nick: '', promo: (document.getElementById('promo')||{}).value || '', created: Date.now() };
+    } else {
+      if (!users[email]) return setErr('email', d.eNoUser);
+      if (users[email].h !== h) return setErr('password', d.eWrong);
+    }
+    try {
+      localStorage.setItem('bintex_users', JSON.stringify(users));
+      localStorage.setItem('bintex_session', JSON.stringify({ email, id: users[email].id, t: Date.now() }));
+    } catch(e){ return showNote(); }
+    location.href = 'app.html';
+  }
   form.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { const f = i.closest('.f, .agree'); if (f) f.classList.remove('err'); }));
 })();
 var EYE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
