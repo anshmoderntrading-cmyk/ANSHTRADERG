@@ -1095,3 +1095,16 @@ section h3{font-size:21px;margin:14px 0 10px}
 .hx-link:hover{text-decoration:underline}
 @media (min-width:900px) and (min-height:541px){.hx-list{grid-template-columns:1fr}.hx{flex-direction:row;text-align:left;gap:12px;padding:12px 14px}.hx .hxi{margin:0;flex:none}.hx b{font-size:14px;display:block}.hx small{display:block}}
 .hxt{display:flex;flex-direction:column;gap:3px;min-width:0}
+/* More: short list */
+.mxl{display:flex;flex-direction:column;gap:6px}
+.mx{display:flex;align-items:center;gap:12px;width:100%;padding:12px 12px;border-radius:10px;border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.mx:hover{background:color-mix(in srgb,var(--blue) 9%,transparent)}
+.mxi{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent)}
+.mxi svg{width:20px;height:20px}
+.mxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.mxt b{font-size:15px}.mxt small{font-size:12px;color:var(--muted)}
+.mxc{flex:none;color:var(--muted)}
+.mxf{display:flex;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.mxf button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--text);font-weight:600;cursor:pointer}
+.mxf #mOut{color:var(--red)}
+@media (min-width:900px) and (min-height:541px){.mx{padding:9px 10px}.mxi{width:32px;height:32px}.mxi svg{width:17px;height:17px}.mxt b{font-size:13px}.mxt small{font-size:11px}.mxf button{padding:7px;font-size:12px}}
+@media (min-width:900px) and (min-height:541px){.mbell svg{width:19px;height:19px}}

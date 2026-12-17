@@ -1549,21 +1549,15 @@ function openMore() {
     wd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 13v5a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-5"/></svg>',
     pay: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="2" y="8" width="20" height="2.5" fill="#fff"/><rect x="5" y="14" width="6" height="2" rx="1" fill="#fff"/><rect x="14" y="14" width="4" height="2" rx="1" fill="#fff"/></svg>',
     trades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/></svg>' };
-  const row = (id, label, ic) => '<button class="mcard" id="' + id + '"><span class="mic">' + I[ic] + '</span><span class="mtx">' + label + '</span>' + CHV + '</button>';
-  const grow = (id, label, ic) => '<button class="mgi" id="' + id + '"><span class="mic">' + I[ic] + '</span><span class="mtx">' + label + '</span>' + CHV + '</button>';
+  const row = (id, label, sub, ic) => '<button class="mx" id="' + id + '"><span class="mxi">' + I[ic] + '</span><span class="mxt"><b>' + label + '</b><small>' + sub + '</small></span><svg class="mxc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>';
   const nN = notices.filter(n => ntT(n) > st.readAt).length;
   openSheet('More <button class="mbell" id="mBell" aria-label="Notifications"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>' + (nN ? '<i>' + nN + '</i>' : '') + '</button>',
-    row('mMarket', 'Market', 'market') + row('mAnalytics', 'Analytics', 'analytics') + row('mTop', 'TOP', 'top') + row('mSignals', 'Signals', 'signals') +
-    '<div class="mgrp">' + grow('mDep', 'Deposit', 'dep') + grow('mWd', 'Withdrawal', 'wd') + grow('mPay', 'Payments', 'pay') + grow('mTrades', 'Trades', 'trades') + '</div>' +
-    '<div class="mfoot2"><button id="mSet" class="setb2"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Settings</button>' +
-    '<button id="mOut" class="outb2"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/></svg>Logout</button></div>' +
-    '<button class="joinb2" id="mJoin"><svg width="34" height="26" viewBox="0 0 32 24" fill="currentColor"><path d="M1 7l5-3 4 2h4l-3 3c-1 1-1 2 0 3s2 1 3 0l3-2 7 6-2 2-1-1-1 1-1-1-1 1-1-1-1 1-2-1-4-3-5 1z" opacity=".85"/><path d="M31 7l-5-3-6 2-6 6c-.6.6-.6 1.4 0 2s1.4.6 2 0l3-2.5 6 5.5 2-1 4-1z"/></svg>Join Us</button>', 'more');
+    '<div class="mxl">' + row('mAnalytics', 'Analytics', 'Win rate, profit and charts', 'analytics') + row('mTop', 'TOP', 'Best traders today', 'top') + row('mSignals', 'Signals', 'Ideas for the current pair', 'signals') + row('mWallet', 'Deposit &amp; withdrawal', 'Balance, payments and history', 'pay') + '</div>' +
+    '<div class="mxf"><button id="mSet">Settings</button><button id="mOut">Log out</button></div>', 'more');
   $('#mBell').onclick = openBell;
-  $('#mMarket').onclick = openMarket; $('#mAnalytics').onclick = () => openAccount('analytics'); $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
-  $('#mDep').onclick = openDeposit; $('#mWd').onclick = () => isDesk() ? openAccount('withdrawal') : openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more');
-  $('#mPay').onclick = () => openAccount('payments');
-  $('#mTrades').onclick = () => openAccount('trades'); $('#mSet').onclick = openSettings; $('#mOut').onclick = logout;
-  $('#mJoin').onclick = () => openSheet('Join Us', '<div class="card"><h3>Community</h3><p>Official Bintex community channels will be announced here. Until then, don\'t trust anyone who claims to be Bintex support in private messages.</p></div>', 'more');
+  $('#mAnalytics').onclick = () => openAccount('analytics'); $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
+  $('#mWallet').onclick = () => isDesk() ? openAccount('payments') : openPayments();
+  $('#mSet').onclick = openSettings; $('#mOut').onclick = logout;
 }
 function openTradesPage() { openSheet('Trades', '<div class="grp">PENDING (' + st.pending.length + ')</div>' + (st.pending.length ? tradesHtml('pending') : '<p class="empty sm">No pending orders</p>') + '<div class="grp">TRADES</div>' + tradesHtml('trades'), 'more'); curView = 'more-trades'; }
 function openMarket() {
