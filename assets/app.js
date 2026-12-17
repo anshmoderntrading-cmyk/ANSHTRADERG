@@ -715,7 +715,7 @@ let rafT = 0;
 function startPlace(k) {
   const tool = BXD.TOOLS.find(t => t.k === k); if (!tool) return;
   placing = { k, n: tool.n, pts: [], c: st.drawColor || '#1E88F5' };
-  selDraw = null; ov.classList.add('placing'); const h = $('#drawHint'); h.hidden = false;
+  selDraw = null; ov.classList.add('placing'); const h = $('#drawHint'); h.hidden = true;
   h.innerHTML = '<span class="tic">' + dIco(k) + '</span><div><b>' + esc(tool.name) + '</b><small>' + esc(DDESC[k] || '') + '</small><em>' + (isDesk() ? 'Click ' : 'Tap ') + tool.n + (tool.n > 1 ? ' points' : ' point') + ' on the chart' + (isDesk() ? ' · Esc to cancel' : '') + '</em></div><button>Cancel</button>';
   h.querySelector('button').onclick = stopPlace;
 }
@@ -785,7 +785,7 @@ let dbarFor = '';
 const SVG = (d, f) => '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (f ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
 function dbarHtml(d) {
   const w = d.w || 1.6, ls = d.ls || 'solid';
-  return '<span class="dgrip" title="Drag the drawing on the chart to move it">' + SVG('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>') + '</span>' +
+  return '<span class="dgrip" title="Drag to move this toolbar">' + SVG('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>') + '</span>' +
     '<button data-db="col" title="Color"><i class="dsw" style="background:' + d.c + '"></i></button>' +
     '<button data-db="w" title="Line width">' + SVG('<path d="M4 12h16" stroke-width="' + (w > 2.5 ? 4 : w > 1.8 ? 2.8 : 1.6) + '"/>') + '<small>' + (w > 2.5 ? 3 : w > 1.8 ? 2 : 1) + 'px</small></button>' +
     '<button data-db="ls" title="Line style">' + SVG(ls === 'dash' ? '<path d="M3 12h5M11 12h4M18 12h3"/>' : ls === 'dot' ? '<path d="M4 12h.5M9 12h.5M14 12h.5M19 12h.5" stroke-width="3"/>' : '<path d="M3 12h18"/>') + '</button>' +
@@ -795,14 +795,34 @@ function dbarHtml(d) {
 }
 function placeBar() {
   const d = !drag && selD(), g = d && drawPx.get(d.id);
-  if (!g) { if (!dbar.hidden) { dbar.hidden = true; dbarFor = ''; closePal(); } return; }
+  if (!g) { if (!dbar.hidden) { dbar.hidden = true; dbarFor = ''; closePal(); } dbarPos = null; return; }
+  if (dbarPos && dbarPos.id !== d.id) dbarPos = null;
   const key = d.id + d.c + d.w + d.ls + d.lock; if (key !== dbarFor) { dbar.innerHTML = dbarHtml(d); dbarFor = key; }
   dbar.hidden = false;
   const xs = g.px.map(p => p.x), ys = g.px.map(p => p.y), W = chartEl.clientWidth, bw = dbar.offsetWidth || 220;
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, top = Math.min(...ys);
   dbar.style.left = (chartEl.offsetLeft + Math.max(4, Math.min(W - bw - 4, cx - bw / 2))) + 'px';
   dbar.style.top = Math.max(48, Math.min(chartEl.clientHeight - 90, top - 48)) + 'px';
+  if (dbarPos) { dbar.style.left = dbarPos.x + 'px'; dbar.style.top = dbarPos.y + 'px'; }
 }
+let dbarPos = null;
+// drag the toolbar by its six-dot grip; it stays where you drop it
+dbar.addEventListener('pointerdown', e => {
+  const gp = e.target.closest('.dgrip'); if (!gp) return; e.preventDefault(); closePal();
+  const d = selD(); if (!d) return;
+  const sx = e.clientX, sy = e.clientY, ox = parseFloat(dbar.style.left) || 0, oy = parseFloat(dbar.style.top) || 0;
+  const mv = ev => { const W = cw.clientWidth, H = cw.clientHeight, bw = dbar.offsetWidth, bh = dbar.offsetHeight;
+    dbarPos = { id: d.id, x: Math.max(0, Math.min(W - bw, ox + ev.clientX - sx)), y: Math.max(0, Math.min(H - bh, oy + ev.clientY - sy)) };
+    dbar.style.left = dbarPos.x + 'px'; dbar.style.top = dbarPos.y + 'px'; };
+  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); dbar.classList.remove('dragging'); };
+  dbar.classList.add('dragging'); window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+});
+// tapping anywhere outside the chart drawings closes the edit toolbar
+document.addEventListener('pointerdown', e => {
+  if (!selDraw || drag || e.target.closest('.dbar,.dpal')) return;
+  if (cw.contains(e.target) && !e.target.closest('button,.toolpanel,.tpanel,.rescard')) return; // chart area handled by its own handler
+  selDraw = null; closePal();
+});
 function closePal() { const p = cw.querySelector('.dpal'); if (p) p.remove(); }
 dbar.addEventListener('pointerdown', e => e.stopPropagation());
 dbar.onclick = e => {

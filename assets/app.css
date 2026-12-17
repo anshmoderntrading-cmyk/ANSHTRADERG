@@ -1472,3 +1472,4 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
 .toolpanel .topt svg{width:19px;height:19px}
 .toolpanel .tp.on:hover,[data-theme=light] .toolpanel .tp.on,[data-theme=light] .toolpanel .tp.on:hover{background:linear-gradient(135deg,#2D9BFF,#1E6FF0)!important;color:#fff!important}
 [data-theme=light] .toolpanel #tpClose{color:#4B5570!important}
+.dgrip{touch-action:none;width:24px!important;align-self:stretch}.dbar.dragging{opacity:.85;cursor:grabbing}.dbar.dragging .dgrip{cursor:grabbing}
