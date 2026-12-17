@@ -502,12 +502,14 @@ async function otcSync() {
   try { applyOtc(await BXO.load()); otcLoaded = true; renderTabs(); }
   catch (e) { if (feed.otc !== 'ok') feed.otc = 'down'; }
 }
-let otcChgT = 0;
+let otcChgT = 0, otcSlowT = 0;
 setInterval(() => {
   const now = Date.now(), doChg = now - otcChgT > 10000; if (doChg) otcChgT = now;
+  const doSlow = now - otcSlowT > 1000; if (doSlow) otcSlowT = now;
   PAIRS.forEach(p => {
     if (!isOtc(p) || !p.model) return;
     if (!BXO.isOpen(p.otc) && p.id !== st.pair) return;
+    if (p.id !== st.pair && !doSlow) return;
     if (!BXO.isOpen(p.otc)) { if (M[p.id].price == null) tick(p.id, otcPrice(p, now)); return; }
     const v = otcPrice(p, now);
     tick(p.id, v, doChg ? (v / otcPrice(p, now - 86400000) - 1) * 100 : null);
@@ -929,7 +931,8 @@ function openTrade(pairId, dir, amt, closeT) {
   st.balance = Math.round((st.balance - amt) * 100) / 100;
   st.trades.unshift(t); if (st.trades.length > 500) st.trades.length = 500;
   tradeFx = { dir, pair: p.id, t0: Date.now() };
-  save(); updBal(); renderTrades(); beep('open');
+  updBal(); beep('open');
+  requestAnimationFrame(() => { renderTrades(); setTimeout(save, 0); });
   return t;
 }
 function place(dir, fromSignal) {
@@ -947,6 +950,7 @@ function doPlace(dir) {
   if (!otcOpen(p)) return toast('Market closed', p.name + ' is closed right now. ' + otcHours(p), '');
   if (m.price == null || Date.now() - m.ts > 30000) return toast('No live price', 'Waiting for market data for ' + p.name + '.', '');
   const amt = curAmt(); if (!canTrade(amt)) return;
+  if (isOtc(p) && p.model && BXO.isOpen(p.otc)) tick(p.id, otcPrice(p, Date.now())); // entry = price at this exact moment
   const t = openTrade(p.id, dir, amt, expiryTs());
   if (st.tnotes) toast((dir === 'up' ? 'Buy ' : 'Sell ') + p.name + ' · ' + money(amt), '', dir === 'up' ? 'win' : 'loss', 1);
 }

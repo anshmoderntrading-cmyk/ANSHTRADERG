@@ -1520,3 +1520,8 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
 @media (min-width:900px) and (min-height:541px){
   .panel>.row1,.panel>.fields,.panel>.pay,.panel>.bs,.panel>.desk-trades{zoom:.9}
 }
+
+/* instant taps on phones (no double-tap delay), press feedback */
+button,a,input,.prow,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.buy,.sell{transition:transform .08s ease,filter .08s ease}
+.buy:active,.sell:active{transform:scale(.97);filter:brightness(1.1)}
