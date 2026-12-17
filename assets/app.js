@@ -48,7 +48,7 @@ const CCY = { EUR:'eu', USD:'us', GBP:'gb', JPY:'jp', AUD:'au', CAD:'ca', CHF:'c
 const TFS = [[5,'5s'],[10,'10s'],[15,'15s'],[30,'30s'],[60,'1m'],[120,'2m'],[180,'3m'],[300,'5m'],[600,'10m'],[900,'15m'],[1800,'30m'],[3600,'1h'],[14400,'4h'],[86400,'1d']];
 const TIMERS = [5,10,15,30,60,120,300,600,900,1800,3600,7200];
 const PERIODS = [[30,'S30'],[60,'M1'],[120,'M2'],[180,'M3'],[300,'M5'],[600,'M10'],[900,'M15'],[1800,'M30'],[3600,'H1'],[7200,'H2']];
-const TZ = -new Date().getTimezoneOffset() * 60;
+let TZ = -new Date().getTimezoneOffset() * 60;
 const CUR = { USD: { sym: '$', start: 10000, min: 1, max: 20000, loc: 'en-US', def: 10 }, INR: { sym: '₹', start: 1000000, min: 100, max: 2000000, loc: 'en-IN', def: 1000 } };
 
 // ---------- storage ----------
@@ -69,6 +69,9 @@ const st = Object.assign({
 }, LS.get(KEY, {}));
 if (!st.ui4) { st.theme = 'light'; st.ui4 = 1; }
 if (!st.ui5) { st.theme = window.innerWidth >= 900 ? 'dark' : 'light'; st.ui5 = 1; }
+Object.entries({ tone: st.theme === 'dark' ? 'twilight' : 'light', gridOp: 4, autoScroll: true, oneClick: true, perf: false, shortLbl: false, hideRes: false, sigSkip: false, upC: '#19B35A', dnC: '#E5483B', lang: 'en', tz: null }).forEach(([k, v]) => { if (st[k] === undefined) st[k] = v; });
+st.theme = st.tone === 'light' ? 'light' : 'dark';
+if (st.tz != null) TZ = st.tz * 60;
 if (!Array.isArray(st.tabs) || !st.tabs.length) st.tabs = ['EURUSD', 'GBPUSD', 'USDJPY', 'EURUSD_OTC', 'USDINR_OTC', 'BTCUSDT', 'ETHUSDT', 'PAXGUSDT'];
 let wantPair = null;
 if (!P[st.pair]) { if (/_OTC$/.test(st.pair)) wantPair = st.pair; st.pair = 'EURUSD'; }
@@ -281,15 +284,23 @@ function fromTicks(id, tf) { return aggregate(M[id].ticks.map(([ms, v]) => ({ ti
 
 // ---------- theme ----------
 let chart = null;
+let bgImg = '';
+try { bgImg = localStorage.getItem('bintex_bg_' + session.email) || ''; } catch (e) {}
 function themeColors() {
-  return st.theme === 'dark' ? { bg: '#0B1230', text: '#8C9AC8', grid: 'rgba(120,160,255,.07)', border: 'rgba(120,160,255,.14)', sep: '#1F2A55' }
-                             : { bg: '#F8F9FB', text: '#9AA1B4', grid: 'rgba(30,40,80,.06)', border: 'rgba(30,40,80,.08)', sep: '#E3E6EE' };
+  const g = Math.max(0, Math.min(10, st.gridOp)) / 10;
+  const t = st.tone === 'night' ? { bg: '#05070D', text: '#7F889E', grid: 'rgba(150,160,190,' + (g * .16).toFixed(3) + ')', border: 'rgba(150,160,190,.12)', sep: '#151A26' }
+    : st.tone === 'twilight' ? { bg: '#0B1230', text: '#8C9AC8', grid: 'rgba(120,160,255,' + (g * .17).toFixed(3) + ')', border: 'rgba(120,160,255,.14)', sep: '#1F2A55' }
+    : { bg: '#F8F9FB', text: '#9AA1B4', grid: 'rgba(30,40,80,' + (g * .15).toFixed(3) + ')', border: 'rgba(30,40,80,.08)', sep: '#E3E6EE' };
+  if (bgImg) t.bg = hexA(t.bg, st.tone === 'light' ? .72 : .66);
+  return t;
 }
 function applyTheme() {
-  document.documentElement.dataset.theme = st.theme;
+  st.theme = st.tone === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = st.theme; document.documentElement.dataset.tone = st.tone;
+  const cw = document.querySelector('.chartwrap'); if (cw) { cw.style.backgroundImage = bgImg ? 'url("' + bgImg + '")' : ''; cw.classList.toggle('hasbg', !!bgImg); }
   const t = themeColors();
   if (chart) chart.applyOptions({ layout: { background: { type: 'solid', color: t.bg }, textColor: t.text, panes: { separatorColor: t.sep } }, grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } }, rightPriceScale: { borderColor: t.border }, timeScale: { borderColor: t.border } });
-  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = st.theme === 'dark' ? '#0B1230' : '#F8F9FB';
+  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = st.tone === 'night' ? '#05070D' : st.theme === 'dark' ? '#0B1230' : '#F8F9FB';
 }
 applyTheme();
 
@@ -302,7 +313,7 @@ chart = LC.createChart(chartEl, {
   layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.text, fontFamily: 'Inter, Roboto, sans-serif', fontSize: 13, attributionLogo: false, panes: { separatorColor: tc.sep, enableResize: true } },
   grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
   rightPriceScale: { borderVisible: false, borderColor: tc.border, scaleMargins: { top: .2, bottom: .12 } },
-  timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13 },
+  timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13, shiftVisibleRangeOnNewBar: st.autoScroll !== false },
   crosshair: { mode: 0 },
 });
 let series = null, markers = null, base = [], indObjs = [], loadSeq = 0;
@@ -316,7 +327,7 @@ function makeSeries() {
   if (series) { try { chart.removeSeries(series); } catch (e) {} series = null; markers = null; }
   const p = P[st.pair];
   const pf = { type: 'price', precision: p.dp, minMove: Math.pow(10, -p.dp) };
-  const up = '#19B35A', dn = '#E5483B';
+  const up = st.upC || '#19B35A', dn = st.dnC || '#E5483B';
   const common = { priceFormat: pf, priceLineColor: '#1E88F5', priceLineStyle: 2, lastValueVisible: true };
   if (st.type === 'area') series = chart.addSeries(LC.AreaSeries, Object.assign({ lineColor: '#1E88F5', topColor: 'rgba(30,136,245,.32)', bottomColor: 'rgba(30,136,245,0)', lineWidth: 2 }, common), 0);
   else if (st.type === 'bars') series = chart.addSeries(LC.BarSeries, Object.assign({ upColor: up, downColor: dn, thinBars: false }, common), 0);
@@ -432,17 +443,20 @@ async function loadPair() {
   series.setData(seriesData()); buildInd(); refreshMarkers();
   fitRecent();
 }
+let perfT = 0;
 listeners.add((id, price, ms) => {
-  if (id !== st.pair || !series) return;
+  if (id !== st.pair || !series) return; let newBar = false;
   const t = Math.floor(ms / 1000 / st.tf) * st.tf;
   const l = base[base.length - 1];
   if (l && l.time === t) { l.high = Math.max(l.high, price); l.low = Math.min(l.low, price); l.close = price; }
-  else if (!l || t > l.time) base.push({ time: t, open: l ? l.close : price, high: Math.max(price, l ? l.close : price), low: Math.min(price, l ? l.close : price), close: price });
+  else if (!l || t > l.time) { base.push({ time: t, open: l ? l.close : price, high: Math.max(price, l ? l.close : price), low: Math.min(price, l ? l.close : price), close: price }); newBar = true; }
   else return;
+  const nowU = Date.now(); if (st.perf && !newBar && nowU - perfT < 500) return; perfT = nowU;
   if (base.length > 3000) base.splice(0, base.length - 2500);
   if (st.type === 'heikin') series.setData(seriesData());
   else { const k = base[base.length - 1]; series.update(st.type === 'area' ? { time: k.time + TZ, value: k.close } : shiftT(k)); }
   updInd();
+  if (newBar && st.autoScroll) { try { chart.timeScale().scrollToRealTime(); } catch (e) {} }
 });
 function refreshMarkers() {
   if (!markers) return;
@@ -513,7 +527,7 @@ function drawOv() {
     ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x2, y - 8); ctx.lineTo(x2, y + 8); ctx.stroke();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y, 4, 0, Math.PI * 2); ctx.fill();
-    chip(ctx, (t.dir === 'up' ? '▲ ' : '▼ ') + money0(t.amt) + '  ' + ms_((t.closeT - now) / 1000), Math.max(120, x1 - 6), y - 16, win ? '#19B35A' : '#E5483B', '#fff', 'right');
+    chip(ctx, (t.dir === 'up' ? '▲ ' : '▼ ') + money0(t.amt) + (st.shortLbl ? '' : '  ' + ms_((t.closeT - now) / 1000)), Math.max(120, x1 - 6), y - 16, win ? '#19B35A' : '#E5483B', '#fff', 'right');
   });
   // result of trades that just closed
   resFx = resFx.filter(r => r.until > now);
@@ -535,7 +549,7 @@ function drawOv() {
   indObjs.filter(o => o.pane).forEach(o => { let h = 0; try { h = chart.paneSize(o.pane).height; } catch (e) {} const d = DEFS[o.inst.k]; ctx.fillStyle = muted; ctx.fillText(d.name + (d.params.length ? ' (' + d.params.filter(x => !x.opts).map(x => o.inst.p[x.k]).join(', ') + ')' : ''), 8, top + 14); top += h + 1; });
 }
 let rafT = 0;
-(function loop(ts) { if (ts - rafT > 33) { rafT = ts; try { drawOv(); } catch (e) {} } requestAnimationFrame(loop); })(0);
+(function loop(ts) { if (ts - rafT > (st.perf ? 200 : 33)) { rafT = ts; try { drawOv(); } catch (e) {} } requestAnimationFrame(loop); })(0);
 
 // drawing interaction
 function startPlace(k) {
@@ -571,6 +585,7 @@ $('#drawDel').onclick = e => { e.stopPropagation(); st.draws[st.pair] = draws().
 // ---------- trade results on chart ----------
 let resFx = [], resT = 0;
 function showResult(t) {
+  if (st.hideRes) return;
   const profit = t.status === 'win' ? t.profit : t.status === 'loss' ? -t.amt : 0;
   resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 7000 });
   const p = P[t.pair] || { name: t.pair, dp: 2, ico: ['#888', '?'] }, card = $('#resCard');
@@ -653,7 +668,17 @@ function openTrade(pairId, dir, amt, closeT) {
   save(); updBal(); renderTrades(); beep('open');
   return t;
 }
-function place(dir) {
+function place(dir, fromSignal) {
+  const need = fromSignal ? !st.sigSkip : !st.oneClick;
+  if (need) {
+    const p = P[st.pair], a = curAmt();
+    openModal('<div class="mh"><b>Confirm trade</b><button class="x" data-mclose aria-label="Close">✕</button></div><div class="kv"><span>Pair</span><b>' + esc(p.name) + '</b><span>Direction</span><b class="' + (dir === 'up' ? 'up' : 'dn') + '">' + (dir === 'up' ? 'Buy ▲' : 'Sell ▼') + '</b><span>Investment</span><b>' + money(a) + '</b><span>Ends</span><b>' + new Date(expiryTs() + (TZ + new Date().getTimezoneOffset() * 60) * 1000).toLocaleTimeString('en-GB') + '</b><span>Payout</span><b>' + payFor(p, (expiryTs() - Date.now()) / 1000) + '%</b></div><div class="cfb"><button class="btng" data-mclose>Cancel</button><button class="btnp ' + (dir === 'up' ? 'cfu' : 'cfd') + '" id="cfOk">' + (dir === 'up' ? 'Buy' : 'Sell') + '</button></div>');
+    $('#cfOk').onclick = () => { closeModal(); doPlace(dir); };
+    return;
+  }
+  doPlace(dir);
+}
+function doPlace(dir) {
   const p = P[st.pair], m = M[p.id];
   if (!otcOpen(p)) return toast('Market closed', p.name + ' is closed right now. ' + otcHours(p), '');
   if (m.price == null || Date.now() - m.ts > 30000) return toast('No live price', 'Waiting for market data for ' + p.name + '.', '');
@@ -698,7 +723,7 @@ function settle() {
     st.balance = Math.round(st.balance * 100) / 100;
     const p = P[t.pair];
     const title = t.status === 'win' ? 'Profit +' + money(t.profit) : t.status === 'loss' ? 'Loss ' + money(-t.amt) : 'Refund — same price';
-    if (st.tnotes) toast(p.name + ': ' + title, fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp), t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '');
+    if (st.tnotes && !st.hideRes) toast(p.name + ': ' + title, fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp), t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '');
     note(p.name + ': ' + title, (t.dir === 'up' ? 'Buy ' : 'Sell ') + money(t.amt) + ' · ' + fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp));
     beep(t.status); changed = true; showResult(t);
   });
@@ -737,7 +762,7 @@ function updPayout() {
   $('#payInv').hidden = !st.amtPct; $('#invAbs').textContent = money(a);
   $('#amtUnit').textContent = st.amtPct ? '%' : C().sym;
   if (document.activeElement !== $('#amt')) $('#amt').value = st.amtPct ? st.amt : st.amt.toLocaleString(C().loc);
-  $('#timeLbl').textContent = st.timerMode === 'timer' ? 'Timer' : 'Time';
+  $('#timeLbl').textContent = tr(st.timerMode === 'timer' ? 'Timer' : 'Time');
   $('#timeBtn').textContent = st.timerMode === 'timer' ? hms(st.timer) : hm(new Date(expiryTs()));
 }
 function toast(title, body, kind) {
@@ -750,7 +775,7 @@ function toast(title, body, kind) {
 let curView = 'trade';
 function openSheet(title, html, view, dark) {
   closeAll('sheet'); $('#sheet').dataset.k = '';
-  $('#sheetTitle').innerHTML = title; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false;
+  $('#sheetTitle').innerHTML = st.lang === 'hi' ? title.replace(/^[A-Za-z][A-Za-z ]*?(?= <|$)/, m => tr(m)) : title; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false;
   $('#sheet').classList.toggle('dk', !!dark); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
   $('#sheetBody').onclick = null; $('#sheetBody').scrollTop = 0;
   setNav(view || curView);
@@ -1276,16 +1301,81 @@ function openSignals() {
     '<svg viewBox="0 0 200 110" class="gauge"><path d="M20 100a80 80 0 0 1 160 0" fill="none" stroke="currentColor" stroke-opacity=".15" stroke-width="14"/><path d="M20 100a80 80 0 0 1 50-74" fill="none" stroke="#E5483B" stroke-width="14"/><path d="M130 26a80 80 0 0 1 50 74" fill="none" stroke="#19B35A" stroke-width="14"/><line x1="100" y1="100" x2="100" y2="34" stroke="currentColor" stroke-width="4" stroke-linecap="round" transform="rotate(' + ang + ' 100 100)"/><circle cx="100" cy="100" r="6" fill="currentColor"/></svg>' +
     '<h3 class="' + verdict[1] + '">' + verdict[0] + '</h3><small class="muted">Buy ' + s.buy + ' · Neutral ' + s.neutral + ' · Sell ' + s.sell + '</small></div>' +
     s.rows.map(r => '<div class="li"><span>' + r.name + '</span><small class="muted">' + (r.val == null ? '' : Math.abs(r.val) < 10 ? r.val.toFixed(p.dp > 3 ? 4 : 2) : r.val.toFixed(2)) + '</small><b class="' + (r.sig > 0 ? 'up' : r.sig < 0 ? 'dn' : '') + '">' + (r.sig > 0 ? 'Buy' : r.sig < 0 ? 'Sell' : 'Neutral') + '</b></div>').join('') +
+    '<div class="sigb"><button class="sell" id="sgSell"><span>Sell</span></button><button class="buy" id="sgBuy"><span>Buy</span></button></div><p class="mnote">Uses your current time (' + esc($('#timeBtn').textContent) + ') and investment (' + money(curAmt()) + ').</p>' +
     '<p class="risk-note">Automatic summary of common indicators on the current chart. It is not advice and is often wrong in fast markets.</p>', 'more');
+  $('#sgBuy').onclick = () => place('up', true); $('#sgSell').onclick = () => place('down', true);
 }
+const TZS = [-12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2, -1, 0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.75, 9, 9.5, 10, 10.5, 11, 12, 12.75, 13, 14];
+const tzLabel = h => { const sg = h < 0 ? '-' : '+', a = Math.abs(h); return 'UTC' + sg + String(Math.floor(a)).padStart(2, '0') + ':' + String(Math.round(a % 1 * 60)).padStart(2, '0'); };
+const UPC = ['#2BD62B', '#19B35A', '#00BFFF', '#6FFFE9', '#FFFFFF'], DNC = ['#FF5E4D', '#E5483B', '#FFC34D', '#E06CFF', '#000000'];
 function openSettings() {
-  const sw = (id, on, label, sub) => '<label class="setr"><div><b>' + label + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span class="tg"><i></i></span></label>';
-  openSheet('Settings', sw('sTheme', st.theme === 'dark', 'Dark theme') + sw('sSound', st.sound, 'Sounds', 'Beep when a trade opens and closes') + sw('sNotes', st.tnotes, 'Trade pop-ups', 'Show a message for each trade') +
-    '<div class="li"><span>Time zone</span><b>' + esc(Intl.DateTimeFormat().resolvedOptions().timeZone) + '</b></div><div class="li"><span>Account currency</span><button class="chip" id="sCur">' + st.cur + ' · CHANGE</button></div>', 'more');
-  $('#sTheme').onchange = e => { st.theme = e.target.checked ? 'dark' : 'light'; save(); applyTheme(); };
-  $('#sSound').onchange = e => { st.sound = e.target.checked; save(); };
-  $('#sNotes').onchange = e => { st.tnotes = e.target.checked; save(); };
+  const autoH = -new Date().getTimezoneOffset() / 60;
+  const tw = (id, on, label, sub) => '<label class="st-row"><span class="st-t"><b>' + label + '</b><small>' + sub + '</small></span><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '><span class="tg"><i></i></span></label>';
+  const sw = (k, arr, cur) => '<div class="st-sw">' + arr.map(c => '<button data-' + k + '="' + c + '" style="--c:' + c + '" class="' + (c.toLowerCase() === (cur || '').toLowerCase() ? 'on' : '') + '" aria-label="' + c + '"></button>').join('') + '<label class="st-cust" title="Custom colour"><input type="color" data-' + k + 'c value="' + cur + '"><span>+</span></label></div>';
+  const tone = (k, ic, n, sub) => '<button class="st-tone t-' + k + (st.tone === k ? ' on' : '') + '" data-tone="' + k + '"><span class="st-prev"><i></i><i></i><i></i></span><span class="st-tt">' + ic + '<b>' + n + '</b><small>' + sub + '</small></span><span class="st-rad"></span></button>';
+  openSheet('Settings',
+    '<div class="st-sec"><h4>General</h4><div class="st-card">' +
+      '<label class="st-sel"><span class="st-ic">🌐</span><span class="st-t"><b>Language</b></span><select id="sLang"><option value="en"' + (st.lang === 'en' ? ' selected' : '') + '>English</option><option value="hi"' + (st.lang === 'hi' ? ' selected' : '') + '>हिन्दी (beta)</option></select></label>' +
+      '<label class="st-sel"><span class="st-ic">🕒</span><span class="st-t"><b>Timezone</b></span><select id="sTz"><option value="auto"' + (st.tz == null ? ' selected' : '') + '>Auto (' + tzLabel(autoH) + ')</option>' + TZS.map(h => '<option value="' + h * 60 + '"' + (st.tz === h * 60 ? ' selected' : '') + '>' + tzLabel(h) + '</option>').join('') + '</select></label>' +
+      '<div class="st-sel"><span class="st-ic">💱</span><span class="st-t"><b>Account currency</b></span><button class="chip" id="sCur">' + st.cur + ' · CHANGE</button></div>' +
+    '</div></div>' +
+    '<div class="st-sec"><h4>Template</h4><div class="st-tones">' + tone('light', '☀️', 'Light', 'Bright and clean') + tone('twilight', '🌆', 'Twilight', 'Soft navy dark') + tone('night', '🌙', 'Full Night', 'Pure black, easy on eyes') + '</div></div>' +
+    '<div class="st-sec"><h4>Platform</h4><div class="st-card">' +
+      '<div class="st-row"><span class="st-t"><b>Grid opacity</b><small>How strong the chart grid lines are</small></span><div class="st-step"><button id="gMinus" aria-label="Less">−</button><b id="gVal">' + st.gridOp + '</b><button id="gPlus" aria-label="More">+</button></div></div>' +
+      tw('sAuto', st.autoScroll, 'Auto-scrolling', 'Chart follows the newest candle') +
+      tw('sOne', st.oneClick, '1-click trade', 'Open trades without confirmation') +
+      tw('sPerf', st.perf, 'Performance mode', 'Lighter chart updates for slow phones') +
+      tw('sShort', st.shortLbl, 'Short order label', 'Show only the amount on the chart') +
+      tw('sHide', st.hideRes, 'Hide trade results', 'No result pop-up when a trade closes') +
+      tw('sSig', st.sigSkip, 'Skip confirmation for signal trades', 'Place trades from Signals instantly') +
+      tw('sSound', st.sound, 'Sounds', 'Beep when a trade opens and closes') +
+      tw('sNotes', st.tnotes, 'Trade pop-ups', 'Show a message for each trade') +
+    '</div></div>' +
+    '<div class="st-sec"><h4>Candle colours</h4><div class="st-card">' +
+      '<div class="st-cl"><span class="st-dot" style="background:' + st.upC + '"></span><b>Up trend</b></div>' + sw('up', UPC, st.upC) +
+      '<div class="st-cl"><span class="st-dot" style="background:' + st.dnC + '"></span><b>Down trend</b></div>' + sw('dn', DNC, st.dnC) +
+      '<div class="st-mini"><svg viewBox="0 0 120 40" width="100%" height="40">' + [[6, 22, 14, 30, 1], [20, 14, 24, 32, 0], [34, 10, 18, 26, 1], [48, 16, 20, 34, 0], [62, 8, 12, 22, 1], [76, 6, 16, 24, 1], [90, 12, 18, 30, 0], [104, 4, 10, 20, 1]].map(([x, h, b1, b2, u]) => '<line x1="' + (x + 4) + '" y1="' + (h - 2) + '" x2="' + (x + 4) + '" y2="' + (b2 + 4) + '" stroke="' + (u ? st.upC : st.dnC) + '" stroke-width="1.5"/><rect x="' + x + '" y="' + h + '" width="8" height="' + (b2 - h) + '" rx="1" fill="' + (u ? st.upC : st.dnC) + '"/>').join('') + '</svg></div>' +
+      '<button class="lnk2" id="sColReset">RESET COLOURS</button>' +
+    '</div></div>' +
+    '<div class="st-sec"><h4>Chart background</h4><label class="st-bg' + (bgImg ? ' has' : '') + '"' + (bgImg ? ' style="background-image:url(\'' + bgImg + '\')"' : '') + '><input type="file" id="sBg" accept="image/*" hidden><span class="st-bgi"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="16" rx="3" opacity=".25"/><path d="M4 18l5-6 4 4 3-3 4 5z"/><circle cx="16.5" cy="8.5" r="2"/></svg><b>' + (bgImg ? 'Change picture' : 'Choose picture') + '</b><small>Max size — 2 MB</small></span></label>' + (bgImg ? '<button class="lnk2 red" id="sBgDel">REMOVE PICTURE</button>' : '') + '</div>', 'more');
+  const B = (id, k, after) => { $('#' + id).onchange = e => { st[k] = e.target.checked; save(); after && after(); }; };
+  B('sAuto', 'autoScroll', () => chart.timeScale().applyOptions({ shiftVisibleRangeOnNewBar: st.autoScroll }));
+  B('sOne', 'oneClick'); B('sPerf', 'perf'); B('sShort', 'shortLbl'); B('sHide', 'hideRes'); B('sSig', 'sigSkip'); B('sSound', 'sound'); B('sNotes', 'tnotes');
+  const setG = v => { st.gridOp = Math.max(0, Math.min(10, v)); $('#gVal').textContent = st.gridOp; save(); applyTheme(); };
+  $('#gMinus').onclick = () => setG(st.gridOp - 1); $('#gPlus').onclick = () => setG(st.gridOp + 1);
+  $('#sheetBody').querySelectorAll('[data-tone]').forEach(b => b.onclick = () => { st.tone = b.dataset.tone; save(); applyTheme(); makeSeries(); buildInd(); openSettings(); });
+  const setCol = (k, c) => { st[k] = c; save(); makeSeries(); const y = $('#sheetBody').scrollTop; openSettings(); $('#sheetBody').scrollTop = y; };
+  $('#sheetBody').querySelectorAll('[data-up]').forEach(b => b.onclick = () => setCol('upC', b.dataset.up));
+  $('#sheetBody').querySelectorAll('[data-dn]').forEach(b => b.onclick = () => setCol('dnC', b.dataset.dn));
+  $('#sheetBody').querySelector('[data-upc]').onchange = e => setCol('upC', e.target.value);
+  $('#sheetBody').querySelector('[data-dnc]').onchange = e => setCol('dnC', e.target.value);
+  $('#sColReset').onclick = () => { st.upC = '#19B35A'; setCol('dnC', '#E5483B'); };
+  $('#sLang').onchange = e => { st.lang = e.target.value; save(); applyLang(); openSettings(); };
+  $('#sTz').onchange = e => { const v = e.target.value; st.tz = v === 'auto' ? null : +v; TZ = (st.tz == null ? -new Date().getTimezoneOffset() : st.tz) * 60; save(); loadPair(); toast('Timezone: ' + (st.tz == null ? 'Auto' : tzLabel(st.tz / 60)), '', 'win'); };
   $('#sCur').onclick = openCurrency;
+  $('#sBg').onchange = e => {
+    const f = e.target.files[0]; if (!f) return; if (f.size > 2 * 1024 * 1024) return toast('Picture too big', 'Choose a picture under 2 MB.', 'loss');
+    const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = () => { const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      let q = .82, d = c.toDataURL('image/jpeg', q); while (d.length > 1400000 && q > .4) { q -= .1; d = c.toDataURL('image/jpeg', q); }
+      try { localStorage.setItem('bintex_bg_' + session.email, d); bgImg = d; } catch (err) { return toast('Could not save picture', 'Phone storage is full.', 'loss'); }
+      applyTheme(); openSettings(); toast('Background set', '', 'win'); };
+    img.onerror = () => toast('Could not read this picture', '', 'loss'); img.src = u;
+  };
+  if ($('#sBgDel')) $('#sBgDel').onclick = () => { try { localStorage.removeItem('bintex_bg_' + session.email); } catch (e) {} bgImg = ''; applyTheme(); openSettings(); };
+}
+// ---------- language (basic) ----------
+var HI = { 'Buy': 'खरीदें', 'Sell': 'बेचें', 'Timer': 'टाइमर', 'Time': 'समय', 'Investment': 'निवेश', 'Payout': 'भुगतान', 'Deposit': 'जमा करें', 'Withdrawal': 'निकासी', 'SWITCH': 'बदलें', 'PENDING TRADE': 'पेंडिंग ट्रेड', 'Trades': 'ट्रेड्स',
+  'Settings': 'सेटिंग्स', 'Help': 'सहायता', 'More': 'और', 'Profile': 'प्रोफ़ाइल', 'Market': 'मार्केट', 'Analytics': 'एनालिटिक्स', 'Signals': 'सिग्नल', 'Payments': 'भुगतान', 'Notifications': 'सूचनाएँ', 'Tournaments': 'टूर्नामेंट', 'Logout': 'लॉग आउट', 'Join Us': 'हमसे जुड़ें',
+  'FAQ': 'सवाल-जवाब', 'Tutorials': 'ट्यूटोरियल', 'Support': 'सपोर्ट', 'Contact support': 'सपोर्ट से संपर्क करें', 'Account levels': 'अकाउंट लेवल' };
+function tr(w) { return st.lang === 'hi' && HI && HI[w] ? HI[w] : w; }
+function applyLang() {
+  document.documentElement.lang = st.lang === 'hi' ? 'hi' : 'en';
+  [['#buyBtn span', 'Buy'], ['#sellBtn span', 'Sell'], ['#depBtn', 'Deposit', 1], ['#wdrBtn', 'Withdrawal'], ['#switchBtn', 'SWITCH']].forEach(([q, w, keepB]) => { const el = document.querySelector(q); if (!el) return; if (keepB) { const b = el.querySelector('b'); el.textContent = ' ' + tr(w); if (b) el.prepend(b); } else el.textContent = tr(w); });
+  const pt = $('#pendTgl'); if (pt && pt.firstChild && pt.firstChild.nodeType === 3) pt.firstChild.textContent = tr('PENDING TRADE') + ' ';
+  const il = document.querySelector('.fld .amt') && document.querySelector('.fld .amt').parentElement.querySelector('label'); if (il) il.textContent = tr('Investment');
+  const py = document.querySelector('.pay span'); if (py) py.textContent = tr('Payout');
+  const tl = $('#timeLbl'); if (tl) tl.textContent = tr(st.timerMode === 'timer' ? 'Timer' : 'Time');
 }
 async function logout() { await syncUp(); BXS.rpc('bx_logout', { tok: session.token }, { keepalive: true }); try { localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'login.html'; }
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => {
@@ -1322,7 +1412,7 @@ function startTour(i) {
 // ---------- loops ----------
 let lastOpenN = -1;
 setInterval(() => {
-  $('#clock').textContent = new Date().toLocaleTimeString('en-GB');
+  $('#clock').textContent = new Date(Date.now() + TZ * 1000).toLocaleTimeString('en-GB', { timeZone: 'UTC' });
   checkPending(); settle();
   const p = P[st.pair], m = M[p.id];
   const s = m.dead ? 'down' : feed[p.src]; const fresh = m.price != null && Date.now() - m.ts < 60000;
@@ -1336,7 +1426,7 @@ setInterval(() => {
 setInterval(updTournBadge, 5000);
 
 // ---------- start ----------
-updAcct(); updBal(); updBell(); updPendingUi(); renderTrades(); updTypeIco(); updTournBadge();
+applyLang(); updAcct(); updBal(); updBell(); updPendingUi(); renderTrades(); updTypeIco(); updTournBadge();
 binanceConnect(); krakenConnect();
 Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
   if (wantPair && P[wantPair]) { st.pair = wantPair; pairCat = P[st.pair].cat; }
