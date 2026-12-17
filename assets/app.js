@@ -312,7 +312,7 @@ chart = LC.createChart(chartEl, {
   autoSize: true,
   layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.text, fontFamily: 'Inter, Roboto, sans-serif', fontSize: 13, attributionLogo: false, panes: { separatorColor: tc.sep, enableResize: true } },
   grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
-  rightPriceScale: { borderVisible: false, borderColor: tc.border, scaleMargins: { top: .2, bottom: .12 } },
+  rightPriceScale: { borderVisible: false, borderColor: tc.border, scaleMargins: { top: .12, bottom: .06 } },
   timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13, shiftVisibleRangeOnNewBar: st.autoScroll !== false },
   crosshair: { mode: 0 },
 });
@@ -510,9 +510,9 @@ function drawOv() {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H0); ctx.clip();
   // beginning / end of trade
   const xNow = xOf(now / 1000), xEnd = xOf(expiryTs() / 1000);
-  ctx.font = '13px Inter, sans-serif';
-  if (xNow != null) { ctx.save(); ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xNow, 0); ctx.lineTo(xNow, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText('Beginning of trade', xNow - 6, 34); ctx.textAlign = 'left'; }
-  if (xEnd != null) { ctx.save(); ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.fillText('End of trade', xEnd + 6, 34); ctx.fillText(ms_((expiryTs() - now) / 1000), xEnd + 6, 52); }
+  const nar = W < 520, ly = nar ? 62 : 34; ctx.font = (nar ? '11px' : '13px') + ' Inter, sans-serif';
+  if (xNow != null) { ctx.save(); ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xNow, 0); ctx.lineTo(xNow, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText(nar ? 'Start' : 'Beginning of trade', xNow - 6, ly); ctx.textAlign = 'left'; }
+  if (xEnd != null) { ctx.save(); ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.fillText(nar ? 'End' : 'End of trade', xEnd + 6, ly); ctx.fillText(ms_((expiryTs() - now) / 1000), xEnd + 6, ly + (nar ? 15 : 18)); }
   // drawings
   const env = { W, H: H0, tf: st.tf, fmtP: fP, fmtT: t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), placing: false };
   const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });

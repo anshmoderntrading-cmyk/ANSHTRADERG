@@ -16,7 +16,8 @@ function h01(a, b) {
   return (x >>> 0) / 4294967296;
 }
 const OCT = [1, 3, 9, 30, 90, 300, 900, 3600, 14400, 57600];
-const AMP = OCT.map(s => Math.sqrt(s) * (s < 10 ? 0.25 : s < 60 ? 0.5 : 0.62));
+// short octaves give each candle a real body and wicks; long octaves shape the trend
+const AMP = OCT.map(s => Math.sqrt(s) * (s < 2 ? 0.35 : s < 10 ? 2.2 : s < 60 ? 2.0 : s <= 300 ? 1.7 : 0.62));
 function noise(seed, t) {
   let v = 0;
   for (let k = 0; k < OCT.length; k++) {
