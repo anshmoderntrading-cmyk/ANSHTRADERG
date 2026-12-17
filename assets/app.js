@@ -574,7 +574,8 @@ function refreshMarkers() {
     time: Math.floor(t.openT / 1000 / st.tf) * st.tf + TZ, position: t.dir === 'up' ? 'belowBar' : 'aboveBar',
     color: t.status === 'win' ? '#19B35A' : t.status === 'loss' ? '#E5483B' : '#9AA1B4', shape: t.dir === 'up' ? 'arrowUp' : 'arrowDown', size: .8,
   })).sort((a, b) => a.time - b.time);
-  try { markers.setMarkers(st.type === 'area' ? [] : ms); } catch (e) {}
+  // closed-trade arrows are no longer drawn on the chart (they stacked into long columns)
+  try { markers.setMarkers([]); } catch (e) {}
 }
 
 // ---------- overlay: drawings, trade lines, expiry lines ----------
