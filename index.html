@@ -47,7 +47,8 @@ header{position:relative;z-index:20;background:#fff;border-bottom:1px solid var(
 .ph img{border-radius:22px;width:100%}
 .lx{position:relative;padding:0}
 .lx-s{position:sticky;top:var(--st,80px);display:flex;flex-direction:column;align-items:center;padding:6px 0 18px;perspective:2000px;perspective-origin:50% -5%;overflow:hidden;contain:layout paint}
-.lx-sc{position:relative;width:min(760px,90vw,calc((100vh - 330px)*1.25));transform-style:preserve-3d;transform:translateY(var(--ty,0)) scale(var(--sc,1));will-change:transform}
+.lx-s{--lw:min(880px,80vw,calc((100vh - 360px)*1.25))}
+.lx-sc{position:relative;width:var(--lw);transform-style:preserve-3d;transform:translateY(var(--ty,0)) scale(var(--sc,1));will-change:transform}
 .lid{position:relative;aspect-ratio:16/10.4;transform-origin:50% 100%;transform:rotateX(var(--a,-89deg));transform-style:preserve-3d;z-index:2;will-change:transform}
 .lfront,.lback{position:absolute;inset:0;border-radius:20px 20px 8px 8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .lfront{background:linear-gradient(#0d0e12,#050608);padding:2.4% 2% 3.6%;box-shadow:0 0 0 1.5px #D5D9E1,0 0 0 3px #A3AAB7,0 0 0 3.5px #7E8594,inset 0 0 0 1px #2a2c33}
@@ -71,7 +72,7 @@ header{position:relative;z-index:20;background:#fff;border-bottom:1px solid var(
 .shd{position:absolute;left:0;right:0;bottom:-30px;height:40px;background:radial-gradient(50% 50% at 50% 50%,rgba(11,22,64,.35),transparent 70%);filter:blur(6px);z-index:0}
 .lx-h{font:700 clamp(22px,3.2vw,34px)/1.15 Sora,sans-serif;letter-spacing:-.02em;text-align:center;margin:0 16px 8px;color:var(--ink)}.lx-h em{font-style:normal;color:var(--blue)}
 .lx-p{color:var(--mu);text-align:center;margin:0 20px 22px;font-size:15px;max-width:520px}
-.lx-f{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px;padding:0 12px}.lx-f span{padding:8px 13px;border-radius:30px;background:var(--soft);border:1px solid #D6E4FF;color:var(--blue);font:600 13px/1 Outfit}
+.lx-f{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:calc(var(--lw)*.15 + 6px);transition:opacity .2s;padding:0 12px}.lx-f span{padding:8px 13px;border-radius:30px;background:var(--soft);border:1px solid #D6E4FF;color:var(--blue);font:600 13px/1 Outfit}
 .lx-cap{display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:600;color:var(--mu);font-size:13px;letter-spacing:.14em;text-transform:uppercase;transition:opacity .3s}
 .lx-cap svg{animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(4px)}}
 @media (max-width:860px){.lfront{border-radius:12px 12px 5px 5px}.lip{height:9px}.lip i{height:4px}.deck::before,.deck::after{background-size:5px 5px}.lx-p{font-size:14px;margin-bottom:26px}.cam{width:4px;height:4px;margin-left:-2px}.lx-cap{margin-top:16px}}
@@ -89,7 +90,15 @@ header{position:relative;z-index:20;background:#fff;border-bottom:1px solid var(
 .split p.l{font-size:17px;margin:14px 0 22px}
 .ck{display:grid;gap:14px;list-style:none}.ck li{display:flex;align-items:center;gap:14px;font-weight:600;color:var(--ink)}
 .ib{width:46px;height:46px;border-radius:14px;background:var(--soft);border:1px solid #D6E4FF;display:grid;place-items:center;color:var(--blue);flex:none}.ib svg{width:22px;height:22px}
-.phone2{max-width:300px;margin:0 auto;background:#0B1022;border-radius:40px;padding:10px;box-shadow:0 40px 80px -30px rgba(11,22,64,.6),0 0 0 1px #24315f}.phone2 img{border-radius:32px}
+.phone2{position:relative;max-width:290px;width:100%;margin:0 auto;padding:10px;border-radius:50px;background:#07080b;box-shadow:0 0 0 1.5px #3b3f47,0 0 0 3.5px #A9AFB9,0 0 0 4.5px #6C727D,0 0 0 5.5px #D3D7DE,0 50px 80px -30px rgba(11,22,64,.55),0 18px 30px -18px rgba(11,22,64,.4)}
+.phone2 .pscr{position:relative;border-radius:40px;overflow:hidden;background:#0B122F}
+.phone2 .psb{display:flex;align-items:center;justify-content:space-between;height:40px;padding:4px 26px 0 30px;color:#fff;font:600 13px/1 Outfit,sans-serif}
+.phone2 .psb b{display:flex;gap:5px;align-items:center}.phone2 .psb svg{height:11px;width:auto;fill:#fff}
+.phone2 .isl{position:absolute;top:10px;left:50%;width:31%;height:25px;margin-left:-15.5%;border-radius:20px;background:#000;z-index:2}
+.phone2 img{display:block;width:100%;height:auto;border-radius:0}
+.phone2 .gls{position:absolute;inset:0;border-radius:40px;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.10),transparent 32%)}
+.phone2 .pb{position:absolute;width:4px;border-radius:2px;background:linear-gradient(90deg,#7c828c,#c9ced6)}
+.phone2 .pb1{left:-8px;top:17%;height:5%}.phone2 .pb2{left:-8px;top:25%;height:9%}.phone2 .pb3{left:-8px;top:36%;height:9%}.phone2 .pb4{right:-8px;top:28%;height:14%;background:linear-gradient(90deg,#c9ced6,#7c828c)}
 .apk{display:inline-flex;align-items:center;gap:10px;margin-top:24px;height:50px;padding:0 20px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .card{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:26px 24px;transition:transform .2s,box-shadow .2s}
@@ -130,7 +139,7 @@ footer hr{border:0;border-top:1px solid var(--ln);margin:0 0 20px}
 .inapp .noapp{display:none!important}
 @media (max-width:860px){
   section{padding:56px 0}
-  .split,.band{grid-template-columns:1fr}.split{gap:36px}.split .phone2{order:-1;max-width:250px}
+  .split,.band{grid-template-columns:1fr}.split{gap:36px}.split .phone2{order:-1;max-width:250px;padding:8px;border-radius:44px}.split .phone2 .pscr,.split .phone2 .gls{border-radius:36px}.phone2 .psb{height:34px;padding:3px 22px 0 26px;font-size:12px}.phone2 .isl{top:8px;height:21px}
   .grid,.steps{grid-template-columns:1fr}
   .band{padding:36px 24px}
   .hero .cta .btn{width:100%}
@@ -212,7 +221,7 @@ footer hr{border:0;border-top:1px solid var(--ln);margin:0 0 20px}
         </ul>
         <a class="apk noapp" href="assets/bintex.apk" download="Bintex.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.5 11.5 0 0 0-9.84 0L5.22 5.920a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>Download Android app</a>
       </div>
-      <div class="phone2 rv"><img src="assets/shot-phone.jpg" alt="Bintex app on a phone" width="555" height="1200" loading="lazy"></div>
+      <div class="phone2 rv"><i class="pb pb1"></i><i class="pb pb2"></i><i class="pb pb3"></i><i class="pb pb4"></i><div class="pscr"><i class="isl"></i><div class="psb"><span>9:41</span><b><svg viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 16 12"><path d="M8 2.2c2.4 0 4.6.9 6.3 2.5l1.2-1.3A10.8 10.8 0 0 0 8 .4C5.2.4 2.5 1.5.5 3.4l1.2 1.3A9 9 0 0 1 8 2.2zm0 3.6c1.4 0 2.7.5 3.7 1.4L13 6a7.3 7.3 0 0 0-10 0l1.3 1.3A5.4 5.4 0 0 1 8 5.8zM8 9.3l2-2a2.9 2.9 0 0 0-4 0z"/></svg><svg viewBox="0 0 27 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#fff" opacity=".5"/><rect x="2" y="2" width="17" height="8" rx="1.6"/><rect x="24" y="4" width="2" height="4" rx="1" opacity=".5"/></svg></b></div><img src="assets/shot-phone.jpg" alt="Bintex app on a phone" width="555" height="1200" loading="lazy"><i class="gls"></i></div></div>
     </div>
   </section>
 
@@ -299,17 +308,17 @@ else document.querySelectorAll('.rv').forEach(el=>el.classList.add('in'));
   if(ok(m.tg)||ok(m.ig))$('soc').hidden=false;}catch(e){}})();
 // laptop opens smoothly as you scroll; the real app plays on its screen
 (function(){
-  const sec=document.getElementById('lx'),sc=document.getElementById('lxs'),cap=document.getElementById('lxcap'),v=document.getElementById('lxv');
+  const sec=document.getElementById('lx'),sc=document.getElementById('lxs'),cap=document.getElementById('lxcap'),v=document.getElementById('lxv'),lf=document.querySelector('.lx-f');
   const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   let target=0,cur=rm?1:0,run=false;
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
   const box=sec.querySelector('.lx-s');let len=1,st=80;
-  function size(){const bh=box.offsetHeight,vh=innerHeight;st=Math.max(10,(vh-bh)/2);box.style.setProperty('--st',st+'px');len=Math.round(vh*(innerWidth<860?.38:.48));sec.style.height=(bh+len)+'px';measure()}
+  function size(){const bh=box.offsetHeight,vh=innerHeight;st=Math.max(10,Math.min((vh-bh)/2,70));box.style.setProperty('--st',st+'px');len=Math.round(Math.min(vh*.45,bh*.55));sec.style.height=(bh+len)+'px';measure()}
   function measure(){const r=sec.getBoundingClientRect(),lead=innerHeight*.3;target=rm?1:Math.min(1,Math.max(0,(st+lead-r.top)/(len+lead)));if(!run){run=true;requestAnimationFrame(frame)}}
   function apply(p){const e=ease(p);
     sc.style.setProperty('--a',(-89+89*e).toFixed(2)+'deg');
     sc.style.setProperty('--sc',(.86+.14*e).toFixed(4));
-    sc.style.setProperty('--ty',(-(1-e)*42).toFixed(2)+'%');
+    sc.style.setProperty('--ty',(-(1-e)*62).toFixed(2)+'%');lf.style.opacity=Math.min(1,Math.max(0,(e-.55)/.35)).toFixed(2);
     sc.style.setProperty('--dim',Math.max(0,1-e*1.6).toFixed(3));
     cap.style.opacity=p>.04?0:1;
     if(e>.3&&v.paused)v.play().catch(()=>{});else if(e<.2&&!v.paused)v.pause();}
