@@ -1419,3 +1419,13 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
 .cload[hidden]{display:none}
 @keyframes bspin{to{transform:rotate(360deg)}}
 @keyframes barc{0%{stroke-dasharray:30 289}50%{stroke-dasharray:200 289}100%{stroke-dasharray:30 289}}
+
+/* loader: navy background so the logo blends in */
+.boot,[data-theme=dark] .boot{background:radial-gradient(circle at 50% 45%,#0A1A5C 0%,#02072F 60%)}
+.boot .bring img{width:96px;height:96px;border-radius:0;box-shadow:none}
+.boot .bring .trk{stroke:rgba(90,180,255,.15)}
+.boot .bring .arc{stroke:#2FA4FF;filter:drop-shadow(0 0 6px rgba(47,164,255,.6))}
+.bring.sm{background:#02072F;box-shadow:0 10px 30px rgba(2,7,47,.35)}
+.bring.sm img{width:54px;height:54px;border-radius:0;box-shadow:none}
+.bring.sm .trk{stroke:rgba(90,180,255,.15)}
+.boot,[data-theme=dark] .boot{background:#02072F}
