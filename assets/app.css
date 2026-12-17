@@ -1402,3 +1402,20 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
   .nav .nfoot .nf.on2{background:var(--blue)!important;color:#fff!important}
 }
 @media (min-width:900px){.rescard.mini b{color:#fff!important}}
+
+/* loading screen + chart loader */
+.boot{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#fff;transition:opacity .3s}
+[data-theme=dark] .boot{background:#0B1230}
+.boot.out{opacity:0;pointer-events:none}
+.bring{position:relative;width:150px;height:150px;display:grid;place-items:center}
+.bring svg{position:absolute;inset:0;width:100%;height:100%;animation:bspin 1.1s linear infinite}
+.bring circle{fill:none;stroke-width:3}
+.bring .trk{stroke:rgba(30,136,245,.18)}
+.bring .arc{stroke:#1E88F5;stroke-linecap:round;stroke-dasharray:180 289;animation:barc 1.4s ease-in-out infinite}
+.bring img{width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px rgba(11,18,48,.25)}
+.bring.sm{width:96px;height:96px;background:color-mix(in srgb,var(--surf) 92%,transparent);border-radius:50%;box-shadow:0 10px 30px rgba(10,20,50,.18)}
+.bring.sm img{width:42px;height:42px;border-radius:11px}
+.cload{position:absolute;inset:0;display:grid;place-items:center;z-index:8;pointer-events:none;animation:sIn .15s ease}
+.cload[hidden]{display:none}
+@keyframes bspin{to{transform:rotate(360deg)}}
+@keyframes barc{0%{stroke-dasharray:30 289}50%{stroke-dasharray:200 289}100%{stroke-dasharray:30 289}}

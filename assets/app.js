@@ -515,8 +515,12 @@ setInterval(() => {
 }, 250);
 
 const smooth = { k: null, from: 0, to: 0, t0: 0, shown: null, raf: 0 };
+const bootT0 = Date.now();
+function bootDone() { const b = $('#boot'); if (!b || b.dataset.out) return; b.dataset.out = 1; setTimeout(() => { b.classList.add('out'); setTimeout(() => b.remove(), 350); }, Math.max(0, 900 - (Date.now() - bootT0))); }
+setTimeout(bootDone, 8000);
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
+  const ld = $('#cLoad'), ld0 = Date.now(); if (ld && !$('#boot')) ld.hidden = false;
   { const otc = / \(OTC\)$/.test(p.name); $('#pName').innerHTML = esc(p.name.replace(/ \(OTC\)$/, '')) + (otc ? '<i class="potc">OTC</i>' : ''); } $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
   $('#tpTf').textContent = tfLabel(st.tf); $('#dtTf').textContent = tfLabel(st.tf); renderTabs();
   chart.applyOptions({ timeScale: { secondsVisible: st.tf < 3600 } });
@@ -531,6 +535,8 @@ async function loadPair() {
   base = c.length ? c : fromTicks(p.id, st.tf);
   series.setData(seriesData()); buildInd(); refreshMarkers();
   fitRecent();
+  setTimeout(() => { if (seq === loadSeq && ld) ld.hidden = true; }, Math.max(0, 450 - (Date.now() - ld0)));
+  bootDone();
 }
 let perfT = 0;
 // live candle glides to each new price instead of jumping
