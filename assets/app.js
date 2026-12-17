@@ -768,7 +768,7 @@ function renderTabs() {
   st.tabs = st.tabs.filter(id => P[id] || /_OTC$/.test(id));
   box.innerHTML = '<button class="tadd" id="tAdd" aria-label="Add pair">+</button>' + st.tabs.filter(id => P[id]).map(id => {
     const p = P[id], on = id === st.pair, open = otcOpen(p);
-    return '<button class="tab' + (on ? ' on' : '') + (open ? '' : ' cl') + '" data-tab="' + id + '">' + ico(p, 20) + '<span class="tn"><b>' + esc(p.name) + '</b><em>' + (open ? p.pay + '%' : 'Closed') + '</em></span>' + (on && st.tabs.length > 1 ? '<i data-tx="' + id + '">✕</i>' : '') + '</button>';
+    return '<button class="tab' + (on ? ' on' : '') + (open ? '' : ' cl') + '" data-tab="' + id + '">' + ico(p, 20) + '<span class="tn"><b>' + esc(p.name.replace(/ \(OTC\)$/, '')) + '</b><em>' + (open ? p.pay + '%' : 'Closed') + (/ \(OTC\)$/.test(p.name) ? ' <i class="potc">OTC</i>' : '') + '</em></span>' + (on && st.tabs.length > 1 ? '<i data-tx="' + id + '">✕</i>' : '') + '</button>';
   }).join('');
 }
 $('#pTabs').onclick = e => {

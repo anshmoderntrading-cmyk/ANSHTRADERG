@@ -1154,3 +1154,14 @@ section h3{font-size:21px;margin:14px 0 10px}
 .pairbtn em{flex:none}
 @media (min-width:900px){.pairbtn{gap:6px;padding:0 8px}.pairbtn em{padding:2px 5px}.potc{font-size:8px;padding:2px 3px}}
 .pairbtn b{flex:0 0 auto}.pairbtn em{margin-left:auto}
+/* pair tabs next to "+": one fixed size for all */
+@media (min-width:900px){
+  .tab{flex:0 0 156px;width:156px;max-width:none}
+  .tab .tn{flex:1}
+  .tab b{max-width:100%}
+  .tab .flags.fx i img,.tab .cico.img img{width:100%!important;height:100%!important}
+}
+@media (min-width:900px) and (min-height:541px){
+  .tab{flex:0 0 132px;width:132px}
+}
+.tab em .potc{font-size:8px;padding:1px 3px;margin-left:3px;vertical-align:1px}
