@@ -320,6 +320,7 @@ let series = null, markers = null, base = [], indObjs = [], loadSeq = 0;
 // phones: price numbers sit on top of the chart (no separate price column), like other trading apps
 let compact = null, xHair = null;
 function setCompact() {
+  const fs = innerWidth >= 900 ? 11 : 13; if (chart.options().layout.fontSize !== fs) chart.applyOptions({ layout: { fontSize: fs } });
   const c = (chartEl.clientWidth || innerWidth) < 600; if (c === compact) return; compact = c;
   chart.applyOptions({ rightPriceScale: { visible: !c }, leftPriceScale: { visible: false } });
   if (series) series.applyOptions({ lastValueVisible: !c });
@@ -516,12 +517,12 @@ function pill(ctx, txt, xr, y, bg, fg) {
   ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, x0 + 8, y + 4); return w;
 }
 function niceStep(r) { const e = Math.pow(10, Math.floor(Math.log10(r))), f = r / e; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 3.5 ? 2.5 : f < 7.5 ? 5 : 10) * e; }
-function priceLabels(ctx, W, H0, fP, dark) {
+function priceLabels(ctx, W, H0, fP, dark, skipY) {
   const hi = series.coordinateToPrice(8), lo = series.coordinateToPrice(H0 - 8); if (hi == null || lo == null || hi <= lo) return;
   const step = niceStep((hi - lo) / Math.max(3, Math.floor(H0 / 75)));
   ctx.font = '12px Inter, sans-serif'; ctx.textAlign = 'right';
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-    const y = yOf(v); if (y == null || y < 86 || y > H0 - 6) continue;
+    const y = yOf(v); if (y == null || y < 86 || y > H0 - 6 || (skipY != null && Math.abs(y - skipY) < 38)) continue;
     const t = fP(v), w = ctx.measureText(t).width;
     ctx.fillStyle = dark ? 'rgba(11,18,48,.55)' : 'rgba(248,249,251,.6)'; ctx.fillRect(W - w - 10, y - 8, w + 8, 16);
     ctx.fillStyle = dark ? 'rgba(170,182,225,.8)' : 'rgba(110,118,140,.85)'; ctx.fillText(t, W - 6, y + 4);
@@ -544,7 +545,7 @@ function drawOv() {
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H0); ctx.clip();
   // beginning / end of trade
   const xNow = xOf(now / 1000), xEnd = xOf(expiryTs() / 1000);
-  const nar = W < 520, ly = nar ? 62 : 34; ctx.font = (nar ? '11px' : '13px') + ' Inter, sans-serif';
+  const nar = W < 520, ly = nar ? 62 : 34; ctx.font = (nar || innerWidth >= 900 ? '11px' : '13px') + ' Inter, sans-serif';
   if (xNow != null) { ctx.save(); ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xNow, 0); ctx.lineTo(xNow, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText(nar ? 'Start' : 'Beginning of trade', xNow - 6, ly); ctx.textAlign = 'left'; }
   if (xEnd != null) { ctx.save(); ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.fillText(nar ? 'End' : 'End of trade', xEnd + 6, ly); ctx.fillText(ms_((expiryTs() - now) / 1000), xEnd + 6, ly + (nar ? 15 : 18)); }
   // drawings
@@ -577,7 +578,7 @@ function drawOv() {
   ctx.restore();
   // countdown to candle close at last price
   const last = base[base.length - 1], yL = yOf(last.close);
-  if (compact) priceLabels(ctx, W, H0, fP, dark);
+  if (compact) priceLabels(ctx, W, H0, fP, dark, yL);
   if (yL != null && yL > 0 && yL < H0) {
     const left = st.tf - (Math.floor(now / 1000) % st.tf); let xr = W - 8;
     let yc = yL;
@@ -818,7 +819,7 @@ let curView = 'trade';
 function openSheet(title, html, view, dark) {
   closeAll('sheet'); $('#sheet').dataset.k = '';
   $('#sheetTitle').innerHTML = st.lang === 'hi' ? title.replace(/^[A-Za-z][A-Za-z ]*?(?= <|$)/, m => tr(m)) : title; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false;
-  $('#sheet').classList.toggle('dk', !!dark); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
+  $('#sheet').classList.toggle('dk', !!dark); $('#sheet').classList.remove('wide'); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
   $('#sheetBody').onclick = null; $('#sheetBody').scrollTop = 0;
   setNav(view || curView);
 }
@@ -919,13 +920,15 @@ function pairList() {
   const list = PAIRS.filter(p => (favOnly ? st.favs.includes(p.id) : p.cat === pairCat) && (!q || (p.name + p.id).toLowerCase().includes(q)));
   const sb = st.sortBy;
   list.sort((a, b) => sb === 'profit' ? b.pay - a.pay : sb === 'change' ? (M[b.id].chg || 0) - (M[a.id].chg || 0) : (otcOpen(b) - otcOpen(a)) || (isOtc(b) - isOtc(a)) || a.name.localeCompare(b.name));
-  return list.map(p => {
-    const m = M[p.id], ch = m.chg;
+  const so = k => st.sortBy === k ? ' class="on"' : '';
+  const head = '<div class="pth"><span></span><span></span><button data-sort="name" style="text-align:left"' + so('name') + '>Name</button><button data-sort="change"' + so('change') + '>24h change</button><button data-sort="profit"' + so('profit') + '>Profit 1+ min</button><span style="text-align:right">5+ min</span></div>';
+  return head + list.map(p => {
+    const m = M[p.id], ch = m.chg, cur = p.id === st.pair ? ' on' : '';
     if (!otcOpen(p)) return '<div class="prow closed" data-pick="' + p.id + '" role="button" tabindex="0"><button class="star ' + (st.favs.includes(p.id) ? 'on' : '') + '" data-fav="' + p.id + '" aria-label="Favourite">' + (st.favs.includes(p.id) ? '★' : '☆') + '</button>' + ico(p, 30) +
-      '<span class="nm"><b>' + esc(p.name) + '</b><small>' + esc(otcHours(p)) + '</small></span><span class="ch"><small class="cl">Closed</small></span></div>';
-    return '<div class="prow" data-pick="' + p.id + '" role="button" tabindex="0"><button class="star ' + (st.favs.includes(p.id) ? 'on' : '') + '" data-fav="' + p.id + '" aria-label="Favourite">' + (st.favs.includes(p.id) ? '★' : '☆') + '</button>' + ico(p, 30) +
+      '<span class="nm"><b>' + esc(p.name) + '</b><small>' + esc(otcHours(p)) + '</small></span><span class="ch"><small class="cl">Closed</small></span><span class="pp">—</span><span class="pp">—</span></div>';
+    return '<div class="prow' + cur + '" data-pick="' + p.id + '" role="button" tabindex="0"><button class="star ' + (st.favs.includes(p.id) ? 'on' : '') + '" data-fav="' + p.id + '" aria-label="Favourite">' + (st.favs.includes(p.id) ? '★' : '☆') + '</button>' + ico(p, 30) +
       '<span class="nm"><b>' + esc(p.name) + '</b><small>Profit 1+ min <em>' + p.pay + '%</em> &nbsp; 5+ min <em>' + p.pay5 + '%</em></small></span>' +
-      '<span class="ch ' + (ch == null ? '' : ch >= 0 ? 'up' : 'dn') + '">' + (m.dead ? '<small>n/a</small>' : ch == null ? '<small>' + (m.price == null ? '…' : fmtP(m.price, p.dp)) + '</small>' : '<i>' + (ch >= 0 ? ICON.up : ICON.dn) + '</i>' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%') + '</span></div>';
+      '<span class="ch ' + (ch == null ? '' : ch >= 0 ? 'up' : 'dn') + '">' + (m.dead ? '<small>n/a</small>' : ch == null ? '<small>' + (m.price == null ? '…' : fmtP(m.price, p.dp)) + '</small>' : '<i>' + (ch >= 0 ? ICON.up : ICON.dn) + '</i>' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%') + '</span><span class="pp">' + p.pay + '%</span><span class="pp">' + p.pay5 + '%</span></div>';
   }).join('') || '<p class="empty">Nothing here yet</p>';
 }
 function openPairs() {
@@ -933,12 +936,14 @@ function openPairs() {
     '<div class="ptabs">' + CATS.map(([k, l]) => '<button data-cat="' + k + '" class="' + (k === pairCat && !favOnly ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
     '<div class="psearch"><button class="favb ' + (favOnly ? 'on' : '') + '" id="favOnly">★ ' + st.favs.length + '</button><label class="sbox"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="pq" placeholder="Search" value="' + esc(pairQ) + '" autocomplete="off"></label></div>' +
     '<div class="sort">Sort by: <button id="sortBtn">' + { name: 'Name', profit: 'Profit', change: 'Change' }[st.sortBy] + ' ▾</button></div><div id="plist">' + pairList() + '</div>', 'trade');
+  $('#sheet').classList.add('wide');
   const body = $('#sheetBody');
   body.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { pairCat = b.dataset.cat; favOnly = false; openPairs(); });
   $('#favOnly').onclick = () => { favOnly = !favOnly; openPairs(); };
   $('#sortBtn').onclick = () => { st.sortBy = { name: 'profit', profit: 'change', change: 'name' }[st.sortBy] || 'name'; save(); openPairs(); };
   $('#pq').oninput = e => { pairQ = e.target.value; $('#plist').innerHTML = pairList(); };
   $('#plist').onclick = e => {
+    const so = e.target.closest('[data-sort]'); if (so) { st.sortBy = so.dataset.sort; save(); $('#plist').innerHTML = pairList(); return; }
     const f = e.target.closest('[data-fav]');
     if (f) { const id = f.dataset.fav; st.favs = st.favs.includes(id) ? st.favs.filter(x => x !== id) : st.favs.concat(id); save(); $('#plist').innerHTML = pairList(); $('#favOnly').textContent = '★ ' + st.favs.length; return; }
     const r = e.target.closest('[data-pick]'); if (!r) return;
@@ -1469,6 +1474,7 @@ setInterval(updTournBadge, 5000);
 
 // ---------- start ----------
 applyLang(); updAcct(); updBal(); updBell(); updPendingUi(); renderTrades(); updTypeIco(); updTournBadge();
+document.querySelectorAll('.nav button').forEach(b => { const l = b.querySelector('.nl'); if (l && !b.title) b.title = l.textContent.trim(); });
 binanceConnect(); krakenConnect();
 Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
   if (wantPair && P[wantPair]) { st.pair = wantPair; pairCat = P[st.pair].cat; }
@@ -1477,3 +1483,4 @@ Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
 setInterval(otcSync, 10000);
 if (!st.tour) setTimeout(() => startTour(0), 1200);
 })();
+

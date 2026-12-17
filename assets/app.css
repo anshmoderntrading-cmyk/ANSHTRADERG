@@ -718,3 +718,123 @@ section h3{font-size:21px;margin:14px 0 10px}
 /* back-to-now button on the chart */
 .golive{position:absolute;right:12px;bottom:40px;z-index:6;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surf);color:var(--blue);box-shadow:0 2px 10px rgba(0,0,0,.14)}
 .golive[hidden]{display:none}
+
+/* ===== desktop: compact professional layout (laptop / PC only) ===== */
+@media (min-width:900px) and (min-height:541px){
+  body{font-size:13px}
+  .app{grid-template-columns:56px 1fr}
+  .bar{height:48px;padding:0 10px 0 12px;gap:8px}
+  .wm{height:16px;margin-right:10px}
+  .tabs{gap:4px}
+  .tadd{flex:0 0 32px;height:32px;font-size:18px;border-radius:5px}
+  .tab{height:34px;gap:6px;padding:0 20px 0 7px;border-radius:5px;max-width:142px}
+  .tab b{font-size:11px;font-weight:600;max-width:82px}
+  .tab em{font-size:10px}
+  .tab img,.tab .pico{width:18px!important;height:18px!important}
+  .tab i[data-tx]{right:3px;top:2px;font-size:9px}
+  .icon-btn{width:32px;height:32px;border-radius:6px}
+  .icon-btn svg{width:17px;height:17px}
+  .icon-btn .dot{top:6px;right:7px;width:7px;height:7px}
+  .acct{height:34px;gap:6px;padding:0 8px;border-radius:6px}
+  .acct .acc-ico{width:20px;height:20px;font-size:10px;border-radius:5px}
+  .acct .acc-k{font-size:10px}
+  .acct b{font-size:13px}
+  .acct .cv{width:13px;height:13px}
+  .deposit{height:34px;padding:0 14px;font-size:13px;border-radius:5px;box-shadow:none}
+  .deposit b{font-size:14px}
+  .wdr{height:34px;padding:0 12px;font-size:13px;border-radius:5px}
+  .drop{top:50px}
+  /* slim icon rail */
+  .nav{grid-template-rows:repeat(6,48px);padding-top:6px}
+  .nav button{margin:3px 8px;border-radius:7px;gap:0}
+  .nav button svg{width:19px;height:19px}
+  .nav .nl{display:none}
+  .nbadge{top:2px;left:calc(50% + 3px);min-width:15px;height:15px;font-size:9px;line-height:12px}
+  /* chart */
+  .chart,.ov{left:26px!important}
+  .senti{width:26px;top:8px;bottom:30px}
+  .senti b{font-size:9px}
+  .senti div{width:3px}
+  .ctop{left:36px;top:8px;gap:8px}
+  .clk{font-size:11.5px}
+  .info{width:20px;height:20px;font-size:11px}
+  .dtools{left:36px;bottom:36px;gap:6px}
+  .dtools button{width:30px;height:30px;border-radius:6px;font-size:11px}
+  .dtools svg{width:15px;height:15px}
+  .zoom{bottom:30px}
+  .zoom button{width:22px;height:22px;font-size:14px}
+  .golive{width:36px;height:36px;bottom:34px}
+  .golive svg{width:16px;height:16px}
+  /* right trade panel */
+  .panel{width:212px;flex:0 0 212px;padding:10px}
+  .row1{gap:8px;margin-bottom:12px}
+  .pairbtn{height:32px;border-radius:5px;padding:0 8px;gap:6px}
+  .pairbtn b,.pairbtn em{font-size:12px}
+  .pairbtn img,.pairbtn .pico{width:18px;height:18px}
+  .pend{font-size:10px}
+  .tg{width:26px;height:15px}
+  .tg i{width:9px;height:9px}
+  .pend.on .tg i{left:13px}
+  .fields{gap:12px}
+  .fld{height:38px;border-radius:5px}
+  .fld>label{font-size:10.5px;top:-8px}
+  .tfv .fv,.amt input,.amt span{font-size:14px}
+  .tfv .pm,.amt .pm{flex:0 0 22px;height:22px;font-size:15px}
+  .switch{font-size:9.5px}
+  .pay{margin-top:12px;font-size:11.5px}.pay b{font-size:12.5px}
+  .pay.sm{font-size:11px}
+  .bs{gap:6px;margin-top:10px}
+  .buy,.sell{height:38px;font-size:14px;border-radius:5px;padding:0 10px 0 12px}
+  .buy i,.sell i{width:20px;height:20px}
+  .buy i svg,.sell i svg{width:12px;height:12px}
+  .timepop{width:196px}
+  .timepop .tgrid button{height:32px;font-size:12px}
+  .desk-trades{margin-top:12px}
+  .desk-trades .trow{padding:8px 0}
+  .desk-trades .trow .tl b,.desk-trades .trow .tl2 b,.desk-trades .trow .tr2 b{font-size:11.5px}
+  .desk-trades .trow .tr small{font-size:10.5px}
+  .desk-trades h4,.desk-trades .dth{font-size:11px}
+  /* side panels open from the rail, smaller text */
+  .sheet{left:56px;top:49px;width:380px;border-right:1px solid var(--line);box-shadow:8px 0 24px rgba(20,30,60,.10);animation:sInL .16s ease}
+  .sheet-h{padding:14px 16px 6px}
+  .sheet-h h2{font-size:18px;gap:8px}
+  .x{width:30px;height:30px;font-size:17px}
+  .sheet-b{padding:4px 16px 18px;zoom:.84}
+  .sheet.wide{width:560px}
+  .tpanel{width:340px}
+}
+@keyframes sInL{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+/* pair picker as a table on desktop */
+.pth{display:none}
+@media (min-width:900px) and (min-height:541px){
+  .sheet.wide .sheet-b{zoom:1}
+  .sheet.wide .ptabs{margin:2px 0 10px}
+  .sheet.wide .ptabs button{padding:6px 12px;font-size:11px;border-radius:5px;letter-spacing:.04em;text-transform:uppercase}
+  .sheet.wide .psearch{gap:8px;margin-bottom:8px}
+  .sheet.wide .psearch .favb{height:32px;padding:0 10px;font-size:12px;border-radius:5px}
+  .sheet.wide .sbox{height:32px;font-size:12px;border-radius:5px}
+  .sheet.wide .sbox input{font-size:12.5px}
+  .sheet.wide .sort{display:none}
+  .pth{display:grid;grid-template-columns:22px 34px 1fr 88px 84px 56px;gap:8px;align-items:center;padding:6px 4px;font-size:10.5px;color:var(--muted);border-bottom:1px solid var(--line);position:sticky;top:0;background:inherit;z-index:1}
+  .pth button{font:inherit;color:inherit;text-align:right}.pth button.on{color:var(--blue);font-weight:700}
+  .sheet.wide .prow{display:grid;grid-template-columns:22px 34px 1fr 88px 84px 56px;gap:8px;padding:6px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+  .sheet.wide .prow .star{font-size:14px;width:20px;height:20px}
+  .sheet.wide .prow .flags,.sheet.wide .prow .cico{--s:20px!important}
+  .sheet.wide .prow .nm b{font-size:12.5px;font-weight:600}
+  .sheet.wide .prow .nm small{display:none}
+  .sheet.wide .prow .ch{font-size:12px;justify-content:flex-end}
+  .sheet.wide .prow .ch i{width:16px;height:16px}
+  .sheet.wide .prow .ch i svg{width:10px;height:10px}
+  .sheet.wide .prow .pp{text-align:right;font-size:12px;font-weight:700;color:var(--orange)}
+  .sheet.wide .prow.closed .pp{color:var(--muted)}
+  .sheet.wide .prow.on{background:color-mix(in srgb,var(--blue) 9%,transparent)}
+}
+.prow .pp{display:none}
+@media (min-width:900px) and (min-height:541px){.sheet.wide .prow .pp{display:block}}
+@media (min-width:900px) and (min-height:541px){
+  .nav button.on .hole{fill:var(--blue)}
+  [data-theme=dark] .nav button:not(.on) .hole{fill:var(--bg)}
+  .tab{max-width:158px}
+  .tab b{max-width:104px}
+  .sheet:not(.wide) .sheet-b{zoom:.76}
+}
