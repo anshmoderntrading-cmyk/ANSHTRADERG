@@ -945,7 +945,7 @@ function openSheet(title, html, view, dark) {
 function sheetFoot(html) { $('#sheetFoot').innerHTML = html; $('#sheetFoot').hidden = false; }
 function closeSheet() { $('#sheet').hidden = true; setNav('trade'); }
 $('#sheetX').onclick = closeSheet;
-function setNav(v) { curView = v; document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v)); }
+function setNav(v) { curView = v; document.querySelectorAll('.nav button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v)); }
 function openModal(html) { $('#modalBox').innerHTML = html; $('#modal').hidden = false; }
 function closeModal() { $('#modal').hidden = true; }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-mclose]')) closeModal(); });
@@ -1445,14 +1445,17 @@ function stats() {
 }
 const CHV = '<svg class="hchv" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 function openHelp() {
-  const card = (id, t, sub, svg) => '<button class="hcard" id="' + id + '"><span class="hico">' + svg + '</span><span class="htx"><b>' + t + '</b><small>' + sub + '</small></span>' + CHV + '</button>';
-  openSheet('Help', '<div class="hlist">' +
-    card('hFaq', 'FAQ', 'Open the answers', '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>') +
-    card('hTour', 'Tutorials', 'Use the hints', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9z"/><path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8z"/></svg>') +
-    card('hSup', 'Support', 'Submit a ticket', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="13" width="5" height="7" rx="2" fill="currentColor"/><rect x="17" y="13" width="5" height="7" rx="2" fill="currentColor"/><path d="M20 19c0 1.5-1.5 2.5-4 2.5h-2"/></svg>') +
-    '</div><div class="hask"><span class="hq"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5-1.3A10 10 0 1 0 12 2z" fill="#C8102E"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Inter,sans-serif">?</text></svg></span>' +
-    '<p>Didn\'t find an answer to your question?</p><button class="hcontact" id="hSup2"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3" fill="#fff"/><path d="m4 7 8 6 8-6" fill="none" stroke="#0B4FD6" stroke-width="2"/></svg>Contact support</button></div>', 'help');
+  const I = {
+    faq: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5" opacity=".45"/></svg>',
+    tour: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9z"/><path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8z" opacity=".55"/></svg>',
+    sup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="2" fill="currentColor"/><rect x="17" y="13" width="4.5" height="7" rx="2" fill="currentColor"/><path d="M19.5 20c0 1.2-1.4 2-3.5 2h-2"/></svg>',
+    rules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>' };
+  const tile = (id, t, sub, ic) => '<button class="hx" id="' + id + '"><span class="hxi">' + I[ic] + '</span><span class="hxt"><b>' + t + '</b><small>' + sub + '</small></span></button>';
+  openSheet('Help', '<div class="hx-wrap"><div class="hx-top"><b>How can we help?</b><small>Answers, short guides and a direct line to the team.</small></div>' +
+    '<div class="hx-list">' + tile('hFaq', 'FAQ', 'Open the answers', 'faq') + tile('hTour', 'Tutorials', 'Take the guided tour', 'tour') + tile('hSup', 'Support', 'Submit a ticket', 'sup') + tile('hRules', 'Trading rules', 'How trades are settled', 'rules') + '</div>' +
+    '<div class="hx-ask"><span class="hx-q">?</span><p>Didn\'t find an answer to your question?</p><button class="hx-link" id="hSup2">Contact support</button></div></div>', 'help');
   $('#hFaq').onclick = openFaq; $('#hTour').onclick = () => { closeSheet(); startTour(0); }; $('#hSup').onclick = $('#hSup2').onclick = openSupport;
+  $('#hRules').onclick = () => window.open('rules.html', '_blank', 'noopener');
 }
 function openFaq() {
   const qa = [
@@ -1535,7 +1538,7 @@ function openTourn() {
     challenges().map(([n, d, v, goal]) => { const pc = Math.min(100, Math.round(v / goal * 100)); return '<div class="chal"><div><b>' + n + (pc >= 100 ? ' ✓' : '') + '</b><small>' + d + '</small></div><div class="bar"><i style="width:' + pc + '%"></i></div><small class="muted">' + Math.min(v, goal).toLocaleString() + ' / ' + goal.toLocaleString() + '</small></div>'; }).join('') +
     '<p class="risk-note">Challenges reset every day at midnight (your time).</p>', 'tourn');
 }
-function updTournBadge() { const n = challenges().filter(c => c[2] < c[3]).length; $('#tournBadge').textContent = n; $('#tournBadge').hidden = !n; }
+function updTournBadge() { if (!$('#tournBadge')) return; const n = challenges().filter(c => c[2] < c[3]).length; $('#tournBadge').textContent = n; $('#tournBadge').hidden = !n; }
 function openMore() {
   const I = {
     market: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="14" width="4.5" height="8" rx="1"/><rect x="8.5" y="10" width="4.5" height="12" rx="1"/><rect x="15" y="6" width="4.5" height="16" rx="1"/><path d="M3 11.5 9.5 6l3 2.5L19 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M15.5 2.5H20V7z"/></svg>',
@@ -1765,7 +1768,7 @@ function applyLang() {
   const tl = $('#timeLbl'); if (tl) tl.textContent = tr(st.timerMode === 'timer' ? 'Timer' : 'Time');
 }
 async function logout() { await syncUp(); BXS.rpc('bx_logout', { tok: session.token }, { keepalive: true }); try { localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'login.html'; }
-document.querySelectorAll('.nav button').forEach(b => b.onclick = () => {
+document.querySelectorAll('.nav button[data-view]').forEach(b => b.onclick = () => {
   const v = b.dataset.view; closeAll(); closeModal();
   if (v === 'trade') return closeSheet();
   if (acOpen()) closeAccount();
@@ -1814,8 +1817,19 @@ setInterval(() => {
 setInterval(updTournBadge, 5000);
 
 // ---------- start ----------
+(function navFoot() {
+  const fb = $('#nfFull'), sb = $('#nfSound'), gb = $('#nfSet'); if (!fb) return;
+  const ON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  const OFF = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>';
+  const upd = () => { sb.innerHTML = st.sound ? ON : OFF; sb.classList.toggle('off', !st.sound); sb.title = st.sound ? 'Trade sounds: on' : 'Trade sounds: off'; fb.classList.toggle('on2', !!document.fullscreenElement); };
+  sb.onclick = () => { st.sound = !st.sound; save(); upd(); toast(st.sound ? 'Sounds on' : 'Sounds off', '', ''); if (st.sound) beep('open'); };
+  fb.onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} };
+  document.addEventListener('fullscreenchange', upd); document.addEventListener('change', e => { if (e.target && e.target.id === 'sSound') setTimeout(upd); });
+  gb.onclick = () => { closeAll(); closeModal(); openSettings(); };
+  navFoot.upd = upd; upd();
+})();
 applyLang(); updAcct(); updBal(); updBell(); updPendingUi(); renderTrades(); updTypeIco(); updTournBadge();
-document.querySelectorAll('.nav button').forEach(b => { const l = b.querySelector('.nl'); if (l && !b.title) b.title = l.textContent.trim(); });
+document.querySelectorAll('.nav button[data-view]').forEach(b => { const l = b.querySelector('.nl'); if (l && !b.title) b.title = l.textContent.trim(); });
 binanceConnect(); krakenConnect();
 Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
   if (wantPair && P[wantPair]) { st.pair = wantPair; pairCat = P[st.pair].cat; }
