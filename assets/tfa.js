@@ -47,7 +47,7 @@ window.BXTFA = (function () {
     return new Promise(res => {
       const d = box('<button class="tfa-x" aria-label="Close">✕</button><div class="tfa-ic red">' + BIN + '</div><small class="k">Account</small><h3>Delete my account and data</h3>' +
         '<p>Your Bintex account, balances, trade history and personal data will be erased for good. It cannot be restored later.</p>' +
-        '<p class="tfa-note">We will email you a confirmation link. The account is deleted only after you open that link.</p>' +
+        '<p class="tfa-note">We will email you a link. The account is deleted only when you open that link, and this email can never be used to sign up on Bintex again.</p>' +
         '<div class="tfa-b"><button class="g">Cancel</button><button class="r">Request deletion</button></div>', 'done');
       const close = v => { d.remove(); res(v); };
       d.querySelector('.tfa-x').onclick = d.querySelector('.g').onclick = () => close(false);
@@ -61,11 +61,12 @@ window.BXTFA = (function () {
       const t = T[o.kind] || T.set, red = o.kind === 'delete';
       const d = box('<button class="tfa-x" aria-label="Close">✕</button><div class="tfa-ic' + (red ? ' red' : '') + '">' + (red ? MAIL.replace('#3B82F6', '#EF4444') : SH) + '</div>' +
         '<small class="k">' + t[0] + ' · 2-step verification</small><h3>' + t[1] + '</h3>' +
-        '<p>We emailed <b>' + esc(o.email) + '</b>. Enter the code from the email, or just open the link in it.</p>' +
-        '<label class="tfa-cd"><span>Code</span><input inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter code"></label>' +
+        (red ? '<p>We sent a deletion link to <b>' + esc(o.email) + '</b>. Open the link in that email — your account is deleted permanently as soon as you open it.</p>'
+          : '<p>We emailed <b>' + esc(o.email) + '</b>. Enter the code from the email, or just open the link in it.</p>' +
+        '<label class="tfa-cd"><span>Code</span><input inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter code"></label>') +
         '<div class="tfa-st"><i></i><span class="m">Waiting for confirmation…</span><em class="tm">15:00</em></div>' +
         '<button class="tfa-rs" disabled>Resend link</button>' +
-        '<div class="tfa-b"><button class="g">Cancel</button><button class="p">Confirm</button></div>');
+        '<div class="tfa-b' + (red ? ' one' : '') + '"><button class="g">Cancel</button>' + (red ? '' : '<button class="p">Confirm</button>') + '</div>');
       const $ = s => d.querySelector(s), t0 = Date.now(); let last = 0, stop = false, busy = false;
       const end = v => { stop = true; clearInterval(iv); clearInterval(pv); setTimeout(() => d.remove(), v ? 650 : 0); res(v); };
       const msg = (m, ok) => { $('.m').textContent = m; d.classList.toggle('ok', !!ok); };
@@ -92,7 +93,7 @@ window.BXTFA = (function () {
       }, 1000);
       const pv = setInterval(() => check(false), 3000);
       $('.tfa-x').onclick = $('.g').onclick = () => end(false);
-      $('.p').onclick = async () => {
+      if (!red) $('.p').onclick = async () => {
         const v = $('.tfa-cd input').value.replace(/\D/g, '');
         if (!v) return check(true);
         if (v.length < 6) return msg('Enter the full code from the email');
@@ -102,7 +103,7 @@ window.BXTFA = (function () {
         else msg(a.error);
         $('.p').disabled = false;
       };
-      $('.tfa-cd input').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
+      if (!red) $('.tfa-cd input').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
       $('.tfa-rs').onclick = send;
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(false); });
       send();
