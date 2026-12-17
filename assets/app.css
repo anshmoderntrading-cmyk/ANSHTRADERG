@@ -553,3 +553,10 @@ section h3{font-size:21px;margin:14px 0 10px}
 .depok.wait{background:#E8A13A;font-size:28px}
 .dst{font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 6px;border-radius:4px;margin-left:6px}
 .dst.pending{background:rgba(232,161,58,.18);color:#E8A13A}.dst.approved{background:rgba(25,179,90,.15);color:#19B35A}.dst.rejected{background:rgba(229,72,59,.15);color:#E5483B}
+.acct.live .acc-k{color:#19B35A}.acct.live .acc-ico{background:linear-gradient(135deg,#12A150,#3DD68C)}
+.proto{font-style:normal;font-size:9px;font-weight:800;background:#E8A13A;color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;letter-spacing:.04em}
+#liveAcc,#demoAcc{cursor:pointer}
+@media (max-width:899px){
+  .tpanel{position:fixed;left:0;right:0;bottom:0;height:38vh;height:38dvh;z-index:60;border-radius:16px 16px 0 0;box-shadow:0 -10px 34px rgba(20,30,60,.22)}
+  .tplist{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}

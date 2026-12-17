@@ -76,6 +76,19 @@ if (Array.isArray(st.ind)) delete st.ind;
 if (!Array.isArray(st.inds)) st.inds = [];
 if (!st.draws || typeof st.draws !== 'object') st.draws = {};
 if (!Array.isArray(st.pending)) st.pending = [];
+if (st.acct !== 'live') st.acct = 'demo';
+if (!st.other || typeof st.other !== 'object') st.other = { balance: 0, trades: [], pending: [], cur: st.cur };
+const isLive = () => st.acct === 'live';
+function switchAcct(to) {
+  if (to === st.acct) return;
+  if (st.trades.some(t => t.status === 'open') || st.pending.length) return toast('Close your open trades first', 'You can switch accounts when no trade or pending order is running.', 'loss');
+  const o = st.other; st.other = { balance: st.balance, trades: st.trades, pending: st.pending, cur: st.cur };
+  st.balance = +o.balance || 0; st.trades = Array.isArray(o.trades) ? o.trades : []; st.pending = Array.isArray(o.pending) ? o.pending : []; st.cur = CUR[o.cur] ? o.cur : st.cur; st.acct = to;
+  if (st.amt > C().max) st.amt = C().def;
+  save(); closeAll(); updAcct(); updBal(); renderTrades(); updPendingUi(); try { refreshMarkers(); } catch (e) {}
+  toast(to === 'live' ? 'Switched to Live account (prototype)' : 'Switched to Demo account', to === 'live' ? 'Prototype: funds are added by admin, no real money.' : 'Virtual practice money.', 'win');
+}
+function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-ico').textContent = l ? 'L' : 'D'; $('#acctBtn .acc-k').textContent = l ? 'LIVE' : 'DEMO'; }
 if (!TFS.find(t => t[0] === st.tf)) st.tf = 60;
 if (!st.notes.length) st.notes.push({ t: Date.now(), title: 'Welcome to Bintex', body: 'Your demo account is ready with ' + CUR[st.cur].sym + CUR[st.cur].start.toLocaleString(CUR[st.cur].loc) + ' virtual money. Prices are live market data; trades are virtual.' });
 let dirty = true;
@@ -604,7 +617,7 @@ function canTrade(amt) {
   const c = C();
   if (!(amt >= c.min)) { toast('Minimum investment is ' + money0(c.min), '', ''); return false; }
   if (amt > c.max) { toast('Maximum investment is ' + money0(c.max), '', ''); return false; }
-  if (amt > st.balance) { toast('Not enough demo balance', 'Refill your demo account from the balance menu.', 'loss'); return false; }
+  if (amt > st.balance) { toast('Not enough balance', isLive() ? 'Add funds with Deposit.' : 'Refill your demo account from the balance menu.', 'loss'); return false; }
   if (st.limit > 0 && todayLoss() + amt > st.limit) { toast('Daily limit reached', 'Your daily loss limit is ' + money0(st.limit) + '.', 'loss'); return false; }
   return true;
 }
@@ -931,7 +944,7 @@ function tradeRow(t) {
   const c = t.cur || st.cur; let right, sub;
   if (t.status === 'open') {
     const winning = m.price != null && m.price !== t.open && ((m.price - t.open) > 0) === (t.dir === 'up');
-    right = '<b class="' + (winning ? 'up' : 'dn') + '">' + (winning ? '+' + money(t.amt * t.pay / 100, c) : money(0, c)) + '</b>'; sub = ms_((t.closeT - now) / 1000);
+    right = '<b class="' + (winning ? 'up' : 'dn') + '">' + (winning ? '+' + money(t.amt + t.amt * t.pay / 100, c) : money(0, c)) + '</b>'; sub = hms(Math.max(0, (t.closeT - now) / 1000));
   } else {
     right = '<b class="' + (t.status === 'win' ? 'up' : '') + '">' + (t.status === 'win' ? '+' + money(t.amt + t.profit, c) : t.status === 'tie' ? money(t.amt, c) : money(0, c)) + '</b>'; sub = hms((t.closeT - t.openT) / 1000);
   }
@@ -964,22 +977,25 @@ document.addEventListener('click', e => { const r = e.target.closest('[data-tx]'
 // ---------- account dropdown ----------
 function renderDrop() {
   const d = $('#acctDrop');
-  d.innerHTML = '<div class="dd-h"><div><small>Demo trader</small><b>' + esc(me.nick || 'Trader') + '</b></div><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button></div>' +
+  d.innerHTML = '<div class="dd-h"><div><small>' + (isLive() ? 'Live account · prototype' : 'Demo trader') + '</small><b>' + esc(me.nick || 'Trader') + '</b></div><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button></div>' +
     '<div class="dd-mail">' + esc(session.email) + '</div><div class="dd-id">ID: ' + esc(me.id) + '</div>' +
     '<div class="dd-cur">Currency: <b>' + st.cur + '</b> <button class="chip" id="curBtn">CHANGE</button></div>' +
-    '<div class="dd-acc"><div class="rad dis" id="liveAcc"><i></i><div><span>Live Account</span><b>' + money(0) + '</b><small>Not available yet — Bintex is in demo mode.</small></div></div></div>' +
-    '<div class="dd-acc"><div class="rad on"><i></i><div><span>Demo Account <button class="ib" id="editBal" aria-label="Edit demo balance">' + ICON.edit + '</button></span><b>' + (st.hideBal ? '••••••' : money(st.balance)) + ' <button class="ib" id="refillBtn" aria-label="Refill demo balance">' + ICON.refresh + '</button></b>' +
-    '<small>' + (st.limit ? 'Daily loss limit: ' + money0(st.limit) + ' (used ' + money0(Math.max(0, todayLoss())) + ')' : 'The daily limit is not set') + '</small><button class="lnk2" id="limitBtn">' + (st.limit ? 'CHANGE LIMIT' : 'SET LIMIT') + '</button></div></div></div>';
+    (() => { const L = isLive(), lb = L ? st.balance : +st.other.balance || 0, lc = L ? st.cur : st.other.cur, db = L ? +st.other.balance || 0 : st.balance, dc = L ? st.other.cur : st.cur, hb = v => st.hideBal ? '••••••' : v;
+      return '<div class="dd-acc"><div class="rad' + (L ? ' on' : '') + '" id="liveAcc"><i></i><div><span>Live Account <em class="proto">PROTOTYPE</em></span><b>' + hb(money(lb, lc)) + '</b><small>Funds are added by admin. No real money.</small></div></div></div>' +
+      '<div class="dd-acc"><div class="rad' + (L ? '' : ' on') + '" id="demoAcc"><i></i><div><span>Demo Account' + (L ? '' : ' <button class="ib" id="editBal" aria-label="Edit demo balance">' + ICON.edit + '</button>') + '</span><b>' + hb(money(db, dc)) + (L ? '' : ' <button class="ib" id="refillBtn" aria-label="Refill demo balance">' + ICON.refresh + '</button>') + '</b>' +
+      '<small>' + (st.limit ? 'Daily loss limit: ' + money0(st.limit) + ' (used ' + money0(Math.max(0, todayLoss())) + ')' : 'The daily limit is not set') + '</small><button class="lnk2" id="limitBtn">' + (st.limit ? 'CHANGE LIMIT' : 'SET LIMIT') + '</button></div></div></div>'; })();
   $('#eyeBtn').onclick = e => { e.stopPropagation(); st.hideBal = !st.hideBal; save(); updBal(); };
   $('#curBtn').onclick = e => { e.stopPropagation(); closeAll(); openCurrency(); };
-  $('#refillBtn').onclick = e => { e.stopPropagation(); refill(); };
-  $('#editBal').onclick = e => { e.stopPropagation(); closeAll(); editBalance(); };
+  if ($('#refillBtn')) $('#refillBtn').onclick = e => { e.stopPropagation(); refill(); };
+  if ($('#editBal')) $('#editBal').onclick = e => { e.stopPropagation(); closeAll(); editBalance(); };
   $('#limitBtn').onclick = e => { e.stopPropagation(); closeAll(); setLimit(); };
-  $('#liveAcc').onclick = e => { e.stopPropagation(); toast('Live account is not available', 'Bintex runs in demo mode only. No real money.', ''); };
+  $('#liveAcc').onclick = e => { e.stopPropagation(); switchAcct('live'); };
+  $('#demoAcc').onclick = e => { if (e.target.closest('button')) return; e.stopPropagation(); switchAcct('demo'); };
 }
 $('#acctBtn').onclick = e => { e.stopPropagation(); const d = $('#acctDrop'); if (!d.hidden) { d.hidden = true; $('#acctBtn').classList.remove('open'); return; } closeAll('drop'); renderDrop(); d.hidden = false; $('#acctBtn').classList.add('open'); };
 function refill() { st.balance = C().start; st.refills.unshift({ t: Date.now(), amt: C().start, cur: st.cur }); if (st.refills.length > 50) st.refills.length = 50; save(); updBal(); toast('Demo balance refilled', money(C().start), 'win'); note('Demo balance refilled', money(C().start)); }
 function openCurrency() {
+  if (isLive()) return toast('Currency is fixed on the Live account', 'Switch to Demo to change currency.', '');
   openModal('<div class="mh"><b>Account currency</b><button class="x" data-mclose aria-label="Close">✕</button></div><p class="mnote">Changing the currency resets your demo balance to the starting amount for that currency.</p>' +
     Object.keys(CUR).map(k => '<button class="li go" data-cur="' + k + '"><span>' + k + ' (' + CUR[k].sym + ') — demo ' + CUR[k].sym + CUR[k].start.toLocaleString(CUR[k].loc) + '</span>' + (k === st.cur ? '✓' : ICON.chev) + '</button>').join(''));
   $('#modalBox').querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { const k = b.dataset.cur; if (k !== st.cur) { st.cur = k; st.balance = CUR[k].start; st.amt = CUR[k].def; st.amtPct = false; st.limit = 0; save(); updBal(); toast('Currency changed to ' + k, 'Demo balance: ' + money(st.balance), 'win'); } closeModal(); });
@@ -1000,9 +1016,9 @@ const DEP_M = [
   { k: 'bank', n: 'Net banking', d: 'All major banks', ic: '⌂' }];
 function openDeposit(step, m, amt) {
   const pre = C().start >= 100000 ? [10000, 25000, 50000, 100000] : [100, 250, 500, 1000];
-  const ban = '<div class="depdemo">DEMO PROTOTYPE — payment details are samples. Do not send real money. Approved amounts go to your demo balance.</div>';
+  const ban = '<div class="depdemo">PROTOTYPE — payment details are samples. Do not send real money. Approved amounts go to your ' + (isLive() ? 'Live (prototype)' : 'Demo') + ' account.</div>';
   if (!step) {
-    openSheet('Deposit', ban + '<div class="grp">CHOOSE METHOD</div><div class="depm">' + DEP_M.map(x => '<button data-dm="' + x.k + '"><i>' + x.ic + '</i><span><b>' + x.n + '</b><small>' + x.d + '</small></span><em>›</em></button>').join('') + '</div>' +
+    openSheet('Deposit · ' + (isLive() ? 'Live' : 'Demo'), ban + '<div class="grp">CHOOSE METHOD</div><div class="depm">' + DEP_M.map(x => '<button data-dm="' + x.k + '"><i>' + x.ic + '</i><span><b>' + x.n + '</b><small>' + x.d + '</small></span><em>›</em></button>').join('') + '</div>' +
       '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
     $('#sheetBody').querySelectorAll('[data-dm]').forEach(b => b.onclick = () => openDeposit(2, b.dataset.dm, pre[1]));
     return;
@@ -1029,14 +1045,14 @@ function openDeposit(step, m, amt) {
   $('#depOk').onclick = async () => {
     const ref = $('#depRef').value.trim(); if (ref.length < 4) return toast('Enter the ' + refL, 'At least 4 characters', 'loss');
     $('#depOk').disabled = true; $('#depOk').textContent = 'Sending…';
-    const r = await BXS.rpc('bx_dep_create', { tok: session.token, method: m, amount: amt, cur: st.cur, ref });
+    const r = await BXS.rpc('bx_dep_create', { tok: session.token, method: m, amount: amt, cur: st.cur, ref, acct: st.acct });
     if (!r.ok) { $('#depOk').disabled = false; $('#depOk').textContent = 'Submit deposit request'; return toast('Request not sent', r.net ? 'Check your internet and try again.' : r.error, 'loss'); }
     note('Deposit request sent', money(amt) + ' via ' + M.n + ' · waiting for review');
     openSheet('Deposit', ban + '<div class="deppay"><div class="depok wait">⏳</div><div class="depbig">' + money(amt) + '</div><p>Request #' + r.id + ' sent. Admin will check it soon.<br>The money is added to your balance as soon as it is approved.</p></div><button class="btnp" id="depHist">See my deposits</button><button class="btng" id="depDone">Back to trading</button>', 'more');
     $('#depHist').onclick = openPayments; $('#depDone').onclick = () => closeAll();
   };
 }
-const DEP_N = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking' };
+const DEP_N = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking', admin: 'Added by admin' };
 let depList = [];
 async function depCheck() {
   const r = await BXS.rpc('bx_dep_mine', { tok: session.token }); if (!r.ok) return;
@@ -1044,7 +1060,12 @@ async function depCheck() {
   r.list.forEach(d => {
     if (d.status === 'approved' && !st.depDone.includes(d.id)) {
       st.depDone.push(d.id); ch = true;
-      if (d.cur === st.cur) { st.balance = Math.round((st.balance + +d.amount) * 100) / 100; toast('Deposit approved', money(+d.amount) + ' added to your balance', 'win'); note('Deposit approved', money(+d.amount) + ' via ' + DEP_N[d.method]); beep('win'); }
+      const ac = d.acct || 'demo', tgt = ac === st.acct ? null : st.other, tc = tgt ? tgt.cur : st.cur, an = ac === 'live' ? 'Live' : 'Demo';
+      if (d.cur === tc || d.method === 'admin') {
+        if (tgt) tgt.balance = Math.round(((+tgt.balance || 0) + +d.amount) * 100) / 100; else st.balance = Math.round((st.balance + +d.amount) * 100) / 100;
+        const t = d.method === 'admin' ? 'Funds added' : 'Deposit approved', b = money(+d.amount, tc) + ' added to your ' + an + ' account' + (d.note ? ' · ' + d.note : '');
+        toast(t, b, 'win'); note(t, b); beep('win');
+      }
     } else if (d.status === 'rejected' && !st.depDone.includes(-d.id)) { st.depDone.push(-d.id); ch = true; toast('Deposit rejected', d.note || 'Contact support for details.', 'loss'); note('Deposit rejected', money(+d.amount) + (d.note ? ' · ' + d.note : '')); }
   });
   if (st.depDone.length > 500) st.depDone = st.depDone.slice(-500);
@@ -1052,7 +1073,7 @@ async function depCheck() {
 }
 setInterval(depCheck, 30000); setTimeout(depCheck, 3000);
 async function openPayments() {
-  const row = d => '<div class="li"><span>' + DEP_N[d.method] + ' <small class="muted">#' + d.id + ' · ' + new Date(d.created_at).toLocaleString('en-GB') + (d.note ? ' · ' + esc(d.note) : '') + '</small></span><b>' + money(+d.amount, d.cur) + ' <small class="dst ' + d.status + '">' + d.status + '</small></b></div>';
+  const row = d => '<div class="li"><span>' + DEP_N[d.method] + ' <small class="muted">' + ((d.acct || 'demo') === 'live' ? 'Live' : 'Demo') + ' · #' + d.id + ' · ' + new Date(d.created_at).toLocaleString('en-GB') + (d.note ? ' · ' + esc(d.note) : '') + '</small></span><b>' + money(+d.amount, d.cur) + ' <small class="dst ' + d.status + '">' + d.status + '</small></b></div>';
   const draw = () => openSheet('Payments', '<div class="grp">DEPOSITS</div>' + (depList.length ? depList.map(row).join('') : '<p class="empty">No deposits yet.</p>') +
     '<div class="grp">DEMO REFILLS</div>' + (st.refills.length ? st.refills.map(r => '<div class="li"><span>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + ' <small class="muted">' + new Date(r.t).toLocaleString('en-GB') + '</small></span><b>' + money(r.amt, r.cur) + '</b></div>').join('') : '<p class="empty">No refills.</p>'), 'more');
   draw(); await depCheck(); if (!$('#sheet').hidden && $('#sheetTitle').textContent === 'Payments') draw();
@@ -1262,7 +1283,7 @@ setInterval(() => {
 setInterval(updTournBadge, 5000);
 
 // ---------- start ----------
-updBal(); updBell(); updPendingUi(); renderTrades(); updTypeIco(); updTournBadge();
+updAcct(); updBal(); updBell(); updPendingUi(); renderTrades(); updTypeIco(); updTournBadge();
 binanceConnect(); krakenConnect();
 Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
   if (wantPair && P[wantPair]) { st.pair = wantPair; pairCat = P[st.pair].cat; }
