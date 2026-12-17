@@ -671,7 +671,7 @@ function stepTime(dir) {
 }
 $('#tMinus').onclick = e => { e.stopPropagation(); stepTime(-1); };
 $('#tPlus').onclick = e => { e.stopPropagation(); stepTime(1); };
-$('#wdrBtn').onclick = () => { closeAll(); openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more'); };
+$('#wdrBtn').onclick = () => { if (isDesk()) return openAccount('withdrawal'); closeAll(); openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more'); };
 function updSenti() {
   const c = base.slice(-30); let up = 0, dn = 0;
   c.forEach(k => { const d = k.close - k.open; if (d > 0) up += d; else dn -= d; });
@@ -1071,11 +1071,34 @@ function tradesHtml(tab) {
   return h || '<p class="empty">No trades yet.<br><small>Choose a pair, set time and amount, then press Buy or Sell.</small></p>';
 }
 const isDesk = () => window.matchMedia('(min-width:900px)').matches;
+// drag the left edge of the trade panel to make it wider / narrower (desktop)
+(function () {
+  const pn = document.querySelector('.panel'); if (!pn) return;
+  const h = document.createElement('div'); h.className = 'pgrip'; h.title = 'Drag to resize'; pn.appendChild(h);
+  const setW = w => { w = Math.max(200, Math.min(380, Math.round(w))); document.documentElement.style.setProperty('--pw', w + 'px'); return w; };
+  if (st.panelW) setW(st.panelW);
+  h.addEventListener('pointerdown', e => {
+    if (!isDesk()) return; e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on');
+    const x0 = e.clientX, w0 = pn.getBoundingClientRect().width;
+    const mv = ev => { st.panelW = setW(w0 + (x0 - ev.clientX)); };
+    const up = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); save(); };
+    h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up);
+  });
+  h.ondblclick = () => { st.panelW = 0; document.documentElement.style.removeProperty('--pw'); save(); };
+})();
+let deskTab = 'trades';
 function renderTrades() {
   const n = st.trades.filter(t => t.status === 'open').length;
   $('#fabBadge').textContent = n; $('#fabBadge').classList.toggle('z', !n);
   if (!$('#tradesPanel').hidden) { $('#tpN1').textContent = n; $('#tpN2').textContent = st.pending.length; $('#tpTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tt === tpTab)); $('#tpList').innerHTML = tradesHtml(); }
-  if (isDesk()) $('#deskTrades').innerHTML = (st.pending.length ? '<div class="grp">PENDING (' + st.pending.length + ')</div>' + tradesHtml('pending') : '') + '<div class="grp">TRADES</div>' + tradesHtml('trades');
+  if (isDesk()) {
+    const box = $('#deskTrades'); let lst = box.querySelector('.dtl');
+    if (!lst) { box.innerHTML = '<div class="dtt"><button data-dt2="trades">Trades <i id="dtN1">0</i></button><button data-dt2="pending" title="Pending orders"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <i id="dtN2">0</i></button></div><div class="dtl"></div>'; lst = box.querySelector('.dtl');
+      box.querySelector('.dtt').onclick = e => { const b = e.target.closest('[data-dt2]'); if (b) { deskTab = b.dataset.dt2; lst.scrollTop = 0; renderTrades(); } }; }
+    box.querySelectorAll('[data-dt2]').forEach(b => b.classList.toggle('on', b.dataset.dt2 === deskTab));
+    $('#dtN1').textContent = n; $('#dtN2').textContent = st.pending.length;
+    const y = lst.scrollTop; lst.innerHTML = tradesHtml(deskTab); lst.scrollTop = y;
+  }
 }
 $('#tradesFab').onclick = e => { e.stopPropagation(); const tp = $('#tradesPanel'); if (!tp.hidden) { tp.hidden = true; $('#tradesFab').classList.remove('on'); return; } closeAll('tpanel'); tp.hidden = false; $('#tradesFab').classList.add('on'); renderTrades(); };
 $('#tpTabs').onclick = e => { const b = e.target.closest('[data-tt]'); if (b) { tpTab = b.dataset.tt; renderTrades(); } };
@@ -1236,10 +1259,10 @@ function openSupport() {
     (st.tickets.length ? '<div class="grp">MY TICKETS</div>' + st.tickets.map(t => '<div class="card sm"><b>' + esc(t.s) + '</b><p>' + esc(t.m) + '</p><small>' + new Date(t.t).toLocaleString('en-GB') + ' · Saved</small></div>').join('') : ''), 'help');
   $('#tkSend').onclick = () => { const s = $('#tkS').value.trim(), m = $('#tkM').value.trim(); if (!s || !m) return toast('Fill subject and message', '', 'loss'); st.tickets.unshift({ s, m, t: Date.now() }); save(); toast('Ticket saved', '', 'win'); openSupport(); };
 }
-function openProfile() {
+function openProfile(into) {
   const pr = Object.assign({ first: '', last: '', dob: '', avatar: '' }, st.profile || {});
   const s = stats();
-  openSheet('Profile', '<div class="myacc"><button class="mab" id="maBtn">My account ' + ICON.down + '</button><div class="mam" id="maMenu" hidden><button data-sec="data">Personal data</button><button data-sec="stats">Trading stats</button><button data-sec="sec">Security</button><button data-sec="del">Delete account</button></div></div>' +
+  (into ? (h => { into.innerHTML = h; }) : (h => openSheet('Profile', h, 'profile')))('<div class="myacc"><button class="mab" id="maBtn">My account ' + ICON.down + '</button><div class="mam" id="maMenu" hidden><button data-sec="data">Personal data</button><button data-sec="stats">Trading stats</button><button data-sec="sec">Security</button><button data-sec="del">Delete account</button></div></div>' +
     '<section id="sec-data"><h3>Personal data:</h3><div class="pd"><label class="avat">' + (pr.avatar ? '<img src="' + pr.avatar + '" alt="">' : '<svg viewBox="0 0 64 64"><circle cx="32" cy="24" r="12" fill="currentColor"/><path d="M8 60a24 20 0 0 1 48 0z" fill="currentColor"/></svg>') + '<span class="cam"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/></svg></span><input type="file" id="avIn" accept="image/*" hidden></label><div><b class="em">' + esc(session.email) + '</b><div class="muted">ID: ' + esc(me.id) + '</div><span class="nv">✕ Not verified</span></div></div>' +
     '<label class="ofld"><span>Nickname</span><input id="pfNick" maxlength="24" value="' + esc(me.nick || '') + '"></label>' +
     '<label class="ofld"><span>First Name</span><input id="pfFirst" maxlength="40" value="' + esc(pr.first) + '"></label>' +
@@ -1249,7 +1272,7 @@ function openProfile() {
     '<button class="btnp" id="pfSave">Save</button><p class="mnote">Verification is not available in demo mode, so no ID documents are requested.</p></section>' +
     '<section id="sec-stats"><h3>Trading stats:</h3><div class="stats"><div><b>' + s.done.length + '</b><span>Trades</span></div><div><b>' + s.rate + '%</b><span>Win rate</span></div><div><b class="' + (s.pl >= 0 ? 'up' : 'dn') + '">' + money(s.pl) + '</b><span>Profit</span></div></div></section>' +
     '<section id="sec-sec"><h3>Security:</h3><label class="ofld"><span>Current password</span><input id="pwOld" type="password" autocomplete="current-password"></label><label class="ofld"><span>New password</span><input id="pwNew" type="password" autocomplete="new-password"></label><button class="btng" id="pwSave">Change password</button></section>' +
-    '<section id="sec-del"><h3>Delete account:</h3><p class="mnote">Removes your Bintex account and all its trades for good.</p><button class="btng red" id="delAcc">Delete my demo account</button></section>', 'profile');
+    '<section id="sec-del"><h3>Delete account:</h3><p class="mnote">Removes your Bintex account and all its trades for good.</p><button class="btng red" id="delAcc">Delete my demo account</button></section>');
   $('#maBtn').onclick = () => { $('#maMenu').hidden = !$('#maMenu').hidden; };
   $('#maMenu').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; $('#maMenu').hidden = true; document.getElementById('sec-' + b.dataset.sec).scrollIntoView({ behavior: 'smooth' }); };
   $('#avIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); const r = new FileReader(); r.onload = () => { img.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); const s0 = Math.min(img.width, img.height); x.drawImage(img, (img.width - s0) / 2, (img.height - s0) / 2, s0, s0, 0, 0, 128, 128); st.profile = Object.assign(pr, { avatar: cv.toDataURL('image/jpeg', .8) }); if (!save()) toast('Photo too large to save', '', 'loss'); openProfile(); }; img.src = r.result; }; r.readAsDataURL(f); };
@@ -1310,10 +1333,10 @@ function openMore() {
     '<button id="mOut" class="outb2"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/></svg>Logout</button></div>' +
     '<button class="joinb2" id="mJoin"><svg width="34" height="26" viewBox="0 0 32 24" fill="currentColor"><path d="M1 7l5-3 4 2h4l-3 3c-1 1-1 2 0 3s2 1 3 0l3-2 7 6-2 2-1-1-1 1-1-1-1 1-1-1-1 1-2-1-4-3-5 1z" opacity=".85"/><path d="M31 7l-5-3-6 2-6 6c-.6.6-.6 1.4 0 2s1.4.6 2 0l3-2.5 6 5.5 2-1 4-1z"/></svg>Join Us</button>', 'more');
   $('#mBell').onclick = openBell;
-  $('#mMarket').onclick = openMarket; $('#mAnalytics').onclick = openAnalytics; $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
-  $('#mDep').onclick = openDeposit; $('#mWd').onclick = () => openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more');
-  $('#mPay').onclick = openPayments;
-  $('#mTrades').onclick = openTradesPage; $('#mSet').onclick = openSettings; $('#mOut').onclick = logout;
+  $('#mMarket').onclick = openMarket; $('#mAnalytics').onclick = () => openAccount('analytics'); $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
+  $('#mDep').onclick = openDeposit; $('#mWd').onclick = () => isDesk() ? openAccount('withdrawal') : openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more');
+  $('#mPay').onclick = () => openAccount('payments');
+  $('#mTrades').onclick = () => openAccount('trades'); $('#mSet').onclick = openSettings; $('#mOut').onclick = logout;
   $('#mJoin').onclick = () => openSheet('Join Us', '<div class="card"><h3>Community</h3><p>Official Bintex community channels will be announced here. Until then, don\'t trust anyone who claims to be Bintex support in private messages.</p></div>', 'more');
 }
 function openTradesPage() { openSheet('Trades', '<div class="grp">PENDING (' + st.pending.length + ')</div>' + (st.pending.length ? tradesHtml('pending') : '<p class="empty sm">No pending orders</p>') + '<div class="grp">TRADES</div>' + tradesHtml('trades'), 'more'); curView = 'more-trades'; }
@@ -1333,6 +1356,107 @@ function openAnalytics() {
     '<div class="stats"><div><b>' + s.wins + '</b><span>Wins</span></div><div><b>' + s.losses + '</b><span>Losses</span></div><div><b>' + s.best + '</b><span>Best streak</span></div></div>' +
     '<div class="grp">PROFIT, LAST 7 DAYS</div><div class="card">' + bars + '</div>' +
     '<div class="grp">MOST TRADED</div>' + (top.length ? top.map(([id, v]) => '<div class="li">' + ico(P[id] || PAIRS[0], 22) + '<span>' + esc((P[id] || {}).name || id) + ' · ' + v.n + '</span><b class="' + (v.pl >= 0 ? 'up' : 'dn') + '">' + money(v.pl) + '</b></div>').join('') : '<p class="empty sm">No trades yet</p>'), 'more');
+}
+
+// ---------- account page (desktop): Withdrawal · Payments · Trades · My account · Analytics ----------
+const AC_TABS = [['withdrawal', 'Withdrawal'], ['payments', 'Payments'], ['trades', 'Trades'], ['account', 'My account'], ['analytics', 'Analytics']];
+let acTab = 'account', acFilt = 'all';
+const dtf = t => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function openAccount(tab) {
+  if (!isDesk()) return ({ withdrawal: () => $('#wdrBtn').onclick(), payments: openPayments, trades: openTradesPage, account: () => openProfile(), analytics: openAnalytics })[tab || 'account']();
+  closeAll(); closeModal(); $('#sheet').hidden = true;
+  acTab = tab || acTab; let pg = $('#acPage');
+  if (!pg) { pg = document.createElement('section'); pg.id = 'acPage'; pg.className = 'acpage'; document.body.appendChild(pg); }
+  pg.hidden = false;
+  pg.innerHTML = '<div class="ach"><nav class="actabs">' + AC_TABS.map(([k, l]) => '<button data-ac="' + k + '" class="' + (k === acTab ? 'on' : '') + '">' + tr(l) + '</button>').join('') + '</nav><button class="x" id="acX" aria-label="Close">✕</button></div><div class="acb" id="acBody"></div>';
+  pg.querySelector('.actabs').onclick = e => { const b = e.target.closest('[data-ac]'); if (b) openAccount(b.dataset.ac); };
+  $('#acX').onclick = closeAccount;
+  setNav(acTab === 'account' ? 'profile' : 'more');
+  const body = $('#acBody');
+  ({ withdrawal: acWithdrawal, payments: acPayments, trades: acTrades, account: acMine, analytics: acAnalytics })[acTab](body);
+}
+function closeAccount() { const pg = $('#acPage'); if (pg) pg.hidden = true; setNav('trade'); }
+const acOpen = () => { const pg = $('#acPage'); return pg && !pg.hidden; };
+function acCard(title, html, cls) { return '<div class="acard ' + (cls || '') + '">' + (title ? '<h4>' + title + '</h4>' : '') + html + '</div>'; }
+function acWithdrawal(b) {
+  const demo = st.acct === 'demo' ? st.balance : st.other.balance, live = st.acct === 'live' ? st.balance : st.other.balance;
+  b.innerHTML = '<div class="acgrid g3">' +
+    acCard('Account balance', '<div class="kv"><span>Demo account</span><b>' + money(demo, st.acct === 'demo' ? st.cur : st.other.cur) + '</b></div><div class="kv"><span>Live account <em class="proto">PROTOTYPE</em></span><b>' + money(live || 0, st.acct === 'live' ? st.cur : st.other.cur) + '</b></div><div class="kv"><span>Available to withdraw</span><b>' + money(0) + '</b></div>') +
+    acCard('Withdrawal', '<p class="acnote">Withdrawals are switched off. This platform is a prototype: demo money and the prototype live balance are virtual and cannot be paid out.</p><label class="ofld"><span>Amount</span><input disabled placeholder="Not available"></label><button class="btnp" disabled>Withdraw</button>') +
+    acCard('Withdrawal history', '<table class="actbl"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody><tr><td colspan="4" class="acempty">No withdrawals</td></tr></tbody></table>') + '</div>';
+}
+async function acPayments(b) {
+  const draw = () => {
+    const rows = depList.map(d => '<tr><td>' + dtf(d.created_at) + '</td><td>#' + d.id + '</td><td>' + DEP_N[d.method] + '</td><td>' + ((d.acct || 'demo') === 'live' ? 'Live' : 'Demo') + '</td><td class="r">' + money(+d.amount, d.cur) + '</td><td><span class="dst ' + d.status + '">' + d.status + '</span></td></tr>').join('');
+    const ref = st.refills.map(r => '<tr><td>' + dtf(r.t) + '</td><td>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + '</td><td class="r">' + money(r.amt, r.cur) + '</td></tr>').join('');
+    b.innerHTML = '<div class="acrow"><button class="btnp sm" id="acDep">+ Deposit</button></div>' +
+      acCard('Deposits', '<table class="actbl"><thead><tr><th>Date</th><th>ID</th><th>Method</th><th>Account</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="acempty">No deposits yet</td></tr>') + '</tbody></table>') +
+      acCard('Demo refills', '<table class="actbl"><thead><tr><th>Date</th><th>Type</th><th class="r">Amount</th></tr></thead><tbody>' + (ref || '<tr><td colspan="3" class="acempty">No refills</td></tr>') + '</tbody></table>');
+    $('#acDep').onclick = () => { closeAccount(); openDeposit(); };
+  };
+  draw(); await depCheck(); if (acOpen() && acTab === 'payments') draw();
+}
+function acTrades(b) {
+  const all = st.trades.filter(t => t.status !== 'open'), open = st.trades.filter(t => t.status === 'open');
+  const list = acFilt === 'open' ? open : acFilt === 'win' ? all.filter(t => t.status === 'win') : acFilt === 'loss' ? all.filter(t => t.status === 'loss') : open.concat(all);
+  const F = [['all', 'All'], ['open', 'Open'], ['win', 'Profit'], ['loss', 'Loss']];
+  let day = '', rows = '';
+  list.slice(0, 300).forEach(t => {
+    const p = P[t.pair] || { name: t.pair, dp: 5, ico: ['#888', '?'] }, c = t.cur || st.cur;
+    const d = new Date(t.openT).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (d !== day) { day = d; rows += '<tr class="dayr"><td colspan="8">' + d + '</td></tr>'; }
+    const res = t.status === 'open' ? '<span class="muted">open</span>' : t.status === 'win' ? '<b class="up">+' + money(t.profit, c) + '</b>' : t.status === 'tie' ? '<b>' + money(0, c) + '</b>' : '<b class="dn">' + money(t.profit, c) + '</b>';
+    rows += '<tr><td><span class="acpair">' + ico(p, 18) + esc(p.name) + '</span></td><td><span class="dirp ' + (t.dir === 'up' ? 'up' : 'dn') + '">' + (t.dir === 'up' ? '▲ Buy' : '▼ Sell') + '</span></td><td class="r">' + money(t.amt, c) + '</td><td class="r">' + fmtP(t.open, p.dp) + '</td><td class="r">' + (t.close != null ? fmtP(t.close, p.dp) : '—') + '</td><td>' + dtf(t.openT) + '</td><td>' + hms((t.closeT - t.openT) / 1000) + '</td><td class="r">' + res + '</td></tr>';
+  });
+  b.innerHTML = '<div class="acrow"><div class="seg" id="acF">' + F.map(([k, l]) => '<button data-f="' + k + '" class="' + (k === acFilt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><span class="muted">' + list.length + ' trades · ' + (isLive() ? 'Live (prototype)' : 'Demo') + ' account</span></div>' +
+    acCard('', '<table class="actbl tr"><thead><tr><th>Asset</th><th>Direction</th><th class="r">Amount</th><th class="r">Open price</th><th class="r">Close price</th><th>Opened</th><th>Duration</th><th class="r">Result</th></tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="acempty">No trades</td></tr>') + '</tbody></table>');
+  $('#acF').onclick = e => { const x = e.target.closest('[data-f]'); if (x) { acFilt = x.dataset.f; acTrades(b); } };
+}
+function acMine(b) {
+  const s = stats(), lv = lvOf();
+  b.innerHTML = '<div class="acgrid g2"><div class="acard" id="acProf"></div><div class="accol">' +
+    acCard('Account', '<div class="kv"><span>User ID</span><b>' + esc(String(me.id || session.id || '—')) + '</b></div><div class="kv"><span>Email</span><b>' + esc(session.email) + '</b></div><div class="kv"><span>Active account</span><b>' + (isLive() ? 'Live (prototype)' : 'Demo') + '</b></div><div class="kv"><span>Currency</span><b>' + st.cur + '</b></div><div class="kv"><span>Level</span><b>' + lvIco(lv) + ' ' + LV[lv].n + ' · +' + LV[lv].b + '% payout</b></div>') +
+    acCard('Trading summary', '<div class="kv"><span>Trades</span><b>' + s.done.length + '</b></div><div class="kv"><span>Win rate</span><b>' + s.rate + '%</b></div><div class="kv"><span>Net profit</span><b class="' + (s.pl >= 0 ? 'up' : 'dn') + '">' + money(s.pl) + '</b></div><button class="lnk2" id="acToAn">Open analytics →</button>') + '</div></div>';
+  openProfile($('#acProf'));
+  $('#acToAn').onclick = () => openAccount('analytics');
+}
+// charts: one hue per job — blue = profit line, green/red = win/loss, categorical slots for instruments
+const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'], OTHER = '#9AA1B4';
+function acAnalytics(b) {
+  const s = stats(), done = s.done.slice().sort((a, c) => a.closeT - c.closeT);
+  const turnover = done.reduce((x, t) => x + t.amt, 0), maxTrade = done.reduce((x, t) => Math.max(x, t.amt), 0), maxProfit = done.reduce((x, t) => Math.max(x, t.profit || 0), 0);
+  const avg = done.length ? turnover / done.length : 0;
+  const ring = (pc, col) => '<svg viewBox="0 0 44 44" class="ring"><circle cx="22" cy="22" r="18" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="5"/><circle cx="22" cy="22" r="18" fill="none" stroke="' + col + '" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + (pc / 100 * 113.1).toFixed(1) + ' 113.1" transform="rotate(-90 22 22)"/><text x="22" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">' + pc + '%</text></svg>';
+  const tile = (v, l, cls) => '<div class="tile"><b class="' + (cls || '') + '">' + v + '</b><span>' + l + '</span></div>';
+  // last 30 days: cumulative profit + share of profitable trades per day
+  const D = 30, days = []; const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  for (let i = D - 1; i >= 0; i--) { const a = d0.getTime() - i * 864e5, e = a + 864e5, ts = done.filter(t => t.closeT >= a && t.closeT < e); days.push({ a, n: ts.length, w: ts.filter(t => t.status === 'win').length, pl: ts.reduce((x, t) => x + (t.profit || 0), 0) }); }
+  let cum = 0; days.forEach(d => { cum += d.pl; d.cum = cum; });
+  const W = 620, H = 180, P0 = 54, lo = Math.min(0, ...days.map(d => d.cum)), hi = Math.max(1, ...days.map(d => d.cum));
+  const X = i => P0 + i * (W - P0 - 8) / (D - 1), Y = v => 10 + (hi - v) / (hi - lo || 1) * (H - 34);
+  const dl = a => new Date(a).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const line = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="acsvg"><line x1="' + P0 + '" x2="' + (W - 8) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" class="ax"/>' +
+    (hi > 1 ? '<text x="' + (P0 - 6) + '" y="' + (Y(hi) + 4) + '" text-anchor="end" class="tk">' + money0(hi) + '</text>' : '') + (lo < 0 ? '<text x="' + (P0 - 6) + '" y="' + (Y(lo) + 4) + '" text-anchor="end" class="tk">−' + money0(-lo) + '</text>' : '') + '<text x="' + (P0 - 6) + '" y="' + (Y(0) + 4) + '" text-anchor="end" class="tk">0</text>' +
+    '<polyline fill="none" stroke="' + SERIES[0] + '" stroke-width="2" stroke-linejoin="round" points="' + days.map((d, i) => X(i).toFixed(1) + ',' + Y(d.cum).toFixed(1)).join(' ') + '"/>' +
+    days.map((d, i) => '<g class="hv"><rect x="' + (X(i) - 9) + '" y="0" width="18" height="' + (H - 20) + '" fill="transparent"/><circle cx="' + X(i) + '" cy="' + Y(d.cum) + '" r="4" fill="' + SERIES[0] + '"/><title>' + dl(d.a) + ': ' + (d.pl >= 0 ? '+' : '') + money(d.pl) + ' (total ' + money(d.cum) + ')</title></g>').join('') +
+    [0, 10, 20, 29].map(i => '<text x="' + X(i) + '" y="' + (H - 4) + '" text-anchor="middle" class="tk">' + dl(days[i].a) + '</text>').join('') + '</svg>';
+  const bw = (W - P0 - 8) / D - 4;
+  const bars = '<svg viewBox="0 0 ' + W + ' 150" class="acsvg"><line x1="' + P0 + '" x2="' + (W - 8) + '" y1="126" y2="126" class="ax"/><text x="' + (P0 - 6) + '" y="22" text-anchor="end" class="tk">100%</text><text x="' + (P0 - 6) + '" y="130" text-anchor="end" class="tk">0</text>' +
+    days.map((d, i) => { const pc = d.n ? d.w / d.n : 0, h = pc * 108, x = P0 + 2 + i * (W - P0 - 8) / D; return '<g class="hv"><rect x="' + x + '" y="10" width="' + bw + '" height="116" fill="transparent"/>' + (d.n ? '<rect x="' + x + '" y="' + (126 - Math.max(2, h)) + '" width="' + bw + '" height="' + Math.max(2, h) + '" rx="3" fill="' + (pc >= .5 ? '#19B35A' : '#E5483B') + '"/>' : '') + '<title>' + dl(d.a) + ': ' + (d.n ? Math.round(pc * 100) + '% profitable (' + d.w + ' of ' + d.n + ')' : 'no trades') + '</title></g>'; }).join('') +
+    [0, 10, 20, 29].map(i => '<text x="' + (P0 + 2 + i * (W - P0 - 8) / D + bw / 2) + '" y="146" text-anchor="middle" class="tk">' + dl(days[i].a) + '</text>').join('') + '</svg>';
+  // top instruments by number of trades (5 + other)
+  const ent = Object.entries(s.byPair).sort((a, c) => c[1].n - a[1].n), top = ent.slice(0, 5), rest = ent.slice(5).reduce((x, e) => x + e[1].n, 0);
+  const parts = top.map(([id, v], i) => ({ l: (P[id] || {}).name || id, n: v.n, pl: v.pl, c: SERIES[i] })).concat(rest ? [{ l: 'Other', n: rest, pl: ent.slice(5).reduce((x, e) => x + e[1].pl, 0), c: OTHER }] : []);
+  const tot = parts.reduce((x, p) => x + p.n, 0); let ang = -Math.PI / 2;
+  const arc = p => { const a0 = ang, a1 = ang + p.n / tot * Math.PI * 2 - (parts.length > 1 ? .03 : 0); ang += p.n / tot * Math.PI * 2; const r = 46, r2 = 28, L = a1 - a0 > Math.PI ? 1 : 0; const pt = (r, a) => (60 + r * Math.cos(a)).toFixed(2) + ' ' + (60 + r * Math.sin(a)).toFixed(2);
+    return parts.length === 1 ? '<circle cx="60" cy="60" r="37" fill="none" stroke="' + p.c + '" stroke-width="18"><title>' + esc(p.l) + ': ' + p.n + '</title></circle>' : '<path d="M' + pt(r, a0) + 'A' + r + ' ' + r + ' 0 ' + L + ' 1 ' + pt(r, a1) + 'L' + pt(r2, a1) + 'A' + r2 + ' ' + r2 + ' 0 ' + L + ' 0 ' + pt(r2, a0) + 'Z" fill="' + p.c + '"><title>' + esc(p.l) + ': ' + p.n + ' trades</title></path>'; };
+  const donut = tot ? '<div class="donut"><svg viewBox="0 0 120 120">' + parts.map(arc).join('') + '<text x="60" y="58" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">' + tot + '</text><text x="60" y="72" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">trades</text></svg><div class="lg">' + parts.map(p => '<div><i style="background:' + p.c + '"></i><span>' + esc(p.l) + '</span><b>' + Math.round(p.n / tot * 100) + '%</b><em class="' + (p.pl >= 0 ? 'up' : 'dn') + '">' + money(p.pl) + '</em></div>').join('') + '</div></div>' : '<p class="acempty">No trades yet</p>';
+  const ups = done.filter(t => t.dir === 'up'), dns = done.filter(t => t.dir !== 'up');
+  const dirRow = (l, a, col) => { const w = a.filter(t => t.status === 'win').length, pc = a.length ? Math.round(w / a.length * 100) : 0; return '<div class="dirr"><span>' + l + '</span><div class="hbar"><i style="width:' + (done.length ? a.length / done.length * 100 : 0) + '%;background:' + col + '"></i></div><b>' + a.length + '</b><small>' + pc + '% won</small></div>'; };
+  b.innerHTML = '<div class="acrow"><span class="muted">' + (isLive() ? 'Live (prototype)' : 'Demo') + ' account · ' + st.cur + '</span></div>' +
+    acCard('General data', '<div class="tiles"><div class="tile rg">' + ring(s.rate, '#19B35A') + '<span>Profitable trades</span></div>' + tile(s.done.length, 'Trades') + tile(money(s.pl), 'Net profit', s.pl >= 0 ? 'up' : 'dn') + tile(money(turnover), 'Turnover') + tile(money(avg), 'Average trade') + tile(money(maxTrade), 'Biggest trade') + tile(money(maxProfit), 'Best profit', 'up') + tile(s.wins + ' / ' + s.losses, 'Wins / losses') + tile(s.best, 'Best win streak') + '</div>') +
+    '<div class="acgrid g2">' + acCard('Profit, last 30 days', line) + acCard('Profitable trades per day', bars) + '</div>' +
+    '<div class="acgrid g2">' + acCard('Top instruments', donut) + acCard('Buy vs Sell', dirRow('Buy ▲', ups, '#19B35A') + dirRow('Sell ▼', dns, '#E5483B') + '<p class="acnote">Share of your trades in each direction, and how many of them closed in profit.</p>') + '</div>';
 }
 function openTop() {
   const u = LS.get('bintex_users', {});
@@ -1428,7 +1552,8 @@ async function logout() { await syncUp(); BXS.rpc('bx_logout', { tok: session.to
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => {
   const v = b.dataset.view; closeAll(); closeModal();
   if (v === 'trade') return closeSheet();
-  ({ help: openHelp, profile: openProfile, tourn: openTourn, more: openMore, market: () => { openMarket(); setNav('market'); } })[v]();
+  if (acOpen()) closeAccount();
+  ({ help: openHelp, profile: () => isDesk() ? openAccount('account') : openProfile(), tourn: openTourn, more: openMore, market: () => { openMarket(); setNav('market'); } })[v]();
 });
 
 // pair info
