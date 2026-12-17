@@ -993,9 +993,46 @@ function setLimit() {
   $('#limOk').onclick = () => { const v = parseAmt($('#lim').value) || 0; st.limit = Math.max(0, v); save(); closeModal(); toast(v ? 'Daily limit set: ' + money0(v) : 'Daily limit turned off', '', 'win'); };
 }
 $('#depBtn').onclick = () => openDeposit();
-function openDeposit() {
-  openSheet('Deposit', '<div class="card"><h3>Demo mode</h3><p>Bintex is a practice platform right now. Real deposits and withdrawals are <b>not available</b>, and no payment details are ever requested here.</p><p>Your demo balance: <b>' + money(st.balance) + '</b></p><button class="btnp" id="depRefill">Refill demo balance to ' + money(C().start) + '</button></div><p class="risk-note">If anyone asks you to pay money “into Bintex”, it is not us.</p>', 'more');
-  $('#depRefill').onclick = () => { refill(); openDeposit(); };
+const DEP_M = [
+  { k: 'upi', n: 'UPI', d: 'GPay, PhonePe, Paytm', ic: '₹' },
+  { k: 'usdt', n: 'USDT (TRC20)', d: 'Crypto wallet', ic: '₮' },
+  { k: 'card', n: 'Bank card', d: 'Visa, Mastercard, RuPay', ic: '▭' },
+  { k: 'bank', n: 'Net banking', d: 'All major banks', ic: '⌂' }];
+function openDeposit(step, m, amt) {
+  const pre = C().start >= 100000 ? [10000, 25000, 50000, 100000] : [100, 250, 500, 1000];
+  const ban = '<div class="depdemo">DEMO PREVIEW — no real payment. Funds are virtual and go to your demo balance.</div>';
+  if (!step) {
+    openSheet('Deposit', ban + '<div class="grp">CHOOSE METHOD</div><div class="depm">' + DEP_M.map(x => '<button data-dm="' + x.k + '"><i>' + x.ic + '</i><span><b>' + x.n + '</b><small>' + x.d + '</small></span><em>›</em></button>').join('') + '</div>' +
+      '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
+    $('#sheetBody').querySelectorAll('[data-dm]').forEach(b => b.onclick = () => openDeposit(2, b.dataset.dm, pre[1]));
+    return;
+  }
+  const M = DEP_M.find(x => x.k === m);
+  if (step === 2) {
+    openSheet('Deposit · ' + M.n, ban + '<div class="grp">AMOUNT</div><div class="depa">' + pre.map(v => '<button data-da="' + v + '"' + (v === amt ? ' class="on"' : '') + '>' + money0(v) + '</button>').join('') + '</div>' +
+      '<label class="ofld"><span>Amount (' + C().sym + ')</span><input id="depAmt" inputmode="decimal" value="' + amt + '"></label>' +
+      '<div class="li"><span>Method</span><b>' + M.n + '</b></div><div class="li"><span>Fee</span><b>' + money(0) + '</b></div>' +
+      '<button class="btnp" id="depGo">Continue</button><button class="btng" id="depBack">Back</button>', 'more');
+    $('#sheetBody').querySelectorAll('[data-da]').forEach(b => b.onclick = () => openDeposit(2, m, +b.dataset.da));
+    $('#depBack').onclick = () => openDeposit();
+    $('#depGo').onclick = () => { const v = parseAmt($('#depAmt').value); if (!(v >= pre[0] / 10) || v > C().start * 10) return toast('Enter ' + money0(pre[0] / 10) + ' – ' + money0(C().start * 10), '', 'loss'); openDeposit(3, m, Math.round(v * 100) / 100); };
+    return;
+  }
+  openSheet('Deposit · ' + M.n, ban + '<div class="deppay"><div class="depbig">' + money(amt) + '</div><div class="depqr">DEMO<br><small>No payment needed</small></div>' +
+    '<p>In demo mode nothing is paid. Press the button below to see how a completed deposit looks.</p></div>' +
+    '<button class="btnp" id="depOk">Complete demo deposit</button><button class="btng" id="depBack">Back</button>', 'more');
+  $('#depBack').onclick = () => openDeposit(2, m, amt);
+  $('#depOk').onclick = () => {
+    $('#depOk').disabled = true; $('#depOk').textContent = 'Processing…';
+    setTimeout(() => {
+      st.balance = Math.round((st.balance + amt) * 100) / 100;
+      st.refills.unshift({ t: Date.now(), amt, cur: st.cur, m: M.n }); if (st.refills.length > 50) st.refills.length = 50;
+      save(); updBal(); beep('win');
+      toast('Demo deposit added', money(amt) + ' via ' + M.n + ' (virtual)', 'win'); note('Demo deposit added', money(amt) + ' via ' + M.n);
+      openSheet('Deposit', ban + '<div class="deppay"><div class="depok">✓</div><div class="depbig">' + money(amt) + '</div><p>Added to your demo balance.<br>New balance: <b>' + money(st.balance) + '</b></p></div><button class="btnp" id="depDone">Start trading</button>', 'more');
+      $('#depDone').onclick = () => closeAll();
+    }, 1200);
+  };
 }
 
 // ---------- notifications ----------
@@ -1106,7 +1143,7 @@ function openMore() {
     '<button class="joinb" id="mJoin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Join Us</button>', 'more');
   $('#mMarket').onclick = openMarket; $('#mAnalytics').onclick = openAnalytics; $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
   $('#mDep').onclick = openDeposit; $('#mWd').onclick = () => openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more');
-  $('#mPay').onclick = () => openSheet('Payments', '<div class="grp">DEMO REFILLS</div>' + (st.refills.length ? st.refills.map(r => '<div class="li"><span>Demo refill <small class="muted">' + new Date(r.t).toLocaleString('en-GB') + '</small></span><b>' + money(r.amt, r.cur) + '</b></div>').join('') : '<p class="empty">No payments. Real payments are not available in demo mode.</p>'), 'more');
+  $('#mPay').onclick = () => openSheet('Payments', '<div class="grp">DEMO REFILLS</div>' + (st.refills.length ? st.refills.map(r => '<div class="li"><span>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + ' <small class="muted">' + new Date(r.t).toLocaleString('en-GB') + '</small></span><b>' + money(r.amt, r.cur) + '</b></div>').join('') : '<p class="empty">No payments. Real payments are not available in demo mode.</p>'), 'more');
   $('#mTrades').onclick = openTradesPage; $('#mSet').onclick = openSettings; $('#mOut').onclick = logout;
   $('#mJoin').onclick = () => openSheet('Join Us', '<div class="card"><h3>Community</h3><p>Official Bintex community channels will be announced here. Until then, don\'t trust anyone who claims to be Bintex support in private messages.</p></div>', 'more');
 }
