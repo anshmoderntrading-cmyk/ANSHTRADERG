@@ -1134,11 +1134,15 @@ function stats() {
   let streak = 0, best = 0; done.slice().reverse().forEach(t => { if (t.status === 'win') { streak++; best = Math.max(best, streak); } else if (t.status === 'loss') streak = 0; });
   return { done, wins, losses, pl, byPair, best, rate: done.length ? Math.round(wins / done.length * 100) : 0 };
 }
+const CHV = '<svg class="hchv" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 function openHelp() {
-  openSheet('Help', '<div class="helpbox"><button class="hb" id="hFaq"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg><b>FAQ</b><small>Open the answers</small></button>' +
-    '<button class="hb" id="hTour"><svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9z"/><path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8z"/></svg><b>Tutorials</b><small>Use the hints</small></button>' +
-    '<button class="hb" id="hSup"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="13" width="5" height="7" rx="2" fill="currentColor"/><rect x="17" y="13" width="5" height="7" rx="2" fill="currentColor"/></svg><b>Support</b><small>Submit a ticket</small></button>' +
-    '<div class="hfoot"><span class="qi">?</span><p>Didn\'t find an answer to your question?</p><button class="lnk" id="hSup2">Contact support</button></div></div>', 'help');
+  const card = (id, t, sub, svg) => '<button class="hcard" id="' + id + '"><span class="hico">' + svg + '</span><span class="htx"><b>' + t + '</b><small>' + sub + '</small></span>' + CHV + '</button>';
+  openSheet('Help', '<div class="hlist">' +
+    card('hFaq', 'FAQ', 'Open the answers', '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2.5"/><rect x="13" y="3" width="8" height="8" rx="2.5"/><rect x="3" y="13" width="8" height="8" rx="2.5"/><rect x="13" y="13" width="8" height="8" rx="2.5"/></svg>') +
+    card('hTour', 'Tutorials', 'Use the hints', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.9V17h2V9z"/><path d="M5 13.2V17c0 1.7 3.1 3 7 3s7-1.3 7-3v-3.8l-7 3.8z"/></svg>') +
+    card('hSup', 'Support', 'Submit a ticket', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="13" width="5" height="7" rx="2" fill="currentColor"/><rect x="17" y="13" width="5" height="7" rx="2" fill="currentColor"/><path d="M20 19c0 1.5-1.5 2.5-4 2.5h-2"/></svg>') +
+    '</div><div class="hask"><span class="hq"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.7 15L2 22l5-1.3A10 10 0 1 0 12 2z" fill="#C8102E"/><text x="12" y="16.5" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Inter,sans-serif">?</text></svg></span>' +
+    '<p>Didn\'t find an answer to your question?</p><button class="hcontact" id="hSup2"><svg width="22" height="22" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3" fill="#fff"/><path d="m4 7 8 6 8-6" fill="none" stroke="#0B4FD6" stroke-width="2"/></svg>Contact support</button></div>', 'help');
   $('#hFaq').onclick = openFaq; $('#hTour').onclick = () => { closeSheet(); startTour(0); }; $('#hSup').onclick = $('#hSup2').onclick = openSupport;
 }
 function openFaq() {
@@ -1215,15 +1219,25 @@ function openTourn() {
 }
 function updTournBadge() { const n = challenges().filter(c => c[2] < c[3]).length; $('#tournBadge').textContent = n; $('#tournBadge').hidden = !n; }
 function openMore() {
-  const row = (id, label, svg) => '<button class="mrow" id="' + id + '">' + svg + '<span>' + label + '</span>' + ICON.chev + '</button>';
-  openSheet('More',
-    row('mMarket', 'Market', '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><ellipse cx="15" cy="6" rx="6" ry="2.5"/><path d="M9 9.5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V8c-1.2 1.1-3.5 1.7-6 1.7S10.2 9.1 9 8zm0 4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V12c-1.2 1.1-3.5 1.7-6 1.7s-4.8-.6-6-1.7zm0 4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V16c-1.2 1.1-3.5 1.7-6 1.7s-4.8-.6-6-1.7z"/><circle cx="7" cy="15" r="5"/></svg>') +
-    row('mAnalytics', 'Analytics', '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M11 2v10l8.7 5A10 10 0 1 1 11 2z" opacity=".9"/><path d="M13 2a10 10 0 0 1 9 9h-9z"/></svg>') +
-    row('mTop', 'TOP', '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="10" width="6" height="11" rx="1"/><rect x="9" y="5" width="6" height="16" rx="1"/><rect x="16" y="13" width="6" height="8" rx="1"/></svg>') +
-    row('mSignals', 'Signals', '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>') +
-    '<div class="mlinks"><button id="mDep">Deposit</button><button id="mWd">Withdrawal</button><button id="mPay">Payments</button><button id="mTrades">Trades</button></div>' +
-    '<div class="mfoot"><button id="mSet" class="setb"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Settings</button><button id="mOut" class="outb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Logout</button></div>' +
-    '<button class="joinb" id="mJoin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Join Us</button>', 'more');
+  const I = {
+    market: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="14" width="4.5" height="8" rx="1"/><rect x="8.5" y="10" width="4.5" height="12" rx="1"/><rect x="15" y="6" width="4.5" height="16" rx="1"/><path d="M3 11.5 9.5 6l3 2.5L19 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M15.5 2.5H20V7z"/></svg>',
+    analytics: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 2.05V13h10.95A10 10 0 1 1 11 2.05z"/><path d="M13 2.05A10 10 0 0 1 21.95 11H13z"/></svg>',
+    top: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h4v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 15v3h3v3H8v-3h3v-3a5 5 0 0 1-3.7-3H7a4 4 0 0 1-4-4V5h4zm0 4H5v1a2 2 0 0 0 2 2zm10 0v3a2 2 0 0 0 2-2V7z"/></svg>',
+    signals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M8 16a5.6 5.6 0 0 1 0-8M16 8a5.6 5.6 0 0 1 0 8M5 19a10 10 0 0 1 0-14M19 5a10 10 0 0 1 0 14"/></svg>',
+    dep: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6a3 3 0 0 1 3-3h10v3H7a.5.5 0 0 0 0 1h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a4 4 0 0 1-4-4V7.5z"/><circle cx="17.5" cy="14" r="1.7" fill="#fff"/></svg>',
+    wd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 13v5a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-5"/></svg>',
+    pay: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="2" y="8" width="20" height="2.5" fill="#fff"/><rect x="5" y="14" width="6" height="2" rx="1" fill="#fff"/><rect x="14" y="14" width="4" height="2" rx="1" fill="#fff"/></svg>',
+    trades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/></svg>' };
+  const row = (id, label, ic) => '<button class="mcard" id="' + id + '"><span class="mic">' + I[ic] + '</span><span class="mtx">' + label + '</span>' + CHV + '</button>';
+  const grow = (id, label, ic) => '<button class="mgi" id="' + id + '"><span class="mic">' + I[ic] + '</span><span class="mtx">' + label + '</span>' + CHV + '</button>';
+  const nN = notices.filter(n => ntT(n) > st.readAt).length;
+  openSheet('More <button class="mbell" id="mBell" aria-label="Notifications"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>' + (nN ? '<i>' + nN + '</i>' : '') + '</button>',
+    row('mMarket', 'Market', 'market') + row('mAnalytics', 'Analytics', 'analytics') + row('mTop', 'TOP', 'top') + row('mSignals', 'Signals', 'signals') +
+    '<div class="mgrp">' + grow('mDep', 'Deposit', 'dep') + grow('mWd', 'Withdrawal', 'wd') + grow('mPay', 'Payments', 'pay') + grow('mTrades', 'Trades', 'trades') + '</div>' +
+    '<div class="mfoot2"><button id="mSet" class="setb2"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Settings</button>' +
+    '<button id="mOut" class="outb2"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/></svg>Logout</button></div>' +
+    '<button class="joinb2" id="mJoin"><svg width="34" height="26" viewBox="0 0 32 24" fill="currentColor"><path d="M1 7l5-3 4 2h4l-3 3c-1 1-1 2 0 3s2 1 3 0l3-2 7 6-2 2-1-1-1 1-1-1-1 1-1-1-1 1-2-1-4-3-5 1z" opacity=".85"/><path d="M31 7l-5-3-6 2-6 6c-.6.6-.6 1.4 0 2s1.4.6 2 0l3-2.5 6 5.5 2-1 4-1z"/></svg>Join Us</button>', 'more');
+  $('#mBell').onclick = openBell;
   $('#mMarket').onclick = openMarket; $('#mAnalytics').onclick = openAnalytics; $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
   $('#mDep').onclick = openDeposit; $('#mWd').onclick = () => openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more');
   $('#mPay').onclick = openPayments;
