@@ -58,6 +58,7 @@ const LS = {
 };
 const session = LS.get('bintex_session', null);
 if (!session) { location.replace('login.html'); return; }
+if (!session.token) { try { localStorage.removeItem('bintex_session'); } catch (e) {} location.replace('login.html?m=relogin'); return; }
 const users = LS.get('bintex_users', {});
 const me = users[session.email] || { id: session.id || 0, nick: '' };
 const KEY = 'bintex_demo_' + session.email;
@@ -77,7 +78,38 @@ if (!st.draws || typeof st.draws !== 'object') st.draws = {};
 if (!Array.isArray(st.pending)) st.pending = [];
 if (!TFS.find(t => t[0] === st.tf)) st.tf = 60;
 if (!st.notes.length) st.notes.push({ t: Date.now(), title: 'Welcome to Bintex', body: 'Your demo account is ready with ' + CUR[st.cur].sym + CUR[st.cur].start.toLocaleString(CUR[st.cur].loc) + ' virtual money. Prices are live market data; trades are virtual.' });
-const save = () => LS.set(KEY, st);
+let dirty = true;
+const save = () => { dirty = true; return LS.set(KEY, st); };
+
+// ---------- account on the Bintex server: sync + suspension check ----------
+const BXS = window.BXS;
+function syncStats() {
+  const done = st.trades.filter(t => t.status !== 'open');
+  return { trades: done.length, wins: done.filter(t => t.status === 'win').length, losses: done.filter(t => t.status === 'loss').length,
+    profit: Math.round(done.reduce((x, t) => x + (t.profit || 0), 0) * 100) / 100, balance: st.balance, cur: st.cur, open: st.trades.length - done.length };
+}
+let syncing = false;
+async function syncUp(keepalive) {
+  if (!dirty || syncing) return; syncing = true; dirty = false;
+  const r = await BXS.rpc('bx_save', { tok: session.token, state: st, stats: syncStats(), nick: me.nick || '' }, keepalive ? { keepalive: true } : null);
+  syncing = false;
+  if (!r.ok) { if (r.code === 'suspended' || r.code === 'gone') return checkMe(); dirty = true; }
+}
+function kickOut(msg) {
+  try { localStorage.removeItem('bintex_session'); sessionStorage.setItem('bintex_msg', msg); } catch (e) {}
+  const d = document.createElement('div'); d.className = 'modal'; d.style.zIndex = 200;
+  d.innerHTML = '<div class="modal-box"><div class="mh"><b>Account</b></div><p style="margin:10px 0 18px">' + esc(msg) + '</p><button class="okb" style="width:100%">OK</button></div>';
+  document.body.appendChild(d); d.querySelector('button').onclick = () => location.replace('login.html');
+}
+async function checkMe() {
+  const r = await BXS.rpc('bx_me', { tok: session.token });
+  if (r.ok || r.net) return;
+  kickOut(r.code === 'suspended' ? r.error : 'Your session ended or the account was removed. Please log in again.');
+}
+setInterval(() => syncUp(), 15000);
+setInterval(checkMe, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncUp(true); else checkMe(); });
+checkMe();
 
 // ---------- helpers ----------
 const $ = s => document.querySelector(s);
@@ -1021,7 +1053,7 @@ function openProfile() {
     '<button class="btnp" id="pfSave">Save</button><p class="mnote">Verification is not available in demo mode, so no ID documents are requested.</p></section>' +
     '<section id="sec-stats"><h3>Trading stats:</h3><div class="stats"><div><b>' + s.done.length + '</b><span>Trades</span></div><div><b>' + s.rate + '%</b><span>Win rate</span></div><div><b class="' + (s.pl >= 0 ? 'up' : 'dn') + '">' + money(s.pl) + '</b><span>Profit</span></div></div></section>' +
     '<section id="sec-sec"><h3>Security:</h3><label class="ofld"><span>Current password</span><input id="pwOld" type="password" autocomplete="current-password"></label><label class="ofld"><span>New password</span><input id="pwNew" type="password" autocomplete="new-password"></label><button class="btng" id="pwSave">Change password</button></section>' +
-    '<section id="sec-del"><h3>Delete account:</h3><p class="mnote">Removes your demo account and all its trades from this device.</p><button class="btng red" id="delAcc">Delete my demo account</button></section>', 'profile');
+    '<section id="sec-del"><h3>Delete account:</h3><p class="mnote">Removes your Bintex account and all its trades for good.</p><button class="btng red" id="delAcc">Delete my demo account</button></section>', 'profile');
   $('#maBtn').onclick = () => { $('#maMenu').hidden = !$('#maMenu').hidden; };
   $('#maMenu').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; $('#maMenu').hidden = true; document.getElementById('sec-' + b.dataset.sec).scrollIntoView({ behavior: 'smooth' }); };
   $('#avIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); const r = new FileReader(); r.onload = () => { img.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); const s0 = Math.min(img.width, img.height); x.drawImage(img, (img.width - s0) / 2, (img.height - s0) / 2, s0, s0, 0, 0, 128, 128); st.profile = Object.assign(pr, { avatar: cv.toDataURL('image/jpeg', .8) }); if (!save()) toast('Photo too large to save', '', 'loss'); openProfile(); }; img.src = r.result; }; r.readAsDataURL(f); };
@@ -1030,12 +1062,18 @@ function openProfile() {
     st.profile = Object.assign(pr, { first: $('#pfFirst').value.trim(), last: $('#pfLast').value.trim(), dob: $('#pfDob').value }); save(); toast('Saved', '', 'win');
   };
   $('#pwSave').onclick = async () => {
-    const u = LS.get('bintex_users', {}); const rec = u[session.email]; const o = $('#pwOld').value, n = $('#pwNew').value;
-    if (!rec) return; if ((await sha(session.email + ':' + o)) !== rec.h) return toast('Current password is wrong', '', 'loss');
+    const o = $('#pwOld').value, n = $('#pwNew').value;
     if (n.length < 8) return toast('New password: 8+ characters', '', 'loss');
-    rec.h = await sha(session.email + ':' + n); LS.set('bintex_users', u); $('#pwOld').value = $('#pwNew').value = ''; toast('Password changed', '', 'win');
+    const r = await BXS.rpc('bx_passwd', { tok: session.token, oldp: o, newp: n });
+    if (!r.ok) return toast(r.error || 'Could not change password', '', 'loss');
+    $('#pwOld').value = $('#pwNew').value = ''; toast('Password changed', 'Other devices were logged out.', 'win');
   };
-  $('#delAcc').onclick = () => { if (!confirm('Delete your demo account from this device?')) return; const u = LS.get('bintex_users', {}); delete u[session.email]; LS.set('bintex_users', u); try { localStorage.removeItem(KEY); localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'index.html'; };
+  $('#delAcc').onclick = async () => {
+    const pw = prompt('Enter your password to delete your Bintex account for good:'); if (!pw) return;
+    const r = await BXS.rpc('bx_delete_me', { tok: session.token, pass: pw });
+    if (!r.ok) return toast(r.error || 'Could not delete', '', 'loss');
+    const u = LS.get('bintex_users', {}); delete u[session.email]; LS.set('bintex_users', u); try { localStorage.removeItem(KEY); localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'index.html';
+  };
 }
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function challenges() {
@@ -1115,7 +1153,7 @@ function openSettings() {
   $('#sNotes').onchange = e => { st.tnotes = e.target.checked; save(); };
   $('#sCur').onclick = openCurrency;
 }
-function logout() { try { localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'login.html'; }
+async function logout() { await syncUp(); BXS.rpc('bx_logout', { tok: session.token }, { keepalive: true }); try { localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'login.html'; }
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => {
   const v = b.dataset.view; closeAll(); closeModal();
   if (v === 'trade') return closeSheet();

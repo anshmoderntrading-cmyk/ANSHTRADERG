@@ -7,7 +7,7 @@
       regTitle:"Create your account", regSub:"Already have an account? <a href='login.html'>Log in</a>",
       email:"Email", password:"Password", promo:"Promo code", promoBtn:"+ Have a promo code?",
       remember:"Remember me", forgot:"Forgot password?", signin:"Log in", signup:"Create account",
-      agree:"I am 18+ and accept the <a href='#'>Terms</a> and <a href='#'>Privacy Policy</a>",
+      agree:"I am 18+ and accept the <a href='rules.html' target='_blank'>Rules</a> and <a href='rules.html#privacy' target='_blank'>Privacy Policy</a>",
       or:"or continue with", secure:"256-bit SSL secured",
       eEmail:"Enter a valid email", ePass:"Password must be at least 8 characters", ePassL:"Enter your password", eAgree:"Please accept to continue",
       notConnected:"Google and Facebook sign-in are not available in demo mode. Please use email.",
@@ -19,7 +19,7 @@
       regTitle:"अपना अकाउंट बनाएँ", regSub:"पहले से अकाउंट है? <a href='login.html'>लॉग इन करें</a>",
       email:"ईमेल", password:"पासवर्ड", promo:"प्रोमो कोड", promoBtn:"+ प्रोमो कोड है?",
       remember:"मुझे याद रखें", forgot:"पासवर्ड भूल गए?", signin:"लॉग इन", signup:"अकाउंट बनाएँ",
-      agree:"मैं 18+ हूँ और <a href='#'>शर्तें</a> व <a href='#'>प्राइवेसी पॉलिसी</a> स्वीकार करता/करती हूँ",
+      agree:"मैं 18+ हूँ और <a href='rules.html' target='_blank'>नियम</a> व <a href='rules.html#privacy' target='_blank'>प्राइवेसी पॉलिसी</a> स्वीकार करता/करती हूँ",
       or:"या इससे जारी रखें", secure:"256-bit SSL से सुरक्षित",
       eEmail:"सही ईमेल डालें", ePass:"पासवर्ड कम से कम 8 अक्षर का हो", ePassL:"पासवर्ड डालें", eAgree:"आगे बढ़ने के लिए स्वीकार करें",
       notConnected:"डेमो में Google और Facebook लॉगिन उपलब्ध नहीं है। कृपया ईमेल इस्तेमाल करें।",
@@ -74,8 +74,9 @@
   document.querySelectorAll('.social button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); showNote(); }));
 
   const fg = document.getElementById('forgot');
-  if (fg) fg.addEventListener('click', e => { e.preventDefault(); note.innerHTML = lang==='hi' ? 'डेमो अकाउंट सिर्फ़ इसी डिवाइस पर सेव है। पासवर्ड भूल गए तो नया अकाउंट बना लें।' : 'Demo accounts are saved only on this device. If you forgot the password, just create a new account.'; note.classList.add('on'); });
-  try { if (localStorage.getItem('bintex_session')) location.replace('app.html'); } catch(e){}
+  if (fg) fg.addEventListener('click', e => { e.preventDefault(); note.innerHTML = lang==='hi' ? 'पासवर्ड भूल गए? अपना ईमेल लिखकर सपोर्ट से संपर्क करें।' : 'Forgot your password? Contact Bintex support with your account email.'; note.classList.add('on'); });
+  try { const ss = JSON.parse(localStorage.getItem('bintex_session') || 'null'); if (ss && ss.token) location.replace('app.html'); else if (ss) localStorage.removeItem('bintex_session'); } catch(e){}
+  try { const m = new URLSearchParams(location.search).get('m'); const mm = sessionStorage.getItem('bintex_msg'); if (mm) { sessionStorage.removeItem('bintex_msg'); setTimeout(() => { note.innerHTML = mm.replace(/[<>&]/g, ''); note.classList.add('on'); }, 0); } else if (m === 'relogin') setTimeout(() => { note.innerHTML = lang === 'hi' ? 'अकाउंट अब सर्वर पर हैं। कृपया एक बार फिर लॉग इन करें।' : 'Accounts now live on the Bintex server. Please log in once more.'; note.classList.add('on'); }, 0); } catch(e){}
   const form = document.getElementById('form');
   const isReg = form.dataset.mode === 'register';
   const setErr = (id, msg) => { const f = document.getElementById(id).closest('.f, .agree'); f.classList.toggle('err', !!msg); const m = f.querySelector('.msg'); if (m) m.textContent = msg || ''; return !msg; };
@@ -91,22 +92,34 @@
     finish(em.toLowerCase(), p, isReg);
   });
   async function sha(t){ try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join(''); } catch(e){ let h=0; for (const c of t) h=(h*31+c.charCodeAt(0))|0; return 'x'+h; } }
+  const btn = form.querySelector('button[type=submit], .submit');
   async function finish(email, pass, reg){
-    const d = T[lang];
-    let users = {}; try { users = JSON.parse(localStorage.getItem('bintex_users')||'{}'); } catch(e){}
-    const h = await sha(email + ':' + pass);
-    if (reg) {
-      if (users[email]) return setErr('email', d.eExists);
-      users[email] = { id: 80000000 + Math.floor(Math.random()*9999999), h, nick: '', promo: (document.getElementById('promo')||{}).value || '', created: Date.now() };
-    } else {
-      if (!users[email]) return setErr('email', d.eNoUser);
-      if (users[email].h !== h) return setErr('password', d.eWrong);
-    }
+    const d = T[lang], S = window.BXS, dev = S.device();
+    if (btn) btn.disabled = true;
     try {
-      localStorage.setItem('bintex_users', JSON.stringify(users));
-      localStorage.setItem('bintex_session', JSON.stringify({ email, id: users[email].id, t: Date.now() }));
-    } catch(e){ return showNote(); }
-    location.href = 'app.html';
+      let r;
+      if (reg) r = await S.rpc('bx_signup', { email, pass, device: dev, promo: (document.getElementById('promo') || {}).value || '' });
+      else {
+        r = await S.rpc('bx_login', { email, pass, device: dev });
+        // account made before accounts moved to the server: move it up once, with the same password
+        if (!r.ok && r.code === 'nouser') {
+          let users = {}; try { users = JSON.parse(localStorage.getItem('bintex_users') || '{}'); } catch (e) {}
+          if (users[email] && users[email].h === await sha(email + ':' + pass)) r = await S.rpc('bx_signup', { email, pass, device: dev, promo: users[email].promo || '' });
+        }
+      }
+      if (!r.ok) {
+        if (r.code === 'exists') return setErr('email', d.eExists);
+        if (r.code === 'nouser') return setErr('email', lang === 'hi' ? 'इस ईमेल से कोई अकाउंट नहीं है। पहले अकाउंट बनाएँ।' : r.error);
+        if (r.code === 'wrong') return setErr('password', d.eWrong);
+        note.innerHTML = r.error || 'Error'; note.classList.add('on'); return;
+      }
+      try {
+        if (r.state) localStorage.setItem('bintex_demo_' + email, JSON.stringify(r.state));
+        localStorage.setItem('bintex_session', JSON.stringify({ email, id: r.user.id, token: r.token, t: Date.now() }));
+        if (r.user.nick) { let users = {}; try { users = JSON.parse(localStorage.getItem('bintex_users') || '{}'); } catch (e) {} users[email] = Object.assign(users[email] || {}, { id: r.user.id, nick: r.user.nick }); localStorage.setItem('bintex_users', JSON.stringify(users)); }
+      } catch (e) { return showNote(); }
+      location.href = 'app.html';
+    } finally { if (btn) btn.disabled = false; }
   }
   form.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { const f = i.closest('.f, .agree'); if (f) f.classList.remove('err'); }));
 })();
