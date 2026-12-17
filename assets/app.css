@@ -1019,3 +1019,34 @@ section h3{font-size:21px;margin:14px 0 10px}
   .hint{left:44px;top:auto;bottom:40px;transform:none}
   .idlg{font-size:13px}
 }
+/* profile / verification layout (My account) */
+.pfwrap{--pc:var(--surf);color:var(--text)}
+[data-theme=light] .pfwrap{--pc:#fff}
+.pfhead{display:flex;align-items:center;gap:10px;margin:2px 0 14px}.pfhead h3{margin:0;font-size:18px}
+.pfx{width:22px;height:22px;border-radius:6px;background:#E5483B;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.pfgrid{display:grid;grid-template-columns:1fr;gap:12px}
+.pfcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pfcard{background:var(--pc);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.pflab{display:block;color:#257de0;font-size:13px;margin-bottom:10px}.pflab.b{color:inherit;font-weight:700;font-size:14px}
+.pfi{display:inline-grid;place-items:center;width:15px;height:15px;border:1.5px solid currentColor;border-radius:50%;font-size:10px;font-style:normal;margin-left:4px;opacity:.7}
+.pfav{width:150px;height:150px;margin:0 auto 12px;border-radius:22px;background:#c9cfdc;color:#eef1f6;display:grid;place-items:end center;overflow:hidden}
+.pfav svg{width:78%;height:auto}.pfav img{width:100%;height:100%;object-fit:cover}
+.pfup{display:block;text-align:center;background:#257de0;color:#fff;font-weight:700;padding:10px;border-radius:8px;cursor:pointer}
+.pfup:hover{background:#1f6dc6}
+.pfcard input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+.pfvh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}.pfvh b{font-size:16px}.pfvh small{opacity:.6}
+.pfsteps{position:relative}
+.pfstep{position:relative;display:flex;align-items:center;gap:12px;padding:8px 0}
+.pfstep+.pfstep::before{content:"";position:absolute;left:8px;top:-22px;height:32px;border-left:2px solid var(--line)}
+.pfdot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;opacity:.75;position:relative;z-index:1;background:var(--pc)}
+.pfdot::after{content:"";position:absolute;inset:4px;border-radius:50%;background:currentColor}
+.pfstep.ok .pfdot{color:#19B35A;opacity:1}
+.pfst{flex:1;min-width:0}.pfst b{display:block;font-size:14px}.pfst small{opacity:.6}
+.pfbtn{flex:none;min-width:120px;padding:9px 16px;border-radius:8px;border:0;background:rgba(127,140,170,.22);color:inherit;font-weight:700;cursor:pointer}
+.pfbtn:hover{background:rgba(127,140,170,.34)}.pfbtn.ghost{background:transparent;opacity:.75}.pfbtn:disabled{opacity:.5;cursor:default}
+.pfrow{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}.pfrt{flex:1;min-width:200px}
+.pfrt b{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:4px}.pfrt small{display:block;opacity:.65;line-height:1.4}
+.pfdel{align-self:flex-start;background:none;border:0;color:#E5483B;font-weight:600;padding:4px 2px;cursor:pointer;font-size:13px}
+@media (min-width:760px){.pfgrid{grid-template-columns:240px minmax(0,1fr);max-width:900px}.pfav{width:170px;height:170px}}
+@media (max-width:420px){.pfbtn{min-width:96px;padding:8px 12px}}
+#sheet .pfhead{display:none}

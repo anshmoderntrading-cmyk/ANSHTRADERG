@@ -1441,33 +1441,39 @@ function openSupport() {
 }
 function openProfile(into) {
   const pr = Object.assign({ first: '', last: '', dob: '', avatar: '' }, st.profile || {});
-  const s = stats();
-  (into ? (h => { into.innerHTML = h; }) : (h => openSheet('Profile', h, 'profile')))('<div class="myacc"><button class="mab" id="maBtn">My account ' + ICON.down + '</button><div class="mam" id="maMenu" hidden><button data-sec="data">Personal data</button><button data-sec="stats">Trading stats</button><button data-sec="sec">Security</button><button data-sec="del">Delete account</button></div></div>' +
-    '<section id="sec-data"><h3>Personal data:</h3><div class="pd"><label class="avat">' + (pr.avatar ? '<img src="' + pr.avatar + '" alt="">' : '<svg viewBox="0 0 64 64"><circle cx="32" cy="24" r="12" fill="currentColor"/><path d="M8 60a24 20 0 0 1 48 0z" fill="currentColor"/></svg>') + '<span class="cam"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9z"/></svg></span><input type="file" id="avIn" accept="image/*" hidden></label><div><b class="em">' + esc(session.email) + '</b><div class="muted">ID: ' + esc(me.id) + '</div><span class="nv">✕ Not verified</span></div></div>' +
-    '<label class="ofld"><span>Nickname</span><input id="pfNick" maxlength="24" value="' + esc(me.nick || '') + '"></label>' +
-    '<label class="ofld"><span>First Name</span><input id="pfFirst" maxlength="40" value="' + esc(pr.first) + '"></label>' +
-    '<label class="ofld"><span>Last Name</span><input id="pfLast" maxlength="40" value="' + esc(pr.last) + '"></label>' +
-    '<label class="ofld"><span>Date of birth</span><input id="pfDob" type="date" value="' + esc(pr.dob) + '"></label>' +
-    '<label class="ofld"><span>Email <em class="nvt">Not verified</em></span><input value="' + esc(session.email) + '" disabled></label>' +
-    '<button class="btnp" id="pfSave">Save</button><p class="mnote">Verification is not available in demo mode, so no ID documents are requested.</p></section>' +
-    '<section id="sec-stats"><h3>Trading stats:</h3><div class="stats"><div><b>' + s.done.length + '</b><span>Trades</span></div><div><b>' + s.rate + '%</b><span>Win rate</span></div><div><b class="' + (s.pl >= 0 ? 'up' : 'dn') + '">' + money(s.pl) + '</b><span>Profit</span></div></div></section>' +
-    '<section id="sec-sec"><h3>Security:</h3><label class="ofld"><span>Current password</span><input id="pwOld" type="password" autocomplete="current-password"></label><label class="ofld"><span>New password</span><input id="pwNew" type="password" autocomplete="new-password"></label><button class="btng" id="pwSave">Change password</button></section>' +
-    '<section id="sec-del"><h3>Delete account:</h3><p class="mnote">Removes your Bintex account and all its trades for good.</p><button class="btng red" id="delAcc">Delete my demo account</button></section>');
-  $('#maBtn').onclick = () => { $('#maMenu').hidden = !$('#maMenu').hidden; };
-  $('#maMenu').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; $('#maMenu').hidden = true; document.getElementById('sec-' + b.dataset.sec).scrollIntoView({ behavior: 'smooth' }); };
-  $('#avIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); const r = new FileReader(); r.onload = () => { img.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); const s0 = Math.min(img.width, img.height); x.drawImage(img, (img.width - s0) / 2, (img.height - s0) / 2, s0, s0, 0, 0, 128, 128); st.profile = Object.assign(pr, { avatar: cv.toDataURL('image/jpeg', .8) }); if (!save()) toast('Photo too large to save', '', 'loss'); openProfile(); }; img.src = r.result; }; r.readAsDataURL(f); };
-  $('#pfSave').onclick = () => {
-    me.nick = $('#pfNick').value.trim(); const u = LS.get('bintex_users', {}); if (u[session.email]) { u[session.email].nick = me.nick; LS.set('bintex_users', u); }
-    st.profile = Object.assign(pr, { first: $('#pfFirst').value.trim(), last: $('#pfLast').value.trim(), dob: $('#pfDob').value }); save(); toast('Saved', '', 'win');
+  const AV = pr.avatar ? '<img src="' + pr.avatar + '" alt="">' : '<svg viewBox="0 0 64 64"><circle cx="32" cy="23" r="12" fill="currentColor"/><path d="M7 64a25 21 0 0 1 50 0z" fill="currentColor"/></svg>';
+  const SH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11"/></svg>';
+  const KEYI = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l2.5 2.5M18.5 4.5 21 7"/></svg>';
+  const ver = st.verify || {}, left = (ver.email ? 0 : 1) + (ver.id ? 0 : 1);
+  const step = (k, t, ok, okTxt, noTxt, btn) => '<div class="pfstep' + (ok ? ' ok' : '') + '"><i class="pfdot"></i><div class="pfst"><b>' + t + '</b><small>' + (ok ? okTxt : noTxt) + '</small></div><button class="pfbtn' + (k === 'id' ? ' ghost' : '') + '" data-ver="' + k + '"' + (ok ? ' disabled' : '') + '>' + (ok ? 'Done' : btn) + '</button></div>';
+  const nick = me.nick || ('User' + String(me.id || session.id || '').replace(/\D/g, '').slice(-6));
+  const html = '<div class="pfwrap"><div class="pfhead"><span class="pfx">✕</span><h3>Profile</h3></div><div class="pfgrid">' +
+    '<div class="pfcol pfl"><div class="pfcard"><small class="pflab">Profile photo</small><div class="pfav">' + AV + '</div><label class="pfup">Upload<input type="file" id="avIn" accept="image/*" hidden></label></div>' +
+    '<div class="pfcard"><small class="pflab b">Display name <span class="pfi" title="Shown to other traders instead of your email">i</span></small><input id="pfNick" maxlength="24" value="' + esc(nick) + '"></div></div>' +
+    '<div class="pfcol pfr"><div class="pfcard"><div class="pfvh"><b>Verification progress</b><small>' + (left ? 'Remaining ' + left + ' out of 2' : 'All done') + '</small></div><div class="pfsteps">' +
+      step('email', 'Email confirmation', ver.email, 'Confirmed', 'Not confirmed', 'Confirm') + step('id', 'Identity verification', ver.id, 'Completed', 'Not completed', 'Complete') + '</div></div>' +
+    '<div class="pfcard pfrow"><div class="pfrt"><b>' + SH + ' 2-step verification</b><small>Extra code when you log in and before money actions, from an authenticator app.</small></div><button class="pfbtn" id="pf2fa">' + (st.twofa ? 'Connected' : 'Connect') + '</button></div>' +
+    '<div class="pfcard pfrow"><div class="pfrt"><b>' + KEYI + ' Password change</b><small>We recommend changing your password every 30 days</small></div><button class="pfbtn" id="pfPw">Change</button></div>' +
+    '<button class="pfdel" id="delAcc">Delete account</button></div></div></div>';
+  if (into) into.innerHTML = html; else openSheet('Profile', html, 'profile');
+  const root = into || $('#sheet');
+  root.querySelector('#avIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); const r = new FileReader(); r.onload = () => { img.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 160; const x = cv.getContext('2d'); const s0 = Math.min(img.width, img.height); x.drawImage(img, (img.width - s0) / 2, (img.height - s0) / 2, s0, s0, 0, 0, 160, 160); st.profile = Object.assign(pr, { avatar: cv.toDataURL('image/jpeg', .8) }); if (!save()) toast('Photo too large to save', '', 'loss'); else toast('Photo updated', '', 'win'); openProfile(into); }; img.src = r.result; }; r.readAsDataURL(f); };
+  const nk = root.querySelector('#pfNick');
+  const saveNick = () => { const v = nk.value.trim().slice(0, 24); if (!v || v === me.nick) return; me.nick = v; const u = LS.get('bintex_users', {}); if (u[session.email]) { u[session.email].nick = v; LS.set('bintex_users', u); } save(); toast('Display name saved', '', 'win'); };
+  nk.onchange = saveNick; nk.onkeydown = e => { if (e.key === 'Enter') nk.blur(); };
+  root.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => toast(b.dataset.ver === 'email' ? 'Email confirmation' : 'Identity verification', 'Coming soon. This step is not switched on yet.', ''));
+  root.querySelector('#pf2fa').onclick = () => toast('2-step verification', 'Coming soon. Authenticator apps are not connected yet.', '');
+  root.querySelector('#pfPw').onclick = () => {
+    openModal('<div class="mh"><b>Change password</b><button class="x" data-mclose aria-label="Close">✕</button></div><label class="ofld"><span>Current password</span><input id="pwOld" type="password" autocomplete="current-password"></label><label class="ofld"><span>New password (8+ characters)</span><input id="pwNew" type="password" autocomplete="new-password"></label><div class="cfb"><button class="btng" data-mclose>Cancel</button><button class="btnp" id="pwSave">Change</button></div>');
+    $('#pwSave').onclick = async () => {
+      const o = $('#pwOld').value, n = $('#pwNew').value;
+      if (n.length < 8) return toast('New password: 8+ characters', '', 'loss');
+      const r = await BXS.rpc('bx_passwd', { tok: session.token, oldp: o, newp: n });
+      if (!r.ok) return toast(r.error || 'Could not change password', '', 'loss');
+      closeModal(); toast('Password changed', 'Other devices were logged out.', 'win');
+    };
   };
-  $('#pwSave').onclick = async () => {
-    const o = $('#pwOld').value, n = $('#pwNew').value;
-    if (n.length < 8) return toast('New password: 8+ characters', '', 'loss');
-    const r = await BXS.rpc('bx_passwd', { tok: session.token, oldp: o, newp: n });
-    if (!r.ok) return toast(r.error || 'Could not change password', '', 'loss');
-    $('#pwOld').value = $('#pwNew').value = ''; toast('Password changed', 'Other devices were logged out.', 'win');
-  };
-  $('#delAcc').onclick = async () => {
+  root.querySelector('#delAcc').onclick = async () => {
     const pw = prompt('Enter your password to delete your Bintex account for good:'); if (!pw) return;
     const r = await BXS.rpc('bx_delete_me', { tok: session.token, pass: pw });
     if (!r.ok) return toast(r.error || 'Could not delete', '', 'loss');
@@ -1592,14 +1598,7 @@ function acTrades(b) {
     acCard('', '<table class="actbl tr"><thead><tr><th>Asset</th><th>Direction</th><th class="r">Amount</th><th class="r">Open price</th><th class="r">Close price</th><th>Opened</th><th>Duration</th><th class="r">Result</th></tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="acempty">No trades</td></tr>') + '</tbody></table>');
   $('#acF').onclick = e => { const x = e.target.closest('[data-f]'); if (x) { acFilt = x.dataset.f; acTrades(b); } };
 }
-function acMine(b) {
-  const s = stats(), lv = lvOf();
-  b.innerHTML = '<div class="acgrid g2"><div class="acard" id="acProf"></div><div class="accol">' +
-    acCard('Account', '<div class="kv"><span>User ID</span><b>' + esc(String(me.id || session.id || '—')) + '</b></div><div class="kv"><span>Email</span><b>' + esc(session.email) + '</b></div><div class="kv"><span>Active account</span><b>' + (isLive() ? 'Live (prototype)' : 'Demo') + '</b></div><div class="kv"><span>Currency</span><b>' + st.cur + '</b></div><div class="kv"><span>Level</span><b>' + lvIco(lv) + ' ' + LV[lv].n + ' · +' + LV[lv].b + '% payout</b></div>') +
-    acCard('Trading summary', '<div class="kv"><span>Trades</span><b>' + s.done.length + '</b></div><div class="kv"><span>Win rate</span><b>' + s.rate + '%</b></div><div class="kv"><span>Net profit</span><b class="' + (s.pl >= 0 ? 'up' : 'dn') + '">' + money(s.pl) + '</b></div><button class="lnk2" id="acToAn">Open analytics →</button>') + '</div></div>';
-  openProfile($('#acProf'));
-  $('#acToAn').onclick = () => openAccount('analytics');
-}
+function acMine(b) { openProfile(b); }
 // charts: one hue per job — blue = profit line, green/red = win/loss, categorical slots for instruments
 const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'], OTHER = '#9AA1B4';
 function acAnalytics(b) {
