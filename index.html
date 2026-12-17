@@ -84,6 +84,15 @@ header.solid{background:rgba(5,10,36,.86);backdrop-filter:blur(14px);-webkit-bac
 .checks li::before{content:"";flex:none;width:26px;height:26px;border-radius:50%;background:rgba(43,211,126,.15) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12l4 4 8-9' fill='none' stroke='%232BD37E' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") center/16px no-repeat}
 
 /* cta */
+.apk{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:9px 18px 9px 14px;border-radius:12px;background:#000;color:#fff;border:1px solid rgba(255,255,255,.22);text-decoration:none;line-height:1.1}
+.apk svg{color:#3DDC84;flex:none}.apk small{display:block;font-size:11px;opacity:.75}.apk span{font-weight:700;font-size:15px}
+.apk:hover{border-color:#3DDC84}.apk.big{padding:12px 22px 12px 16px;margin-top:22px}.apk.big svg{width:26px;height:26px}.apk.big span{font-size:17px}
+.getapp{padding-top:0}.gbox{display:flex;align-items:center;justify-content:space-between;gap:24px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:40px clamp(22px,5vw,56px)}
+.gtxt h2{font-size:clamp(26px,3.6vw,38px)}.gtxt p{color:var(--muted);margin-top:10px;max-width:460px}
+.gico{width:clamp(90px,14vw,150px);height:auto;border-radius:28%;box-shadow:0 14px 40px rgba(30,107,255,.45);flex:none}
+.how{margin-top:16px;color:var(--muted);font-size:14px}.how summary{cursor:pointer;color:var(--text);font-weight:600}.how ol{margin:10px 0 0 18px;line-height:1.7}
+html.inapp .noapp{display:none!important}
+@media (max-width:640px){.gbox{flex-direction:column-reverse;text-align:center}.gtxt p{margin-left:auto;margin-right:auto}.how{text-align:left}}
 .cta{text-align:center}
 .cta .box{background:linear-gradient(135deg,rgba(30,107,255,.22),rgba(25,195,255,.08));border:1px solid rgba(25,195,255,.28);border-radius:28px;padding:64px 24px}
 .cta h2{font-size:clamp(30px,4.4vw,46px)}
@@ -154,6 +163,7 @@ footer p{max-width:900px;line-height:1.7}
           <a class="btn btn-p" href="register.html">Try free demo</a>
           <a class="btn btn-g" href="register.html">Open account</a>
         </div>
+        <a class="apk rv d2 noapp" href="assets/bintex.apk" download="Bintex.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.5 11.5 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Download for</small>Android app</span></a>
         <p class="risk rv d3">Trading is risky. You can lose your money. 18+ only.</p>
       </div>
       <img class="rv d1" src="assets/hero.svg" alt="Bintex app on a phone" width="520" height="560">
@@ -197,6 +207,20 @@ footer p{max-width:900px;line-height:1.7}
     </div>
   </section>
 
+  <section class="getapp noapp" id="app">
+    <div class="wrap">
+      <div class="gbox rv">
+        <div class="gtxt">
+          <h2>Bintex on your phone</h2>
+          <p>Get the Android app. Same account, live charts and one-tap trading.</p>
+          <a class="apk big" href="assets/bintex.apk" download="Bintex.apk"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22a11.5 11.5 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg><span><small>Download for</small>Android (APK)</span></a>
+          <details class="how"><summary>How to install</summary><ol><li>Tap <b>Download</b> and open the file <b>Bintex.apk</b>.</li><li>If your phone asks, allow <b>“Install unknown apps”</b> for your browser.</li><li>Tap <b>Install</b>, then open Bintex and log in.</li></ol></details>
+        </div>
+        <img src="assets/icon-512.png" alt="Bintex app icon" width="150" height="150" class="gico">
+      </div>
+    </div>
+  </section>
+
   <section class="cta" style="padding-top:0">
     <div class="wrap">
       <div class="box rv">
@@ -215,7 +239,7 @@ footer p{max-width:900px;line-height:1.7}
   <div class="wrap">
     <div class="f">
       <img class="wm" src="assets/wordmark-light.png" alt="Bintex" width="108" height="20">
-      <nav><a href="login.html">Log in</a><a href="register.html">Sign up</a><a href="#top">Back to top ↑</a></nav>
+      <nav><a class="noapp" href="#app">Android app</a><a href="login.html">Log in</a><a href="register.html">Sign up</a><a href="#top">Back to top ↑</a></nav>
     </div>
     <p>Not available in USA, Canada, UK, EEA, Israel, Hong Kong, Russia or to persons under 18. Trading carries a high risk of losing all your money. Past and demo results do not guarantee future results.</p>
     <p style="margin-top:10px">© <span id="yr"></span> Bintex</p>
@@ -225,6 +249,7 @@ footer p{max-width:900px;line-height:1.7}
 <div class="mcta" id="mcta"><a class="btn btn-g" href="login.html">Log in</a><a class="btn btn-p" href="register.html">Sign up free</a></div>
 
 <script>
+if(/BintexApp/.test(navigator.userAgent))document.documentElement.classList.add('inapp');
 document.getElementById('yr').textContent=new Date().getFullYear();
 const hdr=document.getElementById('hdr'), mcta=document.getElementById('mcta');
 const onScroll=()=>{const y=scrollY>20;hdr.classList.toggle('solid',y);mcta.classList.toggle('on',scrollY>500)};
