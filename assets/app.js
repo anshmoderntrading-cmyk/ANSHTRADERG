@@ -137,7 +137,30 @@ const ms_ = s => { s = Math.max(0, Math.round(s)); return s >= 3600 ? hms(s) : p
 const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
 const tfLabel = s => (TFS.find(t => t[0] === s) || [0, s + 's'])[1];
 const perLabel = s => (PERIODS.find(t => t[0] === s) || [0, ms_(s)])[1];
-const payFor = (p, dur) => dur >= 300 ? p.pay5 : p.pay;
+const LV_IC = {
+  star: '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/>',
+  user: '<circle cx="12" cy="8" r="4.2"/><path d="M4 21a8 7 0 0 1 16 0z"/>',
+  medal: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14l-2 8 5.5-3 5.5 3-2-8z" opacity=".75"/><circle cx="12" cy="9" r="2.6" fill="#fff" opacity=".55"/>',
+  cup: '<path d="M7 3h10v2h4v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 15v3h3v3H8v-3h3v-3a5 5 0 0 1-3.7-3H7a4 4 0 0 1-4-4V5h4zm0 4H5v1a2 2 0 0 0 2 2zm10 0v3a2 2 0 0 0 2-2V7z"/>',
+  gem: '<path d="M6 3h12l4 6-10 12L2 9zm-1.2 6h14.4M9 3l-2 6 5 12 5-12-2-6"/>' };
+const LV = [
+  { n: 'Member', min: 0, b: 0, c: '#2F6BFF', i: 'star' },
+  { n: 'Standard', min: 100, b: 1, c: '#14A88A', i: 'user' },
+  { n: 'Pro', min: 1000, b: 2, c: '#1E7BFF', i: 'medal' },
+  { n: 'Expert', min: 10000, b: 3, c: '#7B3FF2', i: 'cup' },
+  { n: 'Diamond', min: 100000, b: 4, c: '#E39A12', i: 'gem' }];
+const lvMin = k => LV[k].min * (CUR[st.cur].start / 10000);
+const lvOf = () => { let k = 0; LV.forEach((l, i) => { if (st.balance >= lvMin(i)) k = i; }); return k; };
+const lvIco = (k, sz) => '<span class="lvi" style="--c:' + LV[k].c + ';--s:' + (sz || 30) + 'px"><svg viewBox="0 0 24 24" fill="currentColor"' + (LV[k].i === 'gem' ? ' stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"' : '') + '>' + LV_IC[LV[k].i] + '</svg></span>';
+const payFor = (p, dur) => Math.min(98, (dur >= 300 ? p.pay5 : p.pay) + LV[lvOf()].b);
+function openLevels() {
+  const k = lvOf(), nx = LV[k + 1], c = CUR[st.cur];
+  const rng = i => money0(lvMin(i)) + (LV[i + 1] ? ' – ' + money0(lvMin(i + 1)) : '+');
+  const prog = nx ? Math.max(0, Math.min(100, (st.balance - lvMin(k)) / (lvMin(k + 1) - lvMin(k)) * 100)) : 100;
+  openSheet('Account levels', '<div class="lvnow">' + lvIco(k, 40) + '<div><small>YOUR LEVEL</small><b>Level ' + (k + 1) + ' · ' + LV[k].n + '</b><div class="lvbar"><i style="width:' + prog.toFixed(1) + '%;background:' + LV[k].c + '"></i></div><small>' + (nx ? money0(Math.max(0, lvMin(k + 1) - st.balance)) + ' more balance for ' + nx.n : 'Highest level reached') + '</small></div></div>' +
+    '<div class="lvl">' + LV.map((l, i) => '<div class="lvr' + (i === k ? ' on' : '') + '" style="--c:' + l.c + '">' + lvIco(i, 34) + '<div class="lvt"><b>L' + (i + 1) + ' · ' + l.n + '</b><small>' + rng(i) + '</small></div><em>' + (l.b ? '+' + l.b + '%' : 'Base') + '</em>' + (i === k ? '<span class="lvact">ACTIVE</span>' : '') + '</div>').join('') + '</div>' +
+    '<p class="risk-note">Your level depends on the balance of the account you are using. Higher levels add extra % to the payout on every pair.</p>', 'more');
+}
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function ico(p, sz) {
   sz = sz || 26;
@@ -682,7 +705,19 @@ function settle() {
   if (changed) { save(); updBal(); renderTrades(); refreshMarkers(); }
 }
 function note(title, body) { st.notes.unshift({ t: Date.now(), title, body }); if (st.notes.length > 60) st.notes.length = 60; updBell(); }
-function updBell() { $('#bellDot').hidden = !st.notes.some(n => n.t > st.readAt); }
+let notices = LS.get('bintex_notices', []);
+const ntT = n => new Date(n.created_at).getTime();
+function updBell() { $('#bellDot').hidden = !notices.some(n => ntT(n) > st.readAt); }
+async function loadNotices() {
+  const r = await BXS.rpc('bx_notices_list', { since: 0 }); if (!Array.isArray(r)) return;
+  const seen = st.ntSeen || 0, fresh = r.filter(n => n.id > seen);
+  notices = r; try { localStorage.setItem('bintex_notices', JSON.stringify(r)); } catch (e) { try { localStorage.setItem('bintex_notices', JSON.stringify(r.map(n => Object.assign({}, n, { img: null })))); } catch (e2) {} }
+  if (r.length && r[0].id > seen) { st.ntSeen = r[0].id; save(); }
+  if (seen && fresh.length) { toast(fresh[0].title, fresh[0].body.slice(0, 90), ''); beep('open'); }
+  updBell(); if (!$('#sheet').hidden && $('#sheet').dataset.k === 'bell') openBell();
+}
+setInterval(loadNotices, 60000); setTimeout(loadNotices, 1500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNotices(); });
 
 let actx = null;
 function beep(kind) {
@@ -714,7 +749,7 @@ function toast(title, body, kind) {
 // full-page sheet
 let curView = 'trade';
 function openSheet(title, html, view, dark) {
-  closeAll('sheet');
+  closeAll('sheet'); $('#sheet').dataset.k = '';
   $('#sheetTitle').innerHTML = title; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false;
   $('#sheet').classList.toggle('dk', !!dark); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
   $('#sheetBody').onclick = null; $('#sheetBody').scrollTop = 0;
@@ -977,7 +1012,7 @@ document.addEventListener('click', e => { const r = e.target.closest('[data-tx]'
 // ---------- account dropdown ----------
 function renderDrop() {
   const d = $('#acctDrop');
-  d.innerHTML = '<div class="dd-h"><div><small>' + (isLive() ? 'Live account · prototype' : 'Demo trader') + '</small><b>' + esc(me.nick || 'Trader') + '</b></div><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button></div>' +
+  const lk = lvOf(); d.innerHTML = '<div class="dd-h"><button class="lvbtn" id="lvBtn">' + lvIco(lk, 34) + '<div><small>L' + (lk + 1) + ' · ' + LV[lk].n.toUpperCase() + ':</small><b>' + (LV[lk].b ? '+' + LV[lk].b + '% profit' : 'Base profit') + '</b></div></button><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button></div>' +
     '<div class="dd-mail">' + esc(session.email) + '</div><div class="dd-id">ID: ' + esc(me.id) + '</div>' +
     '<div class="dd-cur">Currency: <b>' + st.cur + '</b> <button class="chip" id="curBtn">CHANGE</button></div>' +
     (() => { const L = isLive(), lb = L ? st.balance : +st.other.balance || 0, lc = L ? st.cur : st.other.cur, db = L ? +st.other.balance || 0 : st.balance, dc = L ? st.other.cur : st.cur, hb = v => st.hideBal ? '••••••' : v;
@@ -985,6 +1020,7 @@ function renderDrop() {
       '<div class="dd-acc"><div class="rad' + (L ? '' : ' on') + '" id="demoAcc"><i></i><div><span>Demo Account' + (L ? '' : ' <button class="ib" id="editBal" aria-label="Edit demo balance">' + ICON.edit + '</button>') + '</span><b>' + hb(money(db, dc)) + (L ? '' : ' <button class="ib" id="refillBtn" aria-label="Refill demo balance">' + ICON.refresh + '</button>') + '</b>' +
       '<small>' + (st.limit ? 'Daily loss limit: ' + money0(st.limit) + ' (used ' + money0(Math.max(0, todayLoss())) + ')' : 'The daily limit is not set') + '</small><button class="lnk2" id="limitBtn">' + (st.limit ? 'CHANGE LIMIT' : 'SET LIMIT') + '</button></div></div></div>'; })();
   $('#eyeBtn').onclick = e => { e.stopPropagation(); st.hideBal = !st.hideBal; save(); updBal(); };
+  $('#lvBtn').onclick = e => { e.stopPropagation(); closeAll(); openLevels(); };
   $('#curBtn').onclick = e => { e.stopPropagation(); closeAll(); openCurrency(); };
   if ($('#refillBtn')) $('#refillBtn').onclick = e => { e.stopPropagation(); refill(); };
   if ($('#editBal')) $('#editBal').onclick = e => { e.stopPropagation(); closeAll(); editBalance(); };
@@ -1080,11 +1116,14 @@ async function openPayments() {
 }
 
 // ---------- notifications ----------
-$('#bellBtn').onclick = () => {
-  const rows = st.notes.map(n => '<div class="nt ' + (n.t > st.readAt ? 'new' : '') + '"><span class="nd"><i></i></span><div><b>' + esc(n.title) + '</b><p>' + esc(n.body) + '</p><small>' + new Date(n.t).toLocaleString('en-GB') + '</small></div></div>').join('');
-  openSheet('Notifications <button class="mark" id="markAll">MARK ALL AS READ</button>', '<div class="ntl">' + (rows || '<p class="empty">No notifications yet</p>') + '</div>', curView, true);
-  $('#markAll').onclick = () => { st.readAt = Date.now(); save(); updBell(); document.querySelectorAll('.nt.new').forEach(x => x.classList.remove('new')); };
-};
+$('#bellBtn').onclick = () => openBell();
+function openBell() {
+  const rows = notices.map(n => '<div class="nt2' + (ntT(n) > st.readAt ? ' new' : '') + '">' + (n.img ? '<img src="' + esc(n.img) + '" alt="" loading="lazy">' : '') + '<div class="nt2b"><b>' + esc(n.title) + '</b>' + (n.body ? '<p>' + esc(n.body).replace(/\n/g, '<br>') + '</p>' : '') +
+    (n.link ? '<a href="' + esc(n.link) + '" target="_blank" rel="noopener">Open link ›</a>' : '') + '<small>' + new Date(n.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small></div></div>').join('');
+  openSheet('Notifications <button class="mark" id="markAll">MARK ALL AS READ</button>', '<div class="ntl2">' + (rows || '<p class="empty">No notifications yet</p>') + '</div>', curView, true);
+  $('#sheet').dataset.k = 'bell';
+  $('#markAll').onclick = () => { st.readAt = Date.now(); save(); updBell(); document.querySelectorAll('.nt2.new').forEach(x => x.classList.remove('new')); };
+}
 
 // ---------- bottom nav pages ----------
 function stats() {

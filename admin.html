@@ -70,6 +70,13 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 .tabs button{padding:10px 16px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent}
 .bdg{font-style:normal;background:#E5483B;color:#fff;border-radius:9px;padding:1px 6px;font-size:11px;margin-left:4px}
 .drow{cursor:default}
+.ntgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}.ntform{display:flex;flex-direction:column;gap:6px}
+.ntform input,.ntform textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:14px Inter,sans-serif;color:var(--text)}
+.lbl{font-size:12px;color:var(--muted);margin-top:8px}.ntimg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ntimg input{flex:1}
+.ntprev{background:#232B45;border-radius:12px;overflow:hidden;margin-top:6px}.ntprev img{display:block;width:100%;max-height:260px;object-fit:cover}
+.ntprev div{padding:12px 14px}.ntprev b{font-size:16px}.ntprev p{margin:6px 0 0;opacity:.85;line-height:1.5;font-size:14px}.ntprev a{display:inline-block;margin-top:8px;color:#4DA3FF;font-weight:700}.ntprev small{display:block;margin-top:8px;opacity:.55}
+.ntrow{grid-template-columns:64px minmax(0,3fr) 1fr auto!important;margin-bottom:8px}.ntrow img,.ntrow .noimg{width:64px;height:44px;border-radius:8px;object-fit:cover;display:grid;place-items:center;background:var(--card2);color:var(--muted)}
+@media (max-width:760px){.ntgrid{grid-template-columns:1fr}.ntrow{grid-template-columns:56px 1fr!important}.ntrow .mm{grid-column:auto}}
 .addf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.addf #afWhy{grid-column:1/-1}.addf button{grid-column:1/-1}
 .pill.on2{background:rgba(25,179,90,.18);color:#3DD68C}
 .tabs button.on{color:var(--text);border-color:var(--blue)}
@@ -168,7 +175,7 @@ function card(p) {
 let view = 'otc', memT = 0;
 function dash() {
   app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><button class="btn g sm" id="pw">Password</button><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="rules">Rules</button></div><div class="wrap" id="body"></div>';
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules</button></div><div class="wrap" id="body"></div>';
   document.getElementById('out').onclick = () => { sessionStorage.removeItem(CRED); cred = null; clearInterval(memT); start(); };
   document.getElementById('pw').onclick = changePw;
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
@@ -177,7 +184,7 @@ function dash() {
 function showView() {
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   clearInterval(tickT); clearInterval(memT);
-  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else rulesView();
+  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else rulesView();
 }
 function otcView() {
   document.getElementById('body').innerHTML = '<div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
@@ -302,6 +309,47 @@ async function loadDeps() {
     b.disabled = true; const x = await call('bx_admin_dep_decide', { u: cred.u, p: cred.p, did: id, approve: ok, why });
     if (!x.ok) alert(x.error); loadDeps();
   });
+}
+
+
+// ---------- notifications ----------
+let ntImg = '';
+function ntfView() {
+  ntImg = '';
+  document.getElementById('body').innerHTML = '<div class="note">Send a notification to <b>every member</b>. It appears in the bell menu of the app, and members who are online get a pop-up within a minute.</div>' +
+    '<div class="ntgrid"><div class="ntform"><label class="lbl">Title</label><input id="ntT" maxlength="120" placeholder="e.g. New OTC pairs added">' +
+    '<label class="lbl">Message</label><textarea id="ntB" rows="5" maxlength="2000" placeholder="Write your message…"></textarea>' +
+    '<label class="lbl">Image (optional)</label><div class="ntimg"><input type="file" id="ntF" accept="image/*"><button class="btn g sm" id="ntX" hidden>Remove image</button></div>' +
+    '<label class="lbl">Link (optional)</label><input id="ntL" maxlength="300" placeholder="https://…">' +
+    '<div class="acts" style="max-width:none"><button class="btn" id="ntS">Send to all members</button></div><div class="msg" id="ntM"></div></div>' +
+    '<div><label class="lbl">Preview</label><div class="ntprev" id="ntP"></div></div></div>' +
+    '<h3 style="margin:26px 0 10px;font-size:15px">Sent notifications</h3><div id="ntList">Loading…</div>';
+  const prev = () => { const t = document.getElementById('ntT').value, b = document.getElementById('ntB').value, l = document.getElementById('ntL').value;
+    document.getElementById('ntP').innerHTML = (ntImg ? '<img src="' + ntImg + '">' : '') + '<div><b>' + (esc(t) || 'Title') + '</b><p>' + (esc(b).replace(/\n/g, '<br>') || 'Message') + '</p>' + (l ? '<a>Open link ›</a>' : '') + '<small>now</small></div>'; };
+  ['ntT', 'ntB', 'ntL'].forEach(i => document.getElementById(i).oninput = prev); prev();
+  document.getElementById('ntF').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(), u = URL.createObjectURL(f);
+    img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      let q = .85; ntImg = c.toDataURL('image/jpeg', q); while (ntImg.length > 600000 && q > .4) { q -= .1; ntImg = c.toDataURL('image/jpeg', q); }
+      URL.revokeObjectURL(u); document.getElementById('ntX').hidden = false; prev(); };
+    img.onerror = () => alert('Could not read this image'); img.src = u; };
+  document.getElementById('ntX').onclick = () => { ntImg = ''; document.getElementById('ntF').value = ''; document.getElementById('ntX').hidden = true; prev(); };
+  document.getElementById('ntS').onclick = async () => {
+    const t = document.getElementById('ntT').value.trim(), m = document.getElementById('ntM');
+    if (!t) { m.textContent = 'Write a title'; m.className = 'msg err'; return; }
+    if (!confirm('Send this notification to all members?')) return;
+    const x = await call('bx_admin_notice_add', { u: cred.u, p: cred.p, title: t, body: document.getElementById('ntB').value, img: ntImg, link: document.getElementById('ntL').value.trim() });
+    m.textContent = x.ok ? 'Sent to all members.' : x.error; m.className = 'msg ' + (x.ok ? 'ok' : 'err');
+    if (x.ok) { ['ntT', 'ntB', 'ntL'].forEach(i => document.getElementById(i).value = ''); document.getElementById('ntX').click(); loadNt(); }
+  };
+  loadNt();
+}
+async function loadNt() {
+  const box = document.getElementById('ntList'); if (!box) return;
+  const r = await call('bx_notices_list', { since: 0 });
+  if (!Array.isArray(r)) { box.textContent = 'Could not load.'; return; }
+  box.innerHTML = r.length ? r.map(n => '<div class="mrow drow ntrow">' + (n.img ? '<img src="' + esc(n.img) + '">' : '<span class="noimg">—</span>') + '<div class="mm"><b>' + esc(n.title) + '</b><small>' + esc(n.body.slice(0, 120)) + '</small></div><div class="mc"><span>Sent</span><b>' + ago(n.created_at) + '</b></div><div class="mc"><button class="btn r sm" data-nd="' + n.id + '">Delete</button></div></div>').join('') : '<p class="muted">Nothing sent yet.</p>';
+  box.querySelectorAll('[data-nd]').forEach(b => b.onclick = async () => { if (!confirm('Delete this notification for everyone?')) return; const x = await call('bx_admin_notice_del', { u: cred.u, p: cred.p, nid: +b.dataset.nd }); if (!x.ok) alert(x.error); loadNt(); });
 }
 
 // ---------- rules ----------
