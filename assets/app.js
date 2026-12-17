@@ -67,6 +67,8 @@ const st = Object.assign({
   theme: 'light', sound: true, tnotes: true, refills: [], tickets: [], sortBy: 'name', tour: false, readAt: 0,
 }, LS.get(KEY, {}));
 if (!st.ui4) { st.theme = 'light'; st.ui4 = 1; }
+if (!st.ui5) { st.theme = window.innerWidth >= 900 ? 'dark' : 'light'; st.ui5 = 1; }
+if (!Array.isArray(st.tabs) || !st.tabs.length) st.tabs = ['EURUSD', 'GBPUSD', 'USDJPY', 'EURUSD_OTC', 'USDINR_OTC', 'BTCUSDT', 'ETHUSDT', 'PAXGUSDT'];
 let wantPair = null;
 if (!P[st.pair]) { if (/_OTC$/.test(st.pair)) wantPair = st.pair; st.pair = 'EURUSD'; }
 if (Array.isArray(st.ind)) delete st.ind;
@@ -330,7 +332,7 @@ function otcHistory(p, tf) {
 const otcPrice = (p, ms) => BXO.priceAt(p.model, ms / 1000);
 let otcLoaded = false;
 async function otcSync() {
-  try { applyOtc(await BXO.load()); otcLoaded = true; }
+  try { applyOtc(await BXO.load()); otcLoaded = true; renderTabs(); }
   catch (e) { if (feed.otc !== 'ok') feed.otc = 'down'; }
 }
 let otcChgT = 0;
@@ -348,7 +350,7 @@ setInterval(() => {
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
   $('#pName').textContent = p.name; $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
-  $('#tpTf').textContent = tfLabel(st.tf);
+  $('#tpTf').textContent = tfLabel(st.tf); $('#dtTf').textContent = tfLabel(st.tf); renderTabs();
   chart.applyOptions({ timeScale: { secondsVisible: st.tf < 3600 } });
   base = [];
   makeSeries(); buildInd();
@@ -445,6 +447,17 @@ function drawOv() {
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y, 4, 0, Math.PI * 2); ctx.fill();
     chip(ctx, (t.dir === 'up' ? '▲ ' : '▼ ') + money0(t.amt) + '  ' + ms_((t.closeT - now) / 1000), Math.max(120, x1 - 6), y - 16, win ? '#19B35A' : '#E5483B', '#fff', 'right');
   });
+  // result of trades that just closed
+  resFx = resFx.filter(r => r.until > now);
+  resFx.forEach(r => {
+    if (r.pair !== st.pair) return;
+    const x = xOf(r.t / 1000), y = yOf(r.p); if (x == null || y == null) return;
+    const bw = 112, bh = 40, bx = Math.min(Math.max(4, x - bw - 6), W - bw - 4), by = Math.max(4, y - bh - 10);
+    ctx.fillStyle = r.profit > 0 ? '#19B35A' : r.profit < 0 ? '#E5483B' : '#6B7490';
+    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5); else ctx.rect(bx, by, bw, bh); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '700 9px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('RESULT (P/L)', bx + 9, by + 14);
+    ctx.fillStyle = '#fff'; ctx.font = '700 14px Inter, sans-serif'; ctx.fillText((r.profit > 0 ? '+' : '') + money(r.profit), bx + 9, by + 32);
+  });
   ctx.restore();
   // countdown to candle close at last price
   const last = base[base.length - 1], yL = yOf(last.close);
@@ -486,6 +499,59 @@ chartEl.addEventListener('click', e => {
   else { selDraw = null; del.hidden = true; }
 });
 $('#drawDel').onclick = e => { e.stopPropagation(); st.draws[st.pair] = draws().filter(d => d.id !== selDraw); selDraw = null; save(); $('#drawDel').hidden = true; };
+
+// ---------- trade results on chart ----------
+let resFx = [], resT = 0;
+function showResult(t) {
+  const profit = t.status === 'win' ? t.profit : t.status === 'loss' ? -t.amt : 0;
+  resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 7000 });
+  const p = P[t.pair] || { name: t.pair, dp: 2, ico: ['#888', '?'] }, card = $('#resCard');
+  card.innerHTML = '<button class="x" aria-label="Close">✕</button><div class="rh">' + ico(p, 18) + '<b>' + esc(p.name) + '</b><span>· ' + ms_((t.closeT - t.openT) / 1000) + '</span></div>' +
+    '<div class="rp ' + (profit > 0 ? 'up' : profit < 0 ? 'dn' : '') + '">' + (profit > 0 ? '+' : '') + money(profit) + '</div>' +
+    '<div class="rk"><span>Open</span><b>' + fmtP(t.open, p.dp) + '</b><span>Close</span><b>' + fmtP(t.close, p.dp) + '</b><span>' + (t.dir === 'up' ? 'Buy' : 'Sell') + '</span><b>' + money(t.amt) + '</b></div>';
+  card.hidden = false; card.querySelector('.x').onclick = () => card.hidden = true;
+  clearTimeout(resT); resT = setTimeout(() => card.hidden = true, 9000);
+}
+
+// ---------- desktop: pair tabs, chart tools, zoom, time −/+, pressure bar ----------
+function renderTabs() {
+  const box = $('#pTabs'); if (!box) return;
+  if (!st.tabs.includes(st.pair)) { st.tabs.push(st.pair); if (st.tabs.length > 10) st.tabs.splice(st.tabs.findIndex(x => x !== st.pair), 1); save(); }
+  st.tabs = st.tabs.filter(id => P[id] || /_OTC$/.test(id));
+  box.innerHTML = '<button class="tadd" id="tAdd" aria-label="Add pair">+</button>' + st.tabs.filter(id => P[id]).map(id => {
+    const p = P[id], on = id === st.pair, open = otcOpen(p);
+    return '<button class="tab' + (on ? ' on' : '') + (open ? '' : ' cl') + '" data-tab="' + id + '">' + ico(p, 20) + '<span class="tn"><b>' + esc(p.name) + '</b><em>' + (open ? p.pay + '%' : 'Closed') + '</em></span>' + (on && st.tabs.length > 1 ? '<i data-tx="' + id + '">✕</i>' : '') + '</button>';
+  }).join('');
+}
+$('#pTabs').onclick = e => {
+  if (e.target.closest('#tAdd')) return openPairs();
+  const x = e.target.closest('[data-tx]');
+  if (x) { e.stopPropagation(); const i = st.tabs.indexOf(x.dataset.tx); st.tabs.splice(i, 1); st.pair = st.tabs[Math.max(0, i - 1)] || 'EURUSD'; save(); selDraw = null; loadPair(); return; }
+  const t = e.target.closest('[data-tab]'); if (!t || t.dataset.tab === st.pair) return;
+  st.pair = t.dataset.tab; save(); selDraw = null; loadPair();
+};
+document.querySelectorAll('[data-dt]').forEach(b => b.onclick = e => {
+  e.stopPropagation(); const k = b.dataset.dt;
+  if (k === 'draw') return openDrawings();
+  if (k === 'ind') return openIndicators();
+  const tp = $('#toolPanel'); closeAll('tool'); tp.hidden = false; tp.classList.add('low'); showTool(k);
+});
+const zoom = f => { const ts = chart.timeScale(); const bs = ts.options().barSpacing || 13; ts.applyOptions({ barSpacing: Math.max(2, Math.min(60, bs * f)) }); };
+$('#zIn').onclick = () => zoom(1.25); $('#zOut').onclick = () => zoom(0.8);
+function stepTime(dir) {
+  if (st.timerMode === 'timer') { const i = TIMERS.indexOf(st.timer); const j = i < 0 ? TIMERS.findIndex(x => x > st.timer) - (dir < 0 ? 1 : 0) : i + dir; st.timer = TIMERS[Math.max(0, Math.min(TIMERS.length - 1, j))]; }
+  else { const first = nextTimes()[0]; st.timeAt = Math.max(first, Math.min(Date.now() + 24 * 3600e3, (expiryTs() || first) + dir * 60000)); }
+  save(); updPayout();
+}
+$('#tMinus').onclick = e => { e.stopPropagation(); stepTime(-1); };
+$('#tPlus').onclick = e => { e.stopPropagation(); stepTime(1); };
+$('#wdrBtn').onclick = () => { closeAll(); openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more'); };
+function updSenti() {
+  const c = base.slice(-30); let up = 0, dn = 0;
+  c.forEach(k => { const d = k.close - k.open; if (d > 0) up += d; else dn -= d; });
+  const pu = up + dn ? Math.round(up / (up + dn) * 100) : 50;
+  $('#sUp').textContent = pu + '%'; $('#sDn').textContent = (100 - pu) + '%'; $('#sBar').style.height = (100 - pu) + '%';
+}
 
 // ---------- trading ----------
 function curAmt() { return st.amtPct ? Math.round(st.balance * st.amt) / 100 : Math.round(st.amt * 100) / 100; }
@@ -566,7 +632,7 @@ function settle() {
     const title = t.status === 'win' ? 'Profit +' + money(t.profit) : t.status === 'loss' ? 'Loss ' + money(-t.amt) : 'Refund — same price';
     if (st.tnotes) toast(p.name + ': ' + title, fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp), t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '');
     note(p.name + ': ' + title, (t.dir === 'up' ? 'Buy ' : 'Sell ') + money(t.amt) + ' · ' + fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp));
-    beep(t.status); changed = true;
+    beep(t.status); changed = true; showResult(t);
   });
   if (changed) { save(); updBal(); renderTrades(); refreshMarkers(); }
 }
@@ -626,11 +692,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet
 document.addEventListener('click', e => {
   if (!e.target.closest('#acctDrop,#acctBtn')) { $('#acctDrop').hidden = true; $('#acctBtn').classList.remove('open'); }
   if (!e.target.closest('#timePop,#timeBtn')) $('#timePop').hidden = true;
-  if (!e.target.closest('#toolPanel,#toolBtn')) closeTool();
+  if (!e.target.closest('#toolPanel,#toolBtn,.dtools')) closeTool();
 });
 
 // ---------- tool panel (timeframes, chart type, drawings, indicators) ----------
-function closeTool() { $('#toolPanel').hidden = true; $('#toolBtn').classList.remove('on'); }
+function closeTool() { $('#toolPanel').hidden = true; $('#toolPanel').classList.remove('low'); $('#toolBtn').classList.remove('on'); }
 $('#toolBtn').onclick = e => { e.stopPropagation(); const tp = $('#toolPanel'); if (!tp.hidden) return closeTool(); closeAll('tool'); tp.hidden = false; $('#toolBtn').classList.add('on'); showTool(st.lastTool || 'tf'); };
 $('#tpClose').onclick = e => { e.stopPropagation(); closeTool(); };
 document.querySelectorAll('[data-tp]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.tp; if (k === 'draw') { closeTool(); return openDrawings(); } if (k === 'ind') { closeTool(); return openIndicators(); } showTool(k); });
@@ -647,7 +713,7 @@ function showTool(k) {
     if (b.dataset.type) { st.type = b.dataset.type; save(); closeTool(); makeSeries(); buildInd(); updTypeIco(); }
   };
 }
-function updTypeIco() { const t = TYPES.find(x => x[0] === st.type) || TYPES[1]; $('#tpType').innerHTML = t[2]; }
+function updTypeIco() { const t = TYPES.find(x => x[0] === st.type) || TYPES[1]; $('#tpType').innerHTML = t[2]; $('#dtType').innerHTML = t[2]; }
 
 function openDrawings() {
   const list = draws();
@@ -1053,7 +1119,7 @@ function logout() { try { localStorage.removeItem('bintex_session'); } catch (e)
 document.querySelectorAll('.nav button').forEach(b => b.onclick = () => {
   const v = b.dataset.view; closeAll(); closeModal();
   if (v === 'trade') return closeSheet();
-  ({ help: openHelp, profile: openProfile, tourn: openTourn, more: openMore })[v]();
+  ({ help: openHelp, profile: openProfile, tourn: openTourn, more: openMore, market: () => { openMarket(); setNav('market'); } })[v]();
 });
 
 // pair info
@@ -1090,7 +1156,7 @@ setInterval(() => {
   const s = m.dead ? 'down' : feed[p.src]; const fresh = m.price != null && Date.now() - m.ts < 60000;
   $('#liveDot').className = 'ld ' + (s === 'ok' && fresh ? 'ok' : s === 'down' ? 'bad' : '');
   const cq = document.getElementById('curQ'); if (cq) cq.textContent = fmtP(m.price, p.dp);
-  updPayout();
+  updPayout(); if (isDesk()) updSenti();
   const n = st.trades.filter(t => t.status === 'open').length;
   if ((n || n !== lastOpenN) && (!$('#tradesPanel').hidden || isDesk())) renderTrades();
   lastOpenN = n;

@@ -435,3 +435,96 @@ section h3{font-size:21px;margin:14px 0 10px}
   .toast{zoom:.85}
   .sheet-h{padding:16px 16px 6px}
 }
+
+/* ===== desktop terminal layout (PC) ===== */
+@media (max-width:899px){.dsk{display:none!important}.rescard{display:none!important}.nl{display:none}}
+.senti,.dtools,.zoom,.rescard,.tabs{position:absolute}
+.tfv{display:flex;align-items:center;width:100%;height:100%}
+@media (min-width:900px){
+  .app{grid-template-columns:84px 1fr}
+  .bar{height:58px;padding:0 14px;gap:10px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .wm{order:0;height:20px;margin-right:6px}
+  .tabs{order:1;position:static;flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .tabs::-webkit-scrollbar{display:none}
+  .tadd{flex:0 0 40px;height:40px;border-radius:6px;background:var(--blue);color:#fff;font-size:22px;font-weight:600}
+  .tab{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:8px;height:40px;padding:0 26px 0 10px;border-radius:6px;background:var(--surf2);max-width:170px;text-align:left;opacity:.85}
+  .tab:hover{opacity:1}
+  .tab .tn{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+  .tab b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:96px}
+  .tab em{font-style:normal;font-size:11px;font-weight:700;color:var(--orange)}
+  .tab.cl em{color:var(--muted)}
+  .tab.on{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line),inset 0 -2px 0 var(--blue);opacity:1}
+  [data-theme=dark] .tab.on{background:#050A1F}
+  .tab i[data-tx]{position:absolute;right:6px;top:4px;font-style:normal;font-size:10px;color:var(--muted);padding:2px}
+  .tab i[data-tx]:hover{color:var(--red)}
+  .icon-btn{order:2;width:40px;height:40px}
+  .acct{order:3;margin-left:0;height:40px}
+  .deposit{order:4;height:40px;padding:0 16px;font-size:14px}
+  .deposit b{font-size:16px;margin-right:2px}
+  .wdr{order:5;height:40px;padding:0 14px;border-radius:6px;background:var(--surf2);font-weight:700;font-size:14px;display:block}
+  /* left menu with labels */
+  .nav{grid-template-rows:repeat(6,68px);padding-top:6px;background:var(--bg)}
+  .nav button{margin:3px 8px;border-radius:8px;display:flex;flex-direction:column;justify-content:center;gap:5px;color:var(--muted)}
+  .nav button svg{width:22px;height:22px}
+  .nav button.on{background:var(--blue);color:#fff}
+  .nav button:not(.on):hover{background:var(--surf2);color:var(--text)}
+  .nl{font-size:9px;font-weight:700;letter-spacing:.05em;line-height:1.1;text-align:center}
+  .nbadge{top:4px;left:calc(50% + 4px);min-width:17px;height:17px;font-size:10px;line-height:13px;padding:0 4px}
+  .sheet{left:84px;top:59px}
+  /* chart area */
+  .chartwrap{background:var(--bg)}
+  .chart,.ov{left:32px!important}
+  .chart{width:auto;right:0}
+  .senti{left:0;top:10px;bottom:36px;width:32px;display:flex!important;flex-direction:column;align-items:center;gap:6px;z-index:4}
+  .senti b{font-size:10px;font-weight:700}
+  .senti div{flex:1;width:4px;border-radius:2px;background:var(--green);position:relative;overflow:hidden}
+  .senti i{position:absolute;left:0;right:0;top:0;background:var(--red);transition:height .6s}
+  .fabs{display:none}
+  .ctop{left:44px;top:12px}
+  .dtools{left:44px;bottom:44px;z-index:6;display:flex!important;flex-direction:column;gap:8px}
+  .dtools button{width:36px;height:36px;border-radius:8px;background:var(--surf3);color:var(--text);display:grid;place-items:center;font-weight:700;font-size:12px}
+  .dtools button:hover{background:var(--blue);color:#fff}
+  .dtools svg{width:18px;height:18px}
+  .zoom{left:50%;bottom:36px;transform:translateX(-50%);z-index:6;display:flex!important;gap:4px;opacity:.75}
+  .zoom:hover{opacity:1}
+  .zoom button{width:26px;height:26px;border-radius:5px;background:var(--surf3);font-size:16px;font-weight:600}
+  .toolpanel.low{top:auto;bottom:40px;left:88px;border-radius:12px}
+  .toolpanel.low .tcol{display:none}
+  .rescard{left:92px;bottom:40px;z-index:7;width:230px;background:var(--dk);color:var(--dkt);border-radius:10px;padding:12px 14px;box-shadow:var(--sh)}
+  .rescard .x{position:absolute;right:4px;top:4px;width:26px;height:26px;font-size:13px;color:var(--dkm)}
+  .rescard .rh{display:flex;align-items:center;gap:6px;font-size:13px}.rescard .rh span{color:var(--dkm)}
+  .rescard .rp{font-size:20px;font-weight:800;margin:6px 0}
+  .rescard .rp.up{color:#4ADE80!important}.rescard .rp.dn{color:#FF8A80!important}
+  .rescard .rk{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}.rescard .rk span{color:var(--dkm)}.rescard .rk b{text-align:right;font-weight:600}
+  /* right trade panel */
+  .panel{width:240px;flex:0 0 240px;padding:12px}
+  .row1{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:16px}
+  .pairbtn{height:38px;min-width:0;max-width:none;width:100%}
+  .pairbtn b{font-size:14px;flex:1;text-align:left}.pairbtn em{font-size:14px}
+  .pend{font-size:11px;justify-content:space-between}
+  .fields{grid-template-columns:minmax(0,1fr);gap:16px}
+  .fld{min-width:0}.amt{min-width:0;padding:0 8px}.amt input{width:100%;min-width:0}
+  .panel{overflow-x:hidden}
+  .fld{height:46px}
+  .fld>label{font-size:12px;top:-9px;line-height:16px}
+  .tfv{display:flex;align-items:center;width:100%;height:100%;padding:0 8px;gap:4px}
+  .tfv .fv{flex:1;padding:0;text-align:center;font-size:16px}
+  .tfv .pm,.amt .pm{flex:0 0 26px;height:26px;font-size:17px;display:grid!important;place-items:center}
+  .amt input,.amt span{font-size:16px}
+  .amt input{text-align:center}
+  .switch{font-size:11px}
+  .pay{margin-top:16px;font-size:13px}.pay b{font-size:14px}
+  .pay.sm{font-size:12px}
+  .bs{grid-template-columns:1fr;gap:8px;margin-top:14px}
+  .buy{order:-1}
+  .buy,.sell{height:46px;font-size:17px;padding:0 12px 0 16px}
+  .buy i,.sell i{width:24px;height:24px}
+  .timepop{top:120px;left:12px;width:216px}
+  .timepop .tgrid button{height:38px;font-size:14px}
+  .desk-trades{margin-top:16px}
+  .desk-trades .trow{padding:10px 0}
+  .desk-trades .trow .tl b,.desk-trades .trow .tl2 b,.desk-trades .trow .tr2 b{font-size:13px}
+  .desk-trades .trow .tr small{font-size:12px}
+  .desk-trades .trow .tl2{padding-left:0}
+  .drop{top:62px}
+}
