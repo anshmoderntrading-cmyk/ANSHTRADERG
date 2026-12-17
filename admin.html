@@ -183,15 +183,15 @@ function card(p) {
 let view = 'otc', memT = 0;
 function dash() {
   app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><small style="color:var(--muted)">' + esc(me ? me.name + ' · ' + me.role : '') + (me && !me.totp ? ' · <b style="color:var(--orange)">2FA off</b>' : '') + '</small><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="kyc">KYC <i id="kycN" class="bdg" hidden></i></button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="kyc">KYC <i id="kycN" class="bdg" hidden></i></button><button data-v="gw">Crypto <i id="wdN" class="bdg" hidden></i></button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
   document.getElementById('out').onclick = async () => { const c = cred; sessionStorage.removeItem(CRED); cred = null; me = null; clearInterval(memT); if (c) O.rpc('bx_admin_logout', c).catch(() => {}); start(); };
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
-  showView(); depBadge(); setInterval(depBadge, 30000); kycBadge(); setInterval(kycBadge, 60000);
+  showView(); depBadge(); setInterval(depBadge, 30000); kycBadge(); setInterval(kycBadge, 60000); wdBadge(); setInterval(wdBadge, 60000);
 }
 function showView() {
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   clearInterval(tickT); clearInterval(memT);
-  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else if (view === 'kyc') kycView(); else rulesView();
+  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else if (view === 'kyc') kycView(); else if (view === 'gw') gwView(); else rulesView();
 }
 function otcView() {
   document.getElementById('body').innerHTML = '<div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
@@ -589,6 +589,58 @@ async function kycOpen(k) {
   const ap = d.querySelector('[data-ap]'); if (ap) { ap.onclick = () => go(true); d.querySelector('[data-rj]').onclick = () => go(false); }
   if (me && me.role === 'owner') { const pb = document.createElement('button'); pb.className = 'btn r sm'; pb.textContent = 'Delete these documents'; pb.style.marginTop = '14px'; d.firstChild.appendChild(pb);
     pb.onclick = async () => { if (!confirm('Delete this KYC record and its photos for good? Keep records for at least 5 years unless the law says otherwise.')) return; const x = await O.fn('bx-kyc', { a: 'admin_purge', u: cred.u, p: cred.p, kid: k.id }).catch(() => ({ ok: false, error: 'Network error' })); if (!x.ok) return alert(x.error || 'Error'); close(); loadKyc(); kycBadge(); }; }
+}
+
+// ---------- own USDT (TRC-20) gateway ----------
+const TXU = { nile: 'https://nile.tronscan.org/#/transaction/', mainnet: 'https://tronscan.org/#/transaction/' }, ADU = { nile: 'https://nile.tronscan.org/#/address/', mainnet: 'https://tronscan.org/#/address/' };
+const usd6 = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' USDT';
+let gwF = 'pending';
+async function wdBadge() { const r = await call('bx_admin_gw', { u: cred && cred.u, p: cred && cred.p }); const b = document.getElementById('wdN'); if (!b || !r || !r.ok) return; b.textContent = r.counts.pending; b.hidden = !r.counts.pending; }
+function gwView() { document.getElementById('body').innerHTML = '<style>#gwB a{color:#7CB3FF}</style><div id="gwB">Loading…</div>'; loadGw(); }
+async function loadGw() {
+  const r = await call('bx_admin_gw', { u: cred.u, p: cred.p }), box = document.getElementById('gwB'); if (!box) return;
+  if (!r.ok) return box.textContent = r.error;
+  const c = r.cfg, owner = me && me.role === 'owner', canPay = me && ['owner', 'manager'].includes(me.role), test = c.network === 'nile';
+  const wds = r.withdrawals.filter(w => gwF === 'all' || w.status === gwF);
+  const card = 'background:var(--card);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;gap:10px';
+  box.innerHTML = '<div class="note">Bintex keeps <b>only the public key (xpub)</b> on the server. It makes a personal deposit address for every member and reads the TRON blockchain every 20 seconds: confirmed USDT that arrives is added to the member\'s Live balance by itself. The server can <b>never send money</b>: withdrawals are sent by staff from the company wallet, then marked paid here with the transaction hash, which the server checks on the blockchain. The secret recovery phrase of the wallet must never be put on any website or server.</div>' +
+    '<div style="' + card + '"><b>Gateway ' + (c.enabled ? '<span class="pill on">ON</span>' : '<span class="pill off">OFF</span>') + ' · ' + (test ? 'TRON Nile <span style="color:var(--orange)">TESTNET</span>' : '<span style="color:#FF8A80">TRON MAINNET — real money</span>') + '</b>' +
+      '<div style="color:var(--muted);font-size:13px">' + c.addresses + ' member addresses · last scan ' + (c.last_scan ? ago(c.last_scan) : 'never') + (c.last_error ? ' · <b style="color:#FF8A80">error: ' + esc(c.last_error) + '</b>' : ' · no errors') + '</div>' +
+      (owner ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><label>Network<select id="gNet"><option value="nile"' + (test ? ' selected' : '') + '>Nile testnet</option><option value="mainnet"' + (test ? '' : ' selected') + '>Mainnet (real USDT)</option></select></label><label>Min. deposit (USDT)<input id="gMd" inputmode="decimal" value="' + c.min_dep + '"></label><label>Min. withdrawal (USDT)<input id="gMw" inputmode="decimal" value="' + c.min_wd + '"></label><label>Withdrawal fee (USDT)<input id="gFee" inputmode="decimal" value="' + c.wd_fee + '"></label></div>' +
+        '<label>Wallet public key (xpub, account m/44\'/195\'/0\')<textarea id="gX" rows="2" style="' + pIn + ';font:12px ui-monospace,monospace;resize:vertical" spellcheck="false">' + esc(c.xpub || '') + '</textarea></label>' +
+        '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gOn" style="width:20px;height:20px"' + (c.enabled ? ' checked' : '') + '> Gateway on (members can deposit and request withdrawals)</label>' +
+        '<div style="display:flex;gap:8px;align-items:center"><button class="btn" id="gSave">Save</button><span class="msg" id="gMsg"></span></div>' +
+        '<div style="color:var(--muted);font-size:12px">Changing the key or the network gives every member a new deposit address. Switch to Mainnet only when your licence, company bank and lawyer are final, and use the xpub of a wallet whose recovery phrase you keep offline. Money that arrives sits on the member addresses of that wallet; to move it, open the same recovery phrase in your wallet app (it needs a little TRX for network fees).</div>'
+      : '<div style="color:var(--muted);font-size:13px">Min. deposit ' + c.min_dep + ' USDT · min. withdrawal ' + c.min_wd + ' USDT · fee ' + c.wd_fee + ' USDT. Only the owner can change these.</div>') + '</div>' +
+    '<h3 style="margin:6px 0">Withdrawals</h3><div class="bar" id="gwF">' + ['pending', 'paid', 'rejected', 'all'].map(f => '<button class="btn ' + (f === gwF ? '' : 'g') + ' sm" data-f="' + f + '">' + (f === 'pending' ? 'Waiting' : f[0].toUpperCase() + f.slice(1)) + (r.counts[f] != null ? ' (' + r.counts[f] + ')' : '') + '</button>').join('') + '</div>' +
+    (wds.length ? wds.map(w => '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>' + usd6(w.amount) + '</b> <small style="color:var(--muted)">#' + w.id + ' · member #' + w.user_id + ' · ' + esc(w.email || '') + ' · KYC ' + esc(w.kyc_status || '') + (w.network === 'nile' ? ' · <span style="color:var(--orange)">testnet</span>' : '') + '</small>' +
+      '<div style="font-family:monospace;font-size:13px;word-break:break-all;margin-top:4px">' + esc(w.address) + ' <button class="btn g sm" data-cp="' + esc(w.address) + '">Copy</button> <a href="' + ADU[w.network] + esc(w.address) + '" target="_blank" rel="noopener" style="font-family:inherit;font-size:12px">explorer</a></div>' +
+      '<div style="color:var(--muted);font-size:12px">fee ' + usd6(w.fee) + ' · taken from balance ' + mon(w.debit, w.cur) + ' · ' + dt(w.created_at) + (w.decided_by ? ' · by ' + esc(w.decided_by) : '') + (w.txid ? ' · <a href="' + TXU[w.network] + esc(w.txid) + '" target="_blank" rel="noopener">transaction</a>' : '') + (w.reason ? ' · reason: ' + esc(w.reason) : '') + '</div></div>' +
+      '<div style="text-align:right"><span class="pill ' + (w.status === 'paid' ? 'on' : w.status === 'rejected' ? 'off' : '') + '">' + (w.status === 'pending' ? 'WAITING' : w.status.toUpperCase()) + '</span>' + (w.status === 'pending' && canPay ? '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-pay="' + w.id + '">Mark paid</button><button class="btn r sm" data-rj="' + w.id + '">Reject</button></div>' : '') + '</div></div></div>').join('') : '<div class="note">Nothing here.</div>') +
+    '<h3 style="margin:16px 0 6px">Deposits (latest 100)</h3>' + (r.deposits.length ? '<div class="card" style="overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--muted);text-align:left"><th>Date</th><th>Member</th><th>Amount</th><th>Added</th><th>Status</th><th>Tx</th></tr>' + r.deposits.map(d => '<tr style="border-top:1px solid var(--line)"><td>' + dt(d.created_at) + '</td><td>#' + d.user_id + ' ' + esc(d.email || '') + '</td><td>' + usd6(d.amount) + (d.network === 'nile' ? ' <small style="color:var(--orange)">test</small>' : '') + '</td><td>' + (d.credit != null ? mon(d.credit, d.cur) : '—') + '</td><td>' + (d.status === 'credited' ? 'added' : 'too small') + '</td><td><a href="' + (TXU[d.network] || TXU.nile) + esc(d.txid) + '" target="_blank" rel="noopener">' + esc(d.txid.slice(0, 10)) + '…</a></td></tr>').join('') + '</table></div>' : '<div class="note">No crypto deposits yet.</div>');
+  box.querySelectorAll('#gwF [data-f]').forEach(b => b.onclick = () => { gwF = b.dataset.f; loadGw(); });
+  box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.cp).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); }).catch(() => {}); });
+  box.querySelectorAll('[data-pay]').forEach(b => b.onclick = async () => {
+    const w = r.withdrawals.find(x => x.id === +b.dataset.pay);
+    const tx = prompt('Send exactly ' + usd6(w.amount) + ' (USDT TRC-20' + (w.network === 'nile' ? ', TESTNET' : '') + ') from the company wallet to\n' + w.address + '\n\nThen paste the transaction hash here. Bintex checks it on the blockchain.'); if (!tx) return;
+    b.disabled = true; b.textContent = 'Checking…';
+    const x = await O.fn('bx-gw', { a: 'admin_paid', u: cred.u, p: cred.p, wid: w.id, txid: tx.trim() }).catch(() => ({ ok: false, error: 'Network error' }));
+    if (x.code === 'auth') return call('bx_admin_me', cred);
+    if (!x.ok) { b.disabled = false; b.textContent = 'Mark paid'; return alert(x.error || 'Error'); }
+    loadGw(); wdBadge();
+  });
+  box.querySelectorAll('[data-rj]').forEach(b => b.onclick = async () => {
+    const why = prompt('Reason for rejecting (the member sees it). The money goes back to their Live balance.'); if (!why) return;
+    const x = await call('bx_admin_wd_reject', { u: cred.u, p: cred.p, wid: +b.dataset.rj, why }); if (!x.ok) return alert(x.error); loadGw(); wdBadge();
+  });
+  const sv = document.getElementById('gSave');
+  if (sv) sv.onclick = async () => {
+    const net = document.getElementById('gNet').value, xp = document.getElementById('gX').value.trim(), on = document.getElementById('gOn').checked, msg = document.getElementById('gMsg');
+    if (net === 'mainnet' && c.network !== 'mainnet' && !confirm('Switch to MAINNET? Members will then send and receive REAL USDT. Do this only when your licence and company are final.')) return;
+    if ((xp !== (c.xpub || '') || net !== c.network) && c.addresses && !confirm('Every member will get a new deposit address. Old addresses stay in the history. Continue?')) return;
+    const x = await call('bx_admin_gw_save', { u: cred.u, p: cred.p, network: net, xpub: xp, enabled: on, min_dep: +document.getElementById('gMd').value, min_wd: +document.getElementById('gMw').value, wd_fee: +document.getElementById('gFee').value });
+    if (!x.ok) return msg.textContent = x.error; loadGw();
+  };
 }
 
 // ---------- security: 2FA, password, admins and roles, action log ----------

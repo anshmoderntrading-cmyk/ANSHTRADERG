@@ -1568,3 +1568,12 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 .kyc-up{display:grid;gap:4px;justify-items:center;text-align:center;border:1.5px dashed var(--line);border-radius:10px;padding:12px 8px;cursor:pointer}.kyc-up[hidden]{display:none}.kyc-up.has{border-style:solid;border-color:#19B35A}
 .kyc-ph{width:100%;height:96px;display:grid;place-items:center;color:var(--muted);overflow:hidden;border-radius:6px}.kyc-ph img{width:100%;height:100%;object-fit:cover}
 .kyc-up small{color:var(--muted);font-size:12px}.kyc-err{color:#E5483B;min-height:20px;margin-top:8px;font-size:14px}
+
+/* own USDT gateway */
+.pmsoon.gwon{background:rgba(31,169,113,.12);border-color:rgba(31,169,113,.4)}.pmsoon.gwon svg{color:#1FA971}
+.pml em.ok{color:#1FA971;background:rgba(31,169,113,.14)}
+.gwqr{width:196px;height:196px;margin:4px auto 14px;background:#fff;border-radius:14px;padding:6px}.gwqr svg{width:100%;height:100%;display:block}
+#gwAddr{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.2px}
+#gwCopy{margin-top:10px}
+#wdAd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.actbl a,.li a{color:var(--accent,#3B82F6)}
