@@ -1000,7 +1000,7 @@ const DEP_M = [
   { k: 'bank', n: 'Net banking', d: 'All major banks', ic: '⌂' }];
 function openDeposit(step, m, amt) {
   const pre = C().start >= 100000 ? [10000, 25000, 50000, 100000] : [100, 250, 500, 1000];
-  const ban = '<div class="depdemo">DEMO PREVIEW — no real payment. Funds are virtual and go to your demo balance.</div>';
+  const ban = '<div class="depdemo">DEMO PROTOTYPE — payment details are samples. Do not send real money. Approved amounts go to your demo balance.</div>';
   if (!step) {
     openSheet('Deposit', ban + '<div class="grp">CHOOSE METHOD</div><div class="depm">' + DEP_M.map(x => '<button data-dm="' + x.k + '"><i>' + x.ic + '</i><span><b>' + x.n + '</b><small>' + x.d + '</small></span><em>›</em></button>').join('') + '</div>' +
       '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
@@ -1018,21 +1018,44 @@ function openDeposit(step, m, amt) {
     $('#depGo').onclick = () => { const v = parseAmt($('#depAmt').value); if (!(v >= pre[0] / 10) || v > C().start * 10) return toast('Enter ' + money0(pre[0] / 10) + ' – ' + money0(C().start * 10), '', 'loss'); openDeposit(3, m, Math.round(v * 100) / 100); };
     return;
   }
-  openSheet('Deposit · ' + M.n, ban + '<div class="deppay"><div class="depbig">' + money(amt) + '</div><div class="depqr">DEMO<br><small>No payment needed</small></div>' +
-    '<p>In demo mode nothing is paid. Press the button below to see how a completed deposit looks.</p></div>' +
-    '<button class="btnp" id="depOk">Complete demo deposit</button><button class="btng" id="depBack">Back</button>', 'more');
+  const SAMPLE = { upi: ['UPI ID', 'SAMPLE-UPI-ID'], usdt: ['TRC20 address', 'T-SAMPLE-ADDRESS-NOT-REAL'], card: ['Card payment', 'A card payment page would open here'], bank: ['Bank account', 'SAMPLE BANK · A/C 0000 0000 0000 · IFSC SAMP0000000'] }[m];
+  const refL = m === 'usdt' ? 'Transaction hash (TxID)' : m === 'upi' ? 'UTR / UPI reference no.' : 'Transaction / reference no.';
+  openSheet('Deposit · ' + M.n, ban + '<div class="deppay"><div class="depbig">' + money(amt) + '</div>' +
+    '<div class="depbox"><small>' + SAMPLE[0] + ' <em>SAMPLE</em></small><b>' + SAMPLE[1] + '</b></div>' +
+    '<ol class="depsteps"><li>Pay ' + money(amt) + ' to the details above.</li><li>Copy the ' + refL + ' from your payment app.</li><li>Paste it below and submit. Admin checks it and adds the money.</li></ol></div>' +
+    '<label class="ofld"><span>' + refL + '</span><input id="depRef" maxlength="80" autocomplete="off" placeholder="e.g. DEMO12345"></label>' +
+    '<button class="btnp" id="depOk">Submit deposit request</button><button class="btng" id="depBack">Back</button>', 'more');
   $('#depBack').onclick = () => openDeposit(2, m, amt);
-  $('#depOk').onclick = () => {
-    $('#depOk').disabled = true; $('#depOk').textContent = 'Processing…';
-    setTimeout(() => {
-      st.balance = Math.round((st.balance + amt) * 100) / 100;
-      st.refills.unshift({ t: Date.now(), amt, cur: st.cur, m: M.n }); if (st.refills.length > 50) st.refills.length = 50;
-      save(); updBal(); beep('win');
-      toast('Demo deposit added', money(amt) + ' via ' + M.n + ' (virtual)', 'win'); note('Demo deposit added', money(amt) + ' via ' + M.n);
-      openSheet('Deposit', ban + '<div class="deppay"><div class="depok">✓</div><div class="depbig">' + money(amt) + '</div><p>Added to your demo balance.<br>New balance: <b>' + money(st.balance) + '</b></p></div><button class="btnp" id="depDone">Start trading</button>', 'more');
-      $('#depDone').onclick = () => closeAll();
-    }, 1200);
+  $('#depOk').onclick = async () => {
+    const ref = $('#depRef').value.trim(); if (ref.length < 4) return toast('Enter the ' + refL, 'At least 4 characters', 'loss');
+    $('#depOk').disabled = true; $('#depOk').textContent = 'Sending…';
+    const r = await BXS.rpc('bx_dep_create', { tok: session.token, method: m, amount: amt, cur: st.cur, ref });
+    if (!r.ok) { $('#depOk').disabled = false; $('#depOk').textContent = 'Submit deposit request'; return toast('Request not sent', r.net ? 'Check your internet and try again.' : r.error, 'loss'); }
+    note('Deposit request sent', money(amt) + ' via ' + M.n + ' · waiting for review');
+    openSheet('Deposit', ban + '<div class="deppay"><div class="depok wait">⏳</div><div class="depbig">' + money(amt) + '</div><p>Request #' + r.id + ' sent. Admin will check it soon.<br>The money is added to your balance as soon as it is approved.</p></div><button class="btnp" id="depHist">See my deposits</button><button class="btng" id="depDone">Back to trading</button>', 'more');
+    $('#depHist').onclick = openPayments; $('#depDone').onclick = () => closeAll();
   };
+}
+const DEP_N = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking' };
+let depList = [];
+async function depCheck() {
+  const r = await BXS.rpc('bx_dep_mine', { tok: session.token }); if (!r.ok) return;
+  depList = r.list; st.depDone = st.depDone || []; let ch = false;
+  r.list.forEach(d => {
+    if (d.status === 'approved' && !st.depDone.includes(d.id)) {
+      st.depDone.push(d.id); ch = true;
+      if (d.cur === st.cur) { st.balance = Math.round((st.balance + +d.amount) * 100) / 100; toast('Deposit approved', money(+d.amount) + ' added to your balance', 'win'); note('Deposit approved', money(+d.amount) + ' via ' + DEP_N[d.method]); beep('win'); }
+    } else if (d.status === 'rejected' && !st.depDone.includes(-d.id)) { st.depDone.push(-d.id); ch = true; toast('Deposit rejected', d.note || 'Contact support for details.', 'loss'); note('Deposit rejected', money(+d.amount) + (d.note ? ' · ' + d.note : '')); }
+  });
+  if (st.depDone.length > 500) st.depDone = st.depDone.slice(-500);
+  if (ch) { save(); updBal(); }
+}
+setInterval(depCheck, 30000); setTimeout(depCheck, 3000);
+async function openPayments() {
+  const row = d => '<div class="li"><span>' + DEP_N[d.method] + ' <small class="muted">#' + d.id + ' · ' + new Date(d.created_at).toLocaleString('en-GB') + (d.note ? ' · ' + esc(d.note) : '') + '</small></span><b>' + money(+d.amount, d.cur) + ' <small class="dst ' + d.status + '">' + d.status + '</small></b></div>';
+  const draw = () => openSheet('Payments', '<div class="grp">DEPOSITS</div>' + (depList.length ? depList.map(row).join('') : '<p class="empty">No deposits yet.</p>') +
+    '<div class="grp">DEMO REFILLS</div>' + (st.refills.length ? st.refills.map(r => '<div class="li"><span>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + ' <small class="muted">' + new Date(r.t).toLocaleString('en-GB') + '</small></span><b>' + money(r.amt, r.cur) + '</b></div>').join('') : '<p class="empty">No refills.</p>'), 'more');
+  draw(); await depCheck(); if (!$('#sheet').hidden && $('#sheetTitle').textContent === 'Payments') draw();
 }
 
 // ---------- notifications ----------
@@ -1143,7 +1166,7 @@ function openMore() {
     '<button class="joinb" id="mJoin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Join Us</button>', 'more');
   $('#mMarket').onclick = openMarket; $('#mAnalytics').onclick = openAnalytics; $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
   $('#mDep').onclick = openDeposit; $('#mWd').onclick = () => openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more');
-  $('#mPay').onclick = () => openSheet('Payments', '<div class="grp">DEMO REFILLS</div>' + (st.refills.length ? st.refills.map(r => '<div class="li"><span>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + ' <small class="muted">' + new Date(r.t).toLocaleString('en-GB') + '</small></span><b>' + money(r.amt, r.cur) + '</b></div>').join('') : '<p class="empty">No payments. Real payments are not available in demo mode.</p>'), 'more');
+  $('#mPay').onclick = openPayments;
   $('#mTrades').onclick = openTradesPage; $('#mSet').onclick = openSettings; $('#mOut').onclick = logout;
   $('#mJoin').onclick = () => openSheet('Join Us', '<div class="card"><h3>Community</h3><p>Official Bintex community channels will be announced here. Until then, don\'t trust anyone who claims to be Bintex support in private messages.</p></div>', 'more');
 }

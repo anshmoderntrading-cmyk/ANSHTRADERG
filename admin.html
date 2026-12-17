@@ -66,8 +66,10 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 .add .f{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .add label{color:var(--muted);font-size:12px;font-weight:600;display:block;margin-bottom:4px}
 .lbl{color:var(--muted);font-size:11px;margin-top:3px}
-.tabs{display:flex;gap:4px;padding:10px 16px 0;border-bottom:1px solid var(--line);max-width:1100px;margin:0 auto}
+.tabs{display:flex;gap:4px;overflow-x:auto;white-space:nowrap;padding:10px 16px 0;border-bottom:1px solid var(--line);max-width:1100px;margin:0 auto}
 .tabs button{padding:10px 16px;font-weight:700;color:var(--muted);border-bottom:2px solid transparent}
+.bdg{font-style:normal;background:#E5483B;color:#fff;border-radius:9px;padding:1px 6px;font-size:11px;margin-left:4px}
+.drow{cursor:default}
 .tabs button.on{color:var(--text);border-color:var(--blue)}
 .mtab{display:flex;flex-direction:column;gap:8px}
 .mrow{display:grid;grid-template-columns:minmax(220px,2.4fr) repeat(5,1fr);gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:12px 14px;cursor:pointer;border:1px solid transparent}
@@ -164,16 +166,16 @@ function card(p) {
 let view = 'otc', memT = 0;
 function dash() {
   app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><button class="btn g sm" id="pw">Password</button><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="mem">Members</button><button data-v="rules">Rules</button></div><div class="wrap" id="body"></div>';
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="rules">Rules</button></div><div class="wrap" id="body"></div>';
   document.getElementById('out').onclick = () => { sessionStorage.removeItem(CRED); cred = null; clearInterval(memT); start(); };
   document.getElementById('pw').onclick = changePw;
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
-  showView();
+  showView(); depBadge(); setInterval(depBadge, 30000);
 }
 function showView() {
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   clearInterval(tickT); clearInterval(memT);
-  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else rulesView();
+  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else rulesView();
 }
 function otcView() {
   document.getElementById('body').innerHTML = '<div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
@@ -250,6 +252,45 @@ async function memDetail(id) {
     if (!x.ok) return d.querySelector('[data-msg]').textContent = x.error;
     close(); loadMembers();
   };
+}
+
+
+// ---------- deposits ----------
+let df = 'pending';
+const DM = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking' };
+async function depBadge() {
+  const r = await call('bx_admin_deps', { u: cred.u, p: cred.p, filt: 'pending' }); const b = document.getElementById('depN'); if (!b || !r.ok) return;
+  b.hidden = !r.counts.pending; b.textContent = r.counts.pending;
+}
+function depView() {
+  document.getElementById('body').innerHTML = '<div class="note">Demo prototype: members see <b>sample</b> payment details, and an approved request adds the amount to the member’s <b>demo</b> balance.</div>' +
+    '<div class="stats" id="dstats" style="grid-template-columns:repeat(3,1fr)"></div><div class="bar"><select id="df" style="width:auto">' +
+    [['pending', 'Waiting for review'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All requests']].map(([k, l]) => '<option value="' + k + '"' + (k === df ? ' selected' : '') + '>' + l + '</option>').join('') +
+    '</select><button class="btn g sm" id="dr">Reload</button></div><div id="dlist">Loading…</div>';
+  document.getElementById('df').onchange = e => { df = e.target.value; loadDeps(); };
+  document.getElementById('dr').onclick = loadDeps;
+  loadDeps(); memT = setInterval(loadDeps, 20000);
+}
+async function loadDeps() {
+  const box = document.getElementById('dlist'); if (!box) return;
+  const r = await call('bx_admin_deps', { u: cred.u, p: cred.p, filt: df });
+  if (!r.ok) { box.textContent = r.error; return; }
+  const c = r.counts; document.getElementById('dstats').innerHTML = '<div><b style="color:#E8A13A">' + c.pending + '</b><span>Waiting</span></div><div><b class="up">' + c.approved + '</b><span>Approved</span></div><div><b class="dn">' + c.rejected + '</b><span>Rejected</span></div>';
+  const bd = document.getElementById('depN'); if (bd) { bd.hidden = !c.pending; bd.textContent = c.pending; }
+  box.innerHTML = r.list.length ? '<div class="mtab">' + r.list.map(d => '<div class="mrow drow">' +
+    '<div class="mm"><b>' + (d.cur === 'INR' ? '₹' : '$') + Number(d.amount).toLocaleString() + ' · ' + DM[d.method] + '</b><small>#' + d.id + ' · ' + esc(d.email) + ' · member ID ' + d.user_id + '</small>' +
+    '<div>' + (d.dup_ref ? '<span class="pill warn">Same transaction ID used ' + d.dup_ref + 'x before</span>' : '') + (d.ustatus === 'suspended' ? '<span class="pill off">MEMBER SUSPENDED</span>' : '') + '</div></div>' +
+    '<div class="mc" style="grid-column:span 2"><span>Transaction ID</span><b style="word-break:break-all">' + esc(d.ref) + '</b></div><div class="mc"><span>Sent</span><b>' + ago(d.created_at) + '</b></div>' +
+    (d.status === 'pending' ? '<div class="mc" style="grid-column:span 2;display:flex;gap:6px"><button class="btn sm" data-ok="' + d.id + '">Approve</button><button class="btn r sm" data-no="' + d.id + '">Reject</button></div>'
+      : '<div class="mc" style="grid-column:span 2"><span>' + d.status + ' ' + ago(d.decided_at) + '</span><b class="' + (d.status === 'approved' ? 'up' : 'dn') + '">' + d.status.toUpperCase() + (d.note ? ' · ' + esc(d.note) : '') + '</b></div>') + '</div>').join('') + '</div>'
+    : '<p class="muted" style="padding:20px 4px">No requests here.</p>';
+  box.querySelectorAll('[data-ok],[data-no]').forEach(b => b.onclick = async e => {
+    e.stopPropagation(); const ok = !!b.dataset.ok, id = +(b.dataset.ok || b.dataset.no);
+    let why = ''; if (!ok) { why = prompt('Reason for rejecting (the member will see it):', 'Payment not received'); if (why === null) return; }
+    else if (!confirm('Approve request #' + id + '?')) return;
+    b.disabled = true; const x = await call('bx_admin_dep_decide', { u: cred.u, p: cred.p, did: id, approve: ok, why });
+    if (!x.ok) alert(x.error); loadDeps();
+  });
 }
 
 // ---------- rules ----------
