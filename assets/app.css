@@ -1175,3 +1175,22 @@ section h3{font-size:21px;margin:14px 0 10px}
 .pairbtn,.tab,.buy,.sell,.dtt button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .12s ease}
 @media (hover:hover){.buy:hover,.sell:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.12)}}
 .buy:active,.sell:active{transform:translateY(0) scale(.99)}
+/* pair picker (desktop): narrower, simpler, card rows */
+@media (min-width:900px) and (min-height:541px){
+  .sheet.wide{width:440px}
+  .sheet.wide .ptabs{display:flex;gap:2px;padding:3px;border-radius:9px;background:var(--surf2)}
+  .sheet.wide .ptabs button{flex:1;padding:7px 6px;border-radius:7px;background:none;color:var(--muted);font-weight:700;text-transform:none;letter-spacing:0;font-size:12px}
+  .sheet.wide .ptabs button.on{background:var(--surf);color:var(--blue);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  [data-theme=light] .sheet.wide .ptabs button.on{background:#fff}
+  .pth,.sheet.wide .prow{grid-template-columns:20px 30px 1fr 82px 64px}
+  .pth .pp5,.sheet.wide .prow .pp5{display:none!important}
+  .pth{border-bottom:0;padding:4px 8px;text-transform:uppercase;letter-spacing:.04em;font-size:10px}
+  .sheet.wide .prow{align-items:center;padding:7px 8px;margin:2px 0;border:0;border-radius:9px;cursor:pointer;transition:background-color .15s}
+  .sheet.wide .prow:hover{background:var(--surf2)}
+  .sheet.wide .prow.on{background:color-mix(in srgb,var(--blue) 12%,transparent);box-shadow:inset 3px 0 0 var(--blue)}
+  .sheet.wide .prow .flags.fx,.sheet.wide .prow .cico{--s:22px!important}
+  .sheet.wide .prow .nm b{font-size:13px;display:inline-flex;align-items:center;gap:5px}
+  .sheet.wide .prow .pp i{font-style:normal;display:inline-block;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--orange) 14%,transparent)}
+  .sheet.wide .prow .flags.fx i img,.sheet.wide .prow .cico.img img{width:100%!important;height:100%!important}
+}
+.prow .nm b .potc{font-size:9px}

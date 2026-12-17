@@ -1153,14 +1153,15 @@ function pairList() {
   const sb = st.sortBy;
   list.sort((a, b) => sb === 'profit' ? b.pay - a.pay : sb === 'change' ? (M[b.id].chg || 0) - (M[a.id].chg || 0) : (otcOpen(b) - otcOpen(a)) || (isOtc(b) - isOtc(a)) || a.name.localeCompare(b.name));
   const so = k => st.sortBy === k ? ' class="on"' : '';
-  const head = '<div class="pth"><span></span><span></span><button data-sort="name" style="text-align:left"' + so('name') + '>Name</button><button data-sort="change"' + so('change') + '>24h change</button><button data-sort="profit"' + so('profit') + '>Profit 1+ min</button><span style="text-align:right">5+ min</span></div>';
+  const head = '<div class="pth"><span></span><span></span><button data-sort="name" style="text-align:left"' + so('name') + '>Name</button><button data-sort="change"' + so('change') + '>24h change</button><button data-sort="profit"' + so('profit') + '>Payout</button><span class="pp5" style="text-align:right">5+ min</span></div>';
+  const nmH = p => esc(p.name.replace(/ \(OTC\)$/, '')) + (/ \(OTC\)$/.test(p.name) ? ' <i class="potc">OTC</i>' : '');
   return head + list.map(p => {
     const m = M[p.id], ch = m.chg, cur = p.id === st.pair ? ' on' : '';
     if (!otcOpen(p)) return '<div class="prow closed" data-pick="' + p.id + '" role="button" tabindex="0"><button class="star ' + (st.favs.includes(p.id) ? 'on' : '') + '" data-fav="' + p.id + '" aria-label="Favourite">' + (st.favs.includes(p.id) ? '★' : '☆') + '</button>' + ico(p, 30) +
-      '<span class="nm"><b>' + esc(p.name) + '</b><small>' + esc(otcHours(p)) + '</small></span><span class="ch"><small class="cl">Closed</small></span><span class="pp">—</span><span class="pp">—</span></div>';
+      '<span class="nm"><b>' + nmH(p) + '</b><small>' + esc(otcHours(p)) + '</small></span><span class="ch"><small class="cl">Closed</small></span><span class="pp">—</span><span class="pp pp5">—</span></div>';
     return '<div class="prow' + cur + '" data-pick="' + p.id + '" role="button" tabindex="0"><button class="star ' + (st.favs.includes(p.id) ? 'on' : '') + '" data-fav="' + p.id + '" aria-label="Favourite">' + (st.favs.includes(p.id) ? '★' : '☆') + '</button>' + ico(p, 30) +
-      '<span class="nm"><b>' + esc(p.name) + '</b><small>Profit 1+ min <em>' + p.pay + '%</em> &nbsp; 5+ min <em>' + p.pay5 + '%</em></small></span>' +
-      '<span class="ch ' + (ch == null ? '' : ch >= 0 ? 'up' : 'dn') + '">' + (m.dead ? '<small>n/a</small>' : ch == null ? '<small>' + (m.price == null ? '…' : fmtP(m.price, p.dp)) + '</small>' : '<i>' + (ch >= 0 ? ICON.up : ICON.dn) + '</i>' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%') + '</span><span class="pp">' + p.pay + '%</span><span class="pp">' + p.pay5 + '%</span></div>';
+      '<span class="nm"><b>' + nmH(p) + '</b><small>Profit 1+ min <em>' + p.pay + '%</em> &nbsp; 5+ min <em>' + p.pay5 + '%</em></small></span>' +
+      '<span class="ch ' + (ch == null ? '' : ch >= 0 ? 'up' : 'dn') + '">' + (m.dead ? '<small>n/a</small>' : ch == null ? '<small>' + (m.price == null ? '…' : fmtP(m.price, p.dp)) + '</small>' : '<i>' + (ch >= 0 ? ICON.up : ICON.dn) + '</i>' + (ch >= 0 ? '+' : '') + ch.toFixed(2) + '%') + '</span><span class="pp"><i>' + p.pay + '%</i></span><span class="pp pp5">' + p.pay5 + '%</span></div>';
   }).join('') || '<p class="empty">Nothing here yet</p>';
 }
 function openPairs() {
