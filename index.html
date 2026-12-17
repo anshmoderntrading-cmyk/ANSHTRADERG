@@ -45,8 +45,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);backdro
 .lap-b{height:16px;margin:0 -5%;background:linear-gradient(#D9DEE9,#AEB7C9);border-radius:0 0 18px 18px;box-shadow:0 18px 30px -16px rgba(11,22,64,.5)}
 .ph{position:absolute;right:0;bottom:-26px;width:25%;background:#0B1022;border-radius:28px;padding:7px;box-shadow:0 30px 60px -20px rgba(11,22,64,.6),0 0 0 1px #24315f}
 .ph img{border-radius:22px;width:100%}
-.lx{height:165vh;position:relative}
-.lx-s{position:sticky;top:68px;height:calc(100vh - 68px);display:flex;flex-direction:column;align-items:center;justify-content:center;perspective:2000px;perspective-origin:50% -20%;overflow:hidden}
+.lx{position:relative;padding:0}
+.lx-s{position:sticky;top:var(--st,80px);display:flex;flex-direction:column;align-items:center;padding:14px 0 26px;perspective:2000px;perspective-origin:50% -5%;overflow:hidden;contain:layout paint}
 .lx-sc{position:relative;width:min(760px,86vw,calc((100vh - 230px)*1.25));transform-style:preserve-3d;transform:translateY(var(--ty,0)) scale(var(--sc,1));will-change:transform}
 .lid{position:relative;aspect-ratio:16/10.4;transform-origin:50% 100%;transform:rotateX(var(--a,-89deg));transform-style:preserve-3d;z-index:2;will-change:transform}
 .lfront,.lback{position:absolute;inset:0;border-radius:20px 20px 8px 8px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -65,9 +65,9 @@ header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.88);backdro
 .lip{position:relative;height:16px;margin:0 -5.5%;background:linear-gradient(#E3E6EC,#C4CAD5 45%,#9EA6B5);border-radius:2px 2px 22px 22px;z-index:3}
 .lip i{position:absolute;left:50%;top:0;width:15%;height:7px;transform:translateX(-50%);background:linear-gradient(#A8B0BE,#C3C9D3);border-radius:0 0 10px 10px}
 .shd{position:absolute;left:0;right:0;bottom:-30px;height:40px;background:radial-gradient(50% 50% at 50% 50%,rgba(11,22,64,.35),transparent 70%);filter:blur(6px);z-index:0}
-.lx-cap{display:flex;align-items:center;gap:8px;margin-top:40px;font-weight:600;color:var(--mu);font-size:13px;letter-spacing:.14em;text-transform:uppercase;transition:opacity .3s}
+.lx-cap{display:flex;align-items:center;gap:8px;margin-top:22px;font-weight:600;color:var(--mu);font-size:13px;letter-spacing:.14em;text-transform:uppercase;transition:opacity .3s}
 .lx-cap svg{animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(4px)}}
-@media (max-width:860px){.lx{height:140vh}.lfront{border-radius:12px 12px 5px 5px}.lip{height:10px}.lip i{height:4px}.cam{width:4px;height:4px;margin-left:-2px}.lx-cap{margin-top:26px}}
+@media (max-width:860px){.lfront{border-radius:12px 12px 5px 5px}.lip{height:10px}.lip i{height:4px}.cam{width:4px;height:4px;margin-left:-2px}.lx-cap{margin-top:16px}}
 .try{max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--ln);border-radius:28px;padding:28px 22px 24px;text-align:center;box-shadow:0 20px 50px -30px rgba(11,22,64,.35)}
 .try h2{font-size:clamp(24px,3.6vw,30px)}.try>p{color:var(--mu);margin:6px 0 16px}
 .tq{display:flex;justify-content:space-between;align-items:center;font-weight:600;color:var(--ink);font-size:14px;margin-bottom:6px}
@@ -163,7 +163,7 @@ footer hr{border:0;border-top:1px solid var(--ln);margin:0 0 20px}
     <div class="lx-s">
       <div class="lx-sc" id="lxs">
         <div class="lid">
-          <div class="lfront"><i class="cam"></i><div class="scr"><video id="lxv" src="assets/app-live.mp4" poster="assets/app-live.jpg" muted loop playsinline preload="metadata" aria-label="Bintex trading platform running"></video><i class="dim"></i></div></div>
+          <div class="lfront"><i class="cam"></i><div class="scr"><video id="lxv" src="assets/app-live.mp4" poster="assets/app-live.jpg" muted loop playsinline preload="none" aria-label="Bintex trading platform running"></video><i class="dim"></i></div></div>
           <div class="lback"><img src="assets/bx-mark.png" alt=""></div>
         </div>
         <div class="deck"><i class="kb"></i><i class="tp"></i></div>
@@ -298,16 +298,19 @@ else document.querySelectorAll('.rv').forEach(el=>el.classList.add('in'));
   const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   let target=0,cur=rm?1:0,run=false;
   const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-  function measure(){const r=sec.getBoundingClientRect(),len=sec.offsetHeight-innerHeight;target=rm?1:Math.min(1,Math.max(0,(-r.top+innerHeight*.12)/(len*.75)));if(!run){run=true;requestAnimationFrame(frame)}}
+  const box=sec.querySelector('.lx-s');let len=1,st=80;
+  function size(){const bh=box.offsetHeight,vh=innerHeight;st=Math.max(76,(vh-bh)/2+30);box.style.setProperty('--st',st+'px');len=Math.round(vh*.5);sec.style.height=(bh+len)+'px';measure()}
+  function measure(){const r=sec.getBoundingClientRect(),lead=innerHeight*.3;target=rm?1:Math.min(1,Math.max(0,(st+lead-r.top)/(len+lead)));if(!run){run=true;requestAnimationFrame(frame)}}
   function apply(p){const e=ease(p);
     sc.style.setProperty('--a',(-89+89*e).toFixed(2)+'deg');
     sc.style.setProperty('--sc',(.86+.14*e).toFixed(4));
     sc.style.setProperty('--ty',((1-e)*4).toFixed(2)+'vh');
     sc.style.setProperty('--dim',Math.max(0,1-e*1.6).toFixed(3));
     cap.style.opacity=p>.04?0:1;
-    if(e>.35&&v.paused)v.play().catch(()=>{});else if(e<.2&&!v.paused)v.pause();}
+    if(e>.3&&v.paused)v.play().catch(()=>{});else if(e<.2&&!v.paused)v.pause();}
   function frame(){const d=target-cur;cur+=d*.09;if(Math.abs(d)<.0005)cur=target;apply(cur);if(cur!==target)requestAnimationFrame(frame);else run=false}
-  addEventListener('scroll',measure,{passive:true});addEventListener('resize',measure);measure();apply(cur);
+  addEventListener('scroll',measure,{passive:true});addEventListener('resize',size);size();apply(cur);
+  new IntersectionObserver(es=>{if(es[0].isIntersecting&&v.preload==='none'){v.preload='auto';v.load()}},{rootMargin:'600px'}).observe(sec);
 })();
 // practice game: random-walk price, 5 second trade
 (function(){
