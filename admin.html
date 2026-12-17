@@ -377,7 +377,7 @@ function promoView() {
   $i('pcR').onclick = () => { ['pcC','pcP','pcA','pcM','pcX','pcU','pcE','pcN'].forEach(i => $i(i).value = ''); $i('pcC').readOnly = false; $i('pcR').style.display = 'none'; $i('pcK').value = 'deposit'; kind(); };
   $i('pcS').onclick = async () => {
     const num = id => $i(id).value === '' ? null : +$i(id).value, e = $i('pcE').value;
-    const x = await call('bx_admin_promo_save', { u: cred.u, p: cred.p, code: $i('pcC').value, kind: $i('pcK').value, pct: num('pcP'), amount: num('pcA'), min_dep: num('pcM'), max_bonus: num('pcX'), max_uses: num('pcU'), expires_at: e ? e + 'T23:59:59' : null, active: true, note: $i('pcN').value });
+    const x = await call('bx_admin_promo_save', { u: cred.u, p: cred.p, code: $i('pcC').value, kind: $i('pcK').value, pct: num('pcP'), amount: num('pcA'), min_dep: num('pcM'), max_bonus: num('pcX'), max_uses: num('pcU'), expires_at: e ? new Date(e + 'T23:59:59').toISOString() : null, active: true, note: $i('pcN').value });
     const m = $i('pcMsg'); m.textContent = x.ok ? 'Saved: ' + x.code : x.error; m.className = 'msg ' + (x.ok ? 'ok' : 'err');
     if (x.ok) { $i('pcR').click(); loadPromos(); }
   };
@@ -402,7 +402,7 @@ async function loadPromos() {
   box.querySelectorAll('[data-pt]').forEach(b => b.onclick = async () => { const c = find(b.dataset.pt); c.active = !c.active; const x = await save(c); if (!x.ok) alert(x.error); loadPromos(); });
   box.querySelectorAll('[data-px]').forEach(b => b.onclick = async () => { if (!confirm('Delete code ' + b.dataset.px + '? Members can no longer use it. Bonuses already paid stay.')) return; const x = await call('bx_admin_promo_del', { u: cred.u, p: cred.p, code: b.dataset.px }); if (!x.ok) alert(x.error); loadPromos(); });
   box.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => { const c = find(b.dataset.pe), $i = id => document.getElementById(id);
-    $i('pcC').value = c.code; $i('pcC').readOnly = true; $i('pcK').value = c.kind; $i('pcK').onchange(); $i('pcP').value = c.pct || ''; $i('pcA').value = c.amount || ''; $i('pcM').value = +c.min_dep || ''; $i('pcX').value = c.max_bonus || ''; $i('pcU').value = c.max_uses || ''; $i('pcE').value = c.expires_at ? c.expires_at.slice(0, 10) : ''; $i('pcN').value = c.note || ''; $i('pcR').style.display = ''; scrollTo(0, 0); });
+    $i('pcC').value = c.code; $i('pcC').readOnly = true; $i('pcK').value = c.kind; $i('pcK').onchange(); $i('pcP').value = c.pct || ''; $i('pcA').value = c.amount || ''; $i('pcM').value = +c.min_dep || ''; $i('pcX').value = c.max_bonus || ''; $i('pcU').value = c.max_uses || ''; $i('pcE').value = c.expires_at ? new Date(new Date(c.expires_at) - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : ''; $i('pcN').value = c.note || ''; $i('pcR').style.display = ''; scrollTo(0, 0); });
 }
 
 // ---------- rules ----------
