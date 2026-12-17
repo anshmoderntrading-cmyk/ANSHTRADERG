@@ -17,7 +17,7 @@ const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, p: (a.p + b.p) 
 
 function render(ctx, d, pts, env) {
   const { W, H, fmtP, fmtT, tf } = env; const col = d.c || '#1E88F5'; const segs = [];
-  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = alpha(col, .12); ctx.lineWidth = d.sel ? 2.5 : 1.6; ctx.font = '600 11px Inter, sans-serif';
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = alpha(col, .12); ctx.lineWidth = (d.w || 1.6) + (d.sel ? .9 : 0); if (d.ls === 'dash') ctx.setLineDash([7, 5]); else if (d.ls === 'dot') ctx.setLineDash([2, 4]); ctx.font = '600 11px Inter, sans-serif';
   const seg = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); segs.push([a.x, a.y, b.x, b.y]); };
   const poly = (ps, fill) => { ctx.beginPath(); ps.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); if (fill !== false) ctx.fill(); ctx.stroke(); ps.forEach((p, i) => { const q = ps[(i + 1) % ps.length]; segs.push([p.x, p.y, q.x, q.y]); }); };
   const label = (txt, x, y, bg) => { const w = ctx.measureText(txt).width + 10; ctx.save(); ctx.fillStyle = bg || col; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y - 9, w, 18, 4); else ctx.rect(x, y - 9, w, 18); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, x + 5, y + 4); ctx.restore(); };
@@ -113,6 +113,7 @@ function render(ctx, d, pts, env) {
   }
   else if (b) seg(a, b);
   // handles
+  ctx.setLineDash([]);
   if (d.sel || env.placing) pts.forEach(p => { ctx.beginPath(); ctx.fillStyle = '#fff'; ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
   ctx.restore();
   return segs;

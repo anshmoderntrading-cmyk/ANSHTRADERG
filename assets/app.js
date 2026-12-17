@@ -356,7 +356,7 @@ function buildInd() {
   while (chart.panes().length > 1) { const n = chart.panes().length; try { chart.removePane(n - 1); } catch (e) { break; } if (chart.panes().length === n) break; }
   let pane = 0;
   st.inds.forEach(inst => {
-    const d = DEFS[inst.k]; if (!d) return;
+    const d = DEFS[inst.k]; if (!d || inst.hide) return;
     const pi = d.group === 'osc' ? ++pane : 0;
     let specs = []; try { specs = d.calc(base, inst.p, st.tf, inst.c); } catch (e) { specs = []; }
     const sers = specs.map(sp => {
@@ -496,7 +496,7 @@ function l2t(l) {
 function lx(l) { const ts = chart.timeScale(), i = Math.floor(l), a = ts.logicalToCoordinate(i), b = ts.logicalToCoordinate(i + 1); return a == null || b == null ? null : a + (b - a) * (l - i); }
 const xOf = t => { const l = t2l(t); return l == null ? null : lx(l); };
 const yOf = p => series ? series.priceToCoordinate(p) : null;
-let placing = null, selDraw = null;
+let placing = null, selDraw = null; const drawPx = new Map();
 const draws = () => (st.draws[st.pair] = st.draws[st.pair] || []);
 function sizeOv() {
   const r = chartEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
@@ -551,7 +551,7 @@ function drawOv() {
   // drawings
   const env = { W, H: H0, tf: st.tf, fmtP: fP, fmtT: t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), placing: false };
   const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });
-  draws().forEach(d => { const pts = d.pts.map(toPx); if (pts.some(q => q.x == null || q.y == null)) return; d._segs = BXD.render(ctx, Object.assign({}, d, { sel: d.id === selDraw }), pts, env); });
+  drawPx.clear(); draws().forEach(d => { delete d._segs; if (d.hide) return; const pts = d.pts.map(toPx); if (pts.some(q => q.x == null || q.y == null)) return; drawPx.set(d.id, { segs: BXD.render(ctx, Object.assign({}, d, { sel: d.id === selDraw }), pts, env), px: pts }); });
   if (placing && placing.pts.length) { const pts = placing.pts.concat(placing.hover ? [placing.hover] : []).map(toPx); if (!pts.some(q => q.x == null || q.y == null)) BXD.render(ctx, { k: placing.k, c: placing.c }, pts, Object.assign(env, { placing: true })); }
   // open trades on this pair
   st.trades.forEach(t => {
@@ -576,6 +576,7 @@ function drawOv() {
     ctx.fillStyle = '#fff'; ctx.font = '700 14px Inter, sans-serif'; ctx.fillText((r.profit > 0 ? '+' : '') + money(r.profit), bx + 9, by + 32);
   });
   ctx.restore();
+  placeBar();
   // countdown to candle close at last price
   const last = base[base.length - 1], yL = yOf(last.close);
   if (compact) priceLabels(ctx, W, H0, fP, dark, yL);
@@ -598,7 +599,9 @@ let rafT = 0;
 function startPlace(k) {
   const tool = BXD.TOOLS.find(t => t.k === k); if (!tool) return;
   placing = { k, n: tool.n, pts: [], c: st.drawColor || '#1E88F5' };
-  ov.classList.add('placing'); $('#drawHint').hidden = false; $('#drawHint span').textContent = tool.name + ': tap ' + tool.n + (tool.n > 1 ? ' points' : ' point') + ' on the chart';
+  selDraw = null; ov.classList.add('placing'); const h = $('#drawHint'); h.hidden = false;
+  h.innerHTML = '<span class="tic">' + dIco(k) + '</span><div><b>' + esc(tool.name) + '</b><small>' + esc(DDESC[k] || '') + '</small><em>' + (isDesk() ? 'Click ' : 'Tap ') + tool.n + (tool.n > 1 ? ' points' : ' point') + ' on the chart' + (isDesk() ? ' · Esc to cancel' : '') + '</em></div><button>Cancel</button>';
+  h.querySelector('button').onclick = stopPlace;
 }
 function stopPlace() { placing = null; ov.classList.remove('placing'); $('#drawHint').hidden = true; }
 $('#drawHint button').onclick = stopPlace;
@@ -612,18 +615,100 @@ ov.addEventListener('pointerdown', e => {
   if (!placing) return; e.preventDefault();
   const pt = ptFromEvent(e); if (!pt) return;
   placing.pts.push(pt);
-  if (placing.pts.length >= placing.n) { draws().push({ id: uid(), k: placing.k, c: placing.c, pts: placing.pts }); save(); stopPlace(); }
+  if (placing.pts.length >= placing.n) { const id = uid(); draws().push({ id, k: placing.k, c: placing.c, w: st.drawW || 1.6, pts: placing.pts }); save(); stopPlace(); selDraw = id; }
 });
 ov.addEventListener('pointermove', e => { if (placing) placing.hover = ptFromEvent(e); });
-chartEl.addEventListener('click', e => {
-  if (placing) return;
-  const r = chartEl.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
-  let best = null, bd = 10; draws().forEach(d => { const dd = BXD.hit(d._segs, x, y); if (dd < bd) { bd = dd; best = d; } });
-  const del = $('#drawDel');
-  if (best) { selDraw = best.id; del.hidden = false; del.style.left = Math.max(8, Math.min(x - 40, r.width - 110)) + 'px'; del.style.top = Math.max(50, y - 54) + 'px'; }
-  else { selDraw = null; del.hidden = true; }
+// select a drawing, drag it to move, drag a white handle to reshape
+const FILLED = ['rect', 'tri', 'gann', 'pr', 'dr', 'dpr', 'fibr', 'pch', 'djc', 'flat', 'arc', 'pfork'];
+let drag = null;
+const cw = chartEl.parentNode;
+const selD = () => draws().find(d => d.id === selDraw);
+function drawAt(x, y) {
+  let best = null, bd = 9;
+  draws().forEach(d => { const g = drawPx.get(d.id); if (!g) return; let dd = BXD.hit(g.segs, x, y);
+    if (dd >= bd && FILLED.includes(d.k)) { const xs = g.px.map(p => p.x), ys = g.px.map(p => p.y); if (x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys)) dd = bd - .5; }
+    if (dd < bd) { bd = dd; best = d; } });
+  return best;
+}
+function handleAt(d, x, y) { const g = d && drawPx.get(d.id); return g ? g.px.findIndex(p => Math.hypot(p.x - x, p.y - y) < 10) : -1; }
+const relXY = e => { const r = chartEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cw.addEventListener('pointerdown', e => {
+  if (placing || e.button > 0 || e.target.closest('button,.dbar,.hint,.toolpanel,.rescard,.tpanel,.dpal')) return;
+  const [x, y] = relXY(e); const sel = selD();
+  const hi = handleAt(sel, x, y), d = hi >= 0 ? sel : drawAt(x, y);
+  if (!d) { if (selDraw) { selDraw = null; } return; }
+  e.stopPropagation(); e.preventDefault(); selDraw = d.id;
+  const p0 = ptFromEvent(e); if (d.lock || !p0) return;
+  drag = { d, hi, p0, orig: d.pts.map(p => Object.assign({}, p)), moved: false };
+  try { cw.setPointerCapture(e.pointerId); } catch (er) {}
+}, true);
+['mousedown', 'touchstart'].forEach(ev => cw.addEventListener(ev, e => { if (drag) e.stopPropagation(); }, { capture: true, passive: true }));
+cw.addEventListener('pointermove', e => {
+  if (drag) {
+    e.stopPropagation(); const pt = ptFromEvent(e); if (!pt) return;
+    const dt = pt.t - drag.p0.t, dp = pt.p - drag.p0.p; drag.moved = true;
+    drag.d.pts = drag.orig.map((q, i) => drag.hi < 0 || drag.hi === i ? { t: q.t + dt, p: q.p + dp } : q);
+    return;
+  }
+  if (placing || e.pointerType !== 'mouse') return;
+  const [x, y] = relXY(e); const sel = selD();
+  cw.classList.toggle('dhand', handleAt(sel, x, y) >= 0);
+  cw.classList.toggle('dhov', !cw.classList.contains('dhand') && !!drawAt(x, y));
+}, true);
+const endDrag = e => { if (!drag) return; e.stopPropagation(); if (drag.moved) save(); drag = null; try { cw.releasePointerCapture(e.pointerId); } catch (er) {} };
+cw.addEventListener('pointerup', endDrag, true); cw.addEventListener('pointercancel', endDrag, true);
+document.addEventListener('keydown', e => {
+  if (!selDraw || e.target.closest('input,textarea,select')) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delDraw(selDraw); }
 });
-$('#drawDel').onclick = e => { e.stopPropagation(); st.draws[st.pair] = draws().filter(d => d.id !== selDraw); selDraw = null; save(); $('#drawDel').hidden = true; };
+function delDraw(id) { st.draws[st.pair] = draws().filter(d => d.id !== id); if (selDraw === id) selDraw = null; save(); }
+// floating toolbar above the selected drawing
+const DCOLS = ['#1E88F5', '#19B35A', '#E5483B', '#F29A12', '#8B5CF6', '#EC4899', '#0EA5A4', '#9AA1B4', '#FFFFFF', '#111827'];
+const dbar = document.createElement('div'); dbar.className = 'dbar'; dbar.hidden = true; cw.appendChild(dbar);
+let dbarFor = '';
+const SVG = (d, f) => '<svg width="16" height="16" viewBox="0 0 24 24" fill="' + (f ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
+function dbarHtml(d) {
+  const w = d.w || 1.6, ls = d.ls || 'solid';
+  return '<span class="dgrip" title="Drag the drawing on the chart to move it">' + SVG('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>') + '</span>' +
+    '<button data-db="col" title="Color"><i class="dsw" style="background:' + d.c + '"></i></button>' +
+    '<button data-db="w" title="Line width">' + SVG('<path d="M4 12h16" stroke-width="' + (w > 2.5 ? 4 : w > 1.8 ? 2.8 : 1.6) + '"/>') + '<small>' + (w > 2.5 ? 3 : w > 1.8 ? 2 : 1) + 'px</small></button>' +
+    '<button data-db="ls" title="Line style">' + SVG(ls === 'dash' ? '<path d="M3 12h5M11 12h4M18 12h3"/>' : ls === 'dot' ? '<path d="M4 12h.5M9 12h.5M14 12h.5M19 12h.5" stroke-width="3"/>' : '<path d="M3 12h18"/>') + '</button>' +
+    '<button data-db="lock" title="' + (d.lock ? 'Unlock' : 'Lock in place') + '" class="' + (d.lock ? 'on' : '') + '">' + SVG(d.lock ? '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>' : '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>') + '</button>' +
+    '<button data-db="clone" title="Clone">' + SVG('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>') + '</button>' +
+    '<button data-db="del" title="Delete" class="red">' + SVG('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>') + '</button>';
+}
+function placeBar() {
+  const d = !drag && selD(), g = d && drawPx.get(d.id);
+  if (!g) { if (!dbar.hidden) { dbar.hidden = true; dbarFor = ''; closePal(); } return; }
+  const key = d.id + d.c + d.w + d.ls + d.lock; if (key !== dbarFor) { dbar.innerHTML = dbarHtml(d); dbarFor = key; }
+  dbar.hidden = false;
+  const xs = g.px.map(p => p.x), ys = g.px.map(p => p.y), W = chartEl.clientWidth, bw = dbar.offsetWidth || 220;
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2, top = Math.min(...ys);
+  dbar.style.left = (chartEl.offsetLeft + Math.max(4, Math.min(W - bw - 4, cx - bw / 2))) + 'px';
+  dbar.style.top = Math.max(48, Math.min(chartEl.clientHeight - 90, top - 48)) + 'px';
+}
+function closePal() { const p = cw.querySelector('.dpal'); if (p) p.remove(); }
+dbar.addEventListener('pointerdown', e => e.stopPropagation());
+dbar.onclick = e => {
+  const b = e.target.closest('[data-db]'); const d = selD(); if (!b || !d) return; const k = b.dataset.db;
+  if (k === 'col') {
+    if (cw.querySelector('.dpal')) return closePal();
+    const pal = document.createElement('div'); pal.className = 'dpal';
+    pal.innerHTML = DCOLS.map(c => '<button data-pc="' + c + '" style="background:' + c + '" class="' + (c === d.c ? 'on' : '') + '" aria-label="' + c + '"></button>').join('') + '<label class="pcus" title="Custom color"><input type="color" value="' + (/^#[0-9a-f]{6}$/i.test(d.c) ? d.c : '#1E88F5') + '"></label>';
+    pal.style.left = dbar.style.left; pal.style.top = (parseFloat(dbar.style.top) + 42) + 'px'; cw.appendChild(pal);
+    pal.addEventListener('pointerdown', ev => ev.stopPropagation());
+    pal.onclick = ev => { const c = ev.target.closest('[data-pc]'); if (c) { d.c = st.drawColor = c.dataset.pc; save(); closePal(); } };
+    pal.querySelector('input').oninput = ev => { d.c = st.drawColor = ev.target.value; save(); };
+    return;
+  }
+  closePal();
+  if (k === 'w') { const w = d.w || 1.6; d.w = st.drawW = w > 2.5 ? 1.6 : w > 1.8 ? 3 : 2.2; }
+  else if (k === 'ls') d.ls = { solid: 'dash', dash: 'dot', dot: 'solid' }[d.ls || 'solid'];
+  else if (k === 'lock') d.lock = !d.lock;
+  else if (k === 'clone') { const span = st.tf * 3; const n = Object.assign({}, d, { id: uid(), lock: false, pts: d.pts.map(p => ({ t: p.t + span, p: p.p })) }); draws().push(n); selDraw = n.id; }
+  else if (k === 'del') { delDraw(d.id); dbar.hidden = true; }
+  save();
+};
 
 // ---------- trade results on chart ----------
 let resFx = [], resT = 0;
@@ -819,7 +904,7 @@ let curView = 'trade';
 function openSheet(title, html, view, dark) {
   closeAll('sheet'); $('#sheet').dataset.k = '';
   $('#sheetTitle').innerHTML = st.lang === 'hi' ? title.replace(/^[A-Za-z][A-Za-z ]*?(?= <|$)/, m => tr(m)) : title; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false;
-  $('#sheet').classList.toggle('dk', !!dark); $('#sheet').classList.remove('wide'); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
+  $('#sheet').classList.toggle('dk', !!dark); $('#sheet').classList.remove('wide', 'tools'); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
   $('#sheetBody').onclick = null; $('#sheetBody').scrollTop = 0;
   setNav(view || curView);
 }
@@ -863,53 +948,148 @@ function showTool(k) {
 }
 function updTypeIco() { const t = TYPES.find(x => x[0] === st.type) || TYPES[1]; $('#tpType').innerHTML = t[2]; $('#dtType').innerHTML = t[2]; }
 
+// ---------- drawing tools & indicators panels ----------
+const DCAT = [['all', 'All tools'], ['lines', 'Lines'], ['channels', 'Channels'], ['shapes', 'Shapes'], ['ranges', 'Ranges'], ['fib', 'Fibonacci']];
+const DGRP = { trend: 'lines', ray: 'lines', ext: 'lines', hline: 'lines', vline: 'lines', cross: 'lines', pch: 'channels', djc: 'channels', flat: 'channels', pfork: 'channels', pfan: 'channels', rect: 'shapes', tri: 'shapes', arc: 'shapes', curve: 'shapes', pr: 'ranges', dr: 'ranges', dpr: 'ranges', fibr: 'fib', fibf: 'fib', gann: 'fib', cyc: 'fib' };
+const DDESC = {
+  trend: 'Connect two points to mark a trend', ray: 'A line from one point that runs on to the right', ext: 'A line through two points, extended both ways',
+  hline: 'Mark a support or resistance price', vline: 'Mark a moment in time', cross: 'Mark a price and a time together',
+  pch: 'Two parallel lines around a trend', djc: 'Two lines with their own slopes', flat: 'A sloped line with a flat top or bottom', pfork: 'Median line with two parallel rails', pfan: 'Fan of lines from one pivot',
+  rect: 'Highlight a zone between two corners', tri: 'Highlight a pattern with three points', arc: 'Draw an arc through three points', curve: 'Draw a smooth curve through three points',
+  pr: 'Measure the price change between two levels', dr: 'Measure the time between two moments', dpr: 'Measure price and time together',
+  fibr: 'Retracement levels between a high and a low', fibf: 'Fan of Fibonacci lines from a swing', gann: 'Box split into Gann time and price levels', cyc: 'Repeat an interval across the chart' };
+const DICO = {
+  lines: '<path d="M4 19 20 5"/><circle cx="4" cy="19" r="1.6" fill="currentColor"/><circle cx="20" cy="5" r="1.6" fill="currentColor"/>',
+  hline: '<path d="M3 12h18"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>', vline: '<path d="M12 3v18"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>', cross: '<path d="M3 12h18M12 3v18"/>',
+  ray: '<path d="M4 18 21 6"/><circle cx="4" cy="18" r="1.6" fill="currentColor"/>', ext: '<path d="M2 19 22 5"/><circle cx="8" cy="15" r="1.6" fill="currentColor"/><circle cx="16" cy="9" r="1.6" fill="currentColor"/>',
+  channels: '<path d="M3 15 15 5M9 19 21 9"/>', pfork: '<path d="M3 12h7M10 12 21 5M10 12l11 7M10 12h11"/>', pfan: '<path d="M3 19 21 4M3 19l18-7M3 19h18"/>',
+  rect: '<rect x="4" y="6" width="16" height="12" rx="1.5"/>', tri: '<path d="M12 4 21 19H3z"/>', arc: '<path d="M3 18a9 9 0 0 1 18 0"/>', curve: '<path d="M3 17c4-12 8 4 12-6 2-4 4-4 6-4"/>',
+  pr: '<path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/>', dr: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>', dpr: '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M8 12h8M12 8v8"/>',
+  fib: '<path d="M3 5h18M3 9h18M3 13h18M3 19h18" opacity=".8"/>', fibf: '<path d="M3 20 21 4M3 20 21 9M3 20l18-5"/>', gann: '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 20 21 4M3 4l18 16"/>', cyc: '<path d="M4 4v16M10 4v16M16 4v16M22 4v16"/>' };
+const dIco = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + (DICO[k] || DICO[DGRP[k] === 'fib' ? 'fib' : DGRP[k]] || DICO.lines) + '</svg>';
+let dCat = 'all', dQ = '';
+const tSearch = (id, ph, v) => '<label class="tsearch"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="' + id + '" placeholder="' + ph + '" value="' + esc(v) + '" autocomplete="off"></label>';
+const EYE = on => '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">' + (on ? '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>' : '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/>') + '</svg>';
+const GEAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+const LOCK = on => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="' + (on ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.5-2') + '"/></svg>';
 function openDrawings() {
   const list = draws();
-  openSheet('Drawings',
-    (list.length ? '<div class="grp">ON CHART (' + list.length + ')</div>' + list.map(d => '<div class="li"><span class="sw" style="background:' + d.c + '"></span><span>' + esc((BXD.TOOLS.find(t => t.k === d.k) || {}).name) + '</span><button class="ib" data-ddel="' + d.id + '" aria-label="Delete">' + ICON.trash + '</button></div>').join('') : '') +
-    '<div class="grp">COLOR</div><div class="colors">' + ['#1E88F5', '#19B35A', '#E5483B', '#F29A12', '#8B5CF6', '#EC4899', '#0EA5A4', '#FFFFFF'].map(c => '<button data-dc="' + c + '" style="background:' + c + '" class="' + ((st.drawColor || '#1E88F5') === c ? 'on' : '') + '" aria-label="Color ' + c + '"></button>').join('') + '</div>' +
-    '<div class="grp">DRAWINGS</div>' + BXD.TOOLS.map(t => '<button class="li go" data-tool="' + t.k + '"><span>' + t.name + '</span>' + ICON.chev + '</button>').join(''), 'trade', true);
-  sheetFoot('<button class="delall" id="drawDelAll">' + ICON.trash + ' Delete all</button>');
-  $('#drawDelAll').onclick = () => { st.draws[st.pair] = []; save(); openDrawings(); };
+  openSheet('Drawing tools <small class="tcount">' + BXD.TOOLS.length + '</small>',
+    '<p class="tsub">Analyze trends, levels and price ranges</p>' + tSearch('dq', 'Search tools…', dQ) +
+    '<div class="tchips">' + DCAT.map(([k, l]) => '<button data-dcat="' + k + '" class="' + (k === dCat ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    (list.length ? '<div class="tgrp">ON CHART (' + list.length + ')</div>' + list.map(d => '<div class="tadded"><span class="tic" style="color:' + d.c + '">' + dIco(d.k) + '</span><span class="tn">' + esc((BXD.TOOLS.find(t => t.k === d.k) || {}).name || d.k) + '</span>' +
+      '<button class="ib' + (d.hide ? ' off' : '') + '" data-dhide="' + d.id + '" title="' + (d.hide ? 'Show' : 'Hide') + '">' + EYE(!d.hide) + '</button><button class="ib' + (d.lock ? ' on' : '') + '" data-dlock="' + d.id + '" title="' + (d.lock ? 'Unlock' : 'Lock') + '">' + LOCK(d.lock) + '</button><button class="ib" data-ddel="' + d.id + '" title="Delete">' + ICON.trash + '</button></div>').join('') : '') +
+    '<div id="dlist"></div>', 'trade');
+  $('#sheet').classList.add('tools');
+  const draw = () => {
+    const q = dQ.toLowerCase(), ts = BXD.TOOLS.filter(t => (dCat === 'all' || DGRP[t.k] === dCat) && (!q || (t.name + ' ' + (DDESC[t.k] || '')).toLowerCase().includes(q)));
+    $('#dlist').innerHTML = '<div class="tgrp">' + ts.length + ' TOOLS</div>' + (ts.map(t => '<button class="ttool" data-tool="' + t.k + '"><span class="tic">' + dIco(t.k) + '</span><span class="tt"><b>' + esc(t.name) + '</b><small>' + esc(DDESC[t.k] || '') + '</small></span><em>' + t.n + (t.n > 1 ? ' points' : ' point') + '</em></button>').join('') || '<p class="empty sm">No tools found</p>');
+  };
+  draw();
+  if (list.length) { sheetFoot('<button class="delall" id="drawDelAll">' + ICON.trash + ' Delete all drawings</button>'); $('#drawDelAll').onclick = () => { st.draws[st.pair] = []; selDraw = null; save(); openDrawings(); }; }
+  $('#dq').oninput = e => { dQ = e.target.value; draw(); };
   $('#sheetBody').onclick = e => {
+    const c = e.target.closest('[data-dcat]'); if (c) { dCat = c.dataset.dcat; $('#sheetBody').querySelectorAll('[data-dcat]').forEach(x => x.classList.toggle('on', x === c)); draw(); return; }
     const t = e.target.closest('[data-tool]'); if (t) { closeSheet(); startPlace(t.dataset.tool); return; }
-    const d = e.target.closest('[data-ddel]'); if (d) { st.draws[st.pair] = draws().filter(x => x.id !== d.dataset.ddel); save(); openDrawings(); return; }
-    const c = e.target.closest('[data-dc]'); if (c) { st.drawColor = c.dataset.dc; save(); openDrawings(); }
+    const find = id => list.find(x => x.id === id);
+    const h = e.target.closest('[data-dhide]'); if (h) { const d = find(h.dataset.dhide); d.hide = !d.hide; if (d.hide && selDraw === d.id) selDraw = null; save(); return openDrawings(); }
+    const l = e.target.closest('[data-dlock]'); if (l) { const d = find(l.dataset.dlock); d.lock = !d.lock; save(); return openDrawings(); }
+    const d = e.target.closest('[data-ddel]'); if (d) { delDraw(d.dataset.ddel); openDrawings(); }
   };
 }
+const ICAT = [['all', 'All'], ['trend', 'Trend'], ['vol', 'Volatility'], ['mom', 'Momentum']];
+const IGRP = { allig: 'trend', fractal: 'trend', ichi: 'trend', ma: 'trend', sar: 'trend', st: 'trend', zz: 'trend', bb: 'vol', env: 'vol', kelt: 'vol', don: 'vol', atr: 'vol' };
+const igrp = k => IGRP[k] || 'mom';
+const IPOP = ['ma', 'rsi', 'macd', 'bb', 'stoch', 'atr', 'st'];
+// short description, then how to read it
+const IDESC = {
+  ma: ['Smooths price into one line by averaging the last N candles', ['Price above a rising MA: uptrend. Below a falling MA: downtrend.', 'A short MA crossing a long MA can signal a change in direction.', 'The line often acts as support or resistance.']],
+  bb: ['A middle average with bands two deviations above and below', ['Bands widen when the market is volatile and narrow when it is calm.', 'Touches of the outer band show a stretched price, not a signal on their own.', 'A squeeze (very narrow bands) often comes before a big move.']],
+  env: ['Two lines a fixed percent above and below an average', ['Price near the upper line is stretched up; near the lower line, stretched down.', 'Use a wider percent on volatile markets.']],
+  kelt: ['An average with bands set by the Average True Range', ['A close outside the channel shows a strong push in that direction.', 'Inside the channel the market is ranging.']],
+  don: ['The highest high and lowest low of the last N candles', ['A break above the upper line is a new N-candle high.', 'The middle line is a simple trend filter.']],
+  atr: ['How much the price moves per candle, on average', ['Higher ATR means bigger candles and more risk.', 'It shows volatility, not direction.']],
+  allig: ['Three shifted averages: jaw, teeth and lips', ['Lines tangled together: no trend (the alligator sleeps).', 'Lines fanning out in order: a trend is under way.']],
+  fractal: ['Marks local highs and lows made of five candles', ['An up arrow marks a swing high, a down arrow a swing low.', 'Breaks of recent fractals can confirm a move.']],
+  ichi: ['Trend, support and momentum in one view', ['Price above the cloud: bullish bias. Below: bearish.', 'A thick cloud is stronger support or resistance than a thin one.']],
+  sar: ['Dots that trail the price and flip when the trend turns', ['Dots below price: uptrend. Dots above: downtrend.', 'A flip of the dots is a possible exit or reversal point.']],
+  st: ['A trailing line based on ATR that changes color with the trend', ['Green line under price: uptrend. Red line above: downtrend.', 'Works best in trending markets.']],
+  zz: ['Connects swings larger than a set percent', ['Filters out small moves to show the main swings.', 'The last leg can still change while the price moves.']],
+  rsi: ['Momentum from 0 to 100 over the last N candles', ['Above 70 the market is overbought, below 30 oversold.', 'Divergence between RSI and price can warn of a turn.']],
+  macd: ['Difference between a fast and a slow average, with a signal line', ['MACD crossing above the signal line: rising momentum.', 'The histogram shows how far apart the two lines are.']],
+  stoch: ['Where the close sits within the recent high-low range', ['Above 80 overbought, below 20 oversold.', '%K crossing %D gives early signals.']],
+  cci: ['How far the price is from its average, in units of deviation', ['Above +100: strong upward move. Below −100: strong downward move.']],
+  mom: ['Current close compared with the close N candles ago', ['Above 100 the price is higher than N candles ago.', 'A falling line shows the move is losing speed.']],
+  roc: ['Percent change versus N candles ago', ['Above zero: price is up over the period.', 'Extreme readings can mean the move is stretched.']],
+  willr: ['Like Stochastic, on a scale from 0 to −100', ['Above −20 overbought, below −80 oversold.']],
+  ao: ['Difference between a 5- and a 34-candle average of the midpoint', ['Bars above zero: bullish momentum. Below zero: bearish.', 'A change in bar color shows momentum turning.']],
+  ac: ['Measures how fast momentum is changing', ['Green bars: momentum speeding up. Red bars: slowing down.']],
+  osma: ['MACD minus its signal line, as a histogram', ['Bars growing: momentum strengthening. Shrinking: weakening.']],
+  dem: ['Compares today’s high and low with yesterday’s', ['Above 0.7 overbought, below 0.3 oversold.']],
+  stc: ['MACD smoothed by a stochastic cycle', ['Rising through 25: possible up move. Falling through 75: possible down move.']],
+  aroon: ['How recently the highest high and lowest low happened', ['Aroon Up near 100: new highs are recent, an uptrend.', 'Both lines low: no clear trend.']],
+  adx: ['Strength of a trend, with +DI and −DI for direction', ['ADX above 25: a strong trend. Below 20: weak or no trend.', '+DI above −DI: buyers lead.']],
+  vortex: ['Two lines that compare upward and downward movement', ['VI+ above VI−: uptrend. VI− above VI+: downtrend.']],
+  bears: ['Low of the candle minus an average', ['Below zero: sellers can push the price under the average.']],
+  bulls: ['High of the candle minus an average', ['Above zero: buyers can push the price over the average.']] };
+let iCat = 'all', iQ = '';
+const iIco = k => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ({ trend: '<path d="M3 17c4-1 5-8 9-8s5 4 9-3"/>', vol: '<path d="M3 8c4 2 6-3 9-1s5 2 9 0M3 16c4 2 6-3 9-1s5 2 9 0"/>', mom: '<path d="M3 12h3l3-7 4 14 3-7h5"/>' })[igrp(k)] + '</svg>';
+const iParams = i => DEFS[i.k].params.filter(x => !x.opts).map(x => i.p[x.k]).join(', ');
 function openIndicators() {
-  const row = ([k, d]) => '<button class="li go" data-ik="' + k + '"><span>' + d.name + '</span>' + ICON.chev + '</button>';
-  const trend = ['allig', 'bb', 'env', 'fractal', 'ichi', 'kelt', 'don', 'st', 'ma', 'sar', 'zz'].map(k => [k, DEFS[k]]);
-  const osc = Object.entries(DEFS).filter(([, d]) => d.group === 'osc').sort((a, b) => a[1].name.localeCompare(b[1].name));
-  openSheet('Indicators',
-    (st.inds.length ? '<div class="grp">ACTIVE (' + st.inds.length + ')</div>' + st.inds.map(i => '<div class="li"><span class="sw" style="background:' + i.c[0] + '"></span><button class="lnk" data-iedit="' + i.id + '">' + esc(DEFS[i.k].name) + ' <small>' + DEFS[i.k].params.map(x => i.p[x.k]).join(', ') + '</small></button><button class="ib" data-idel="' + i.id + '" aria-label="Remove">' + ICON.trash + '</button></div>').join('') : '') +
-    '<div class="grp">TREND INDICATORS</div>' + trend.map(row).join('') +
-    '<div class="grp">OSCILLATORS</div>' + osc.map(row).join(''), 'trade', true);
-  sheetFoot('<button class="delall" id="indDelAll">' + ICON.trash + ' Delete all</button>');
-  $('#indDelAll').onclick = () => { st.inds = []; save(); buildInd(); openIndicators(); };
+  const all = Object.keys(DEFS);
+  openSheet('Indicators <small class="tcount">' + all.length + ' studies · ' + st.inds.length + ' added</small>',
+    tSearch('iq', 'Search indicators…', iQ) +
+    '<div class="tchips">' + ICAT.map(([k, l]) => '<button data-icat="' + k + '" class="' + (k === iCat ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    (st.inds.length ? '<div class="tgrp">ADDED (' + st.inds.length + ')</div>' + st.inds.map(i => '<div class="tadded"><span class="tic" style="color:' + i.c[0] + '">' + iIco(i.k) + '</span><button class="tn lnk" data-iedit="' + i.id + '">' + esc(DEFS[i.k].name) + ' <small>' + iParams(i) + '</small></button>' +
+      '<button class="ib' + (i.hide ? ' off' : '') + '" data-ihide="' + i.id + '" title="' + (i.hide ? 'Show' : 'Hide') + '">' + EYE(!i.hide) + '</button><button class="ib" data-iedit="' + i.id + '" title="Settings">' + GEAR + '</button><button class="ib" data-idel="' + i.id + '" title="Remove">' + ICON.trash + '</button></div>').join('') : '') +
+    '<div id="ilist"></div><p class="tfoot">Select a study to see its guide and settings.</p>', 'trade');
+  $('#sheet').classList.add('tools');
+  const row = k => '<div class="ttool" data-ik="' + k + '" role="button" tabindex="0"><span class="tic">' + iIco(k) + '</span><span class="tt"><b>' + esc(DEFS[k].name) + '</b><small>' + esc((IDESC[k] || [''])[0]) + '</small></span><button class="tadd" data-iadd="' + k + '">Add</button></div>';
+  const draw = () => {
+    const q = iQ.toLowerCase(), ks = all.filter(k => (iCat === 'all' || igrp(k) === iCat) && (!q || (DEFS[k].name + ' ' + (IDESC[k] || [''])[0]).toLowerCase().includes(q))).sort((a, b) => DEFS[a].name.localeCompare(DEFS[b].name));
+    $('#ilist').innerHTML = (iCat === 'all' && !q ? '<div class="tgrp">POPULAR</div>' + IPOP.map(row).join('') + '<div class="tgrp">ALL STUDIES</div>' : '<div class="tgrp">' + ks.length + ' STUDIES</div>') + (ks.map(row).join('') || '<p class="empty sm">Nothing found</p>');
+  };
+  draw();
+  if (st.inds.length) { sheetFoot('<button class="delall" id="indDelAll">' + ICON.trash + ' Remove all indicators</button>'); $('#indDelAll').onclick = () => { st.inds = []; save(); buildInd(); openIndicators(); }; }
+  $('#iq').oninput = e => { iQ = e.target.value; draw(); };
   $('#sheetBody').onclick = e => {
-    const a = e.target.closest('[data-ik]'); if (a) return indSettings(a.dataset.ik);
-    const ed = e.target.closest('[data-iedit]'); if (ed) { const inst = st.inds.find(i => i.id === ed.dataset.iedit); if (inst) indSettings(inst.k, inst); return; }
+    const c = e.target.closest('[data-icat]'); if (c) { iCat = c.dataset.icat; $('#sheetBody').querySelectorAll('[data-icat]').forEach(x => x.classList.toggle('on', x === c)); draw(); return; }
+    const ad = e.target.closest('[data-iadd]'); if (ad) return indSettings(ad.dataset.iadd, null, 'inputs');
+    const a = e.target.closest('[data-ik]'); if (a) return indSettings(a.dataset.ik, null, 'how');
+    const h = e.target.closest('[data-ihide]'); if (h) { const i = st.inds.find(x => x.id === h.dataset.ihide); i.hide = !i.hide; save(); buildInd(); return openIndicators(); }
+    const ed = e.target.closest('[data-iedit]'); if (ed) { const inst = st.inds.find(i => i.id === ed.dataset.iedit); if (inst) indSettings(inst.k, inst, 'inputs'); return; }
     const d = e.target.closest('[data-idel]'); if (d) { st.inds = st.inds.filter(i => i.id !== d.dataset.idel); save(); buildInd(); openIndicators(); }
   };
 }
-function indSettings(k, inst) {
-  const d = DEFS[k]; const p = inst ? inst.p : Object.fromEntries(d.params.map(x => [x.k, x.def])); const cols = inst ? inst.c.slice() : d.colors.slice();
-  openModal('<div class="mh"><b>' + esc(d.name) + '</b><button class="x" data-mclose aria-label="Close">✕</button></div>' +
-    d.params.map(x => x.opts
+function indSettings(k, inst, tab) {
+  const d = DEFS[k], def = Object.fromEntries(d.params.map(x => [x.k, x.def]));
+  let p = Object.assign({}, inst ? inst.p : def), cols = inst ? inst.c.slice() : d.colors.slice(); tab = tab || 'inputs';
+  const ds = IDESC[k] || ['', []];
+  const body = () => tab === 'how'
+    ? '<p class="ihow">' + esc(ds[0]) + '.</p><div class="tgrp">HOW TO READ IT</div><ul class="ilist">' + ds[1].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' + (d.group === 'osc' ? '<p class="mnote">Shown in its own panel below the chart.</p>' : '<p class="mnote">Drawn on the price chart.</p>') + '<p class="mnote">No indicator predicts the future. Use it as one input, not as a signal on its own.</p>'
+    : tab === 'inputs' ? (d.params.length ? d.params.map(x => x.opts
       ? '<label class="ofld"><span>' + x.label + '</span><select data-pk="' + x.k + '">' + x.opts.map(([v, l]) => '<option value="' + v + '"' + (p[x.k] === v ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>'
-      : '<label class="ofld"><span>' + x.label + '</span><input data-pk="' + x.k + '" type="number" inputmode="decimal" min="' + x.min + '" max="' + x.max + '" step="' + x.step + '" value="' + p[x.k] + '"></label>').join('') +
-    '<div class="ofld static"><span>Colors</span><div class="cols">' + cols.map((c, i) => '<input type="color" data-ci="' + i + '" value="' + c + '" aria-label="Color ' + (i + 1) + '">').join('') + '</div></div>' +
-    (d.group === 'osc' ? '<p class="mnote">Shown in a separate panel below the chart.</p>' : '') +
-    '<button class="btnp" id="indSave">' + (inst ? 'Save' : 'Add') + '</button>');
-  $('#indSave').onclick = () => {
-    const np = {}; let ok = true;
-    d.params.forEach(x => { const el = document.querySelector('[data-pk="' + x.k + '"]'); if (x.opts) np[x.k] = el.value; else { const v = parseFloat(el.value); if (!isFinite(v) || v < x.min || v > x.max) ok = false; np[x.k] = x.step >= 1 ? Math.round(v) : v; } });
-    if (!ok) return toast('Check the values', '', 'loss');
-    const nc = [...document.querySelectorAll('[data-ci]')].map(el => el.value);
-    if (inst) { inst.p = np; inst.c = nc; } else { if (st.inds.length >= 10) return toast('Up to 10 indicators', '', ''); st.inds.push({ id: uid(), k, p: np, c: nc }); }
-    save(); buildInd(); fitRecent(); closeModal(); closeSheet();
+      : '<div class="istep"><span>' + x.label + '</span><button data-st="-" data-sk="' + x.k + '">−</button><input data-pk="' + x.k + '" type="number" inputmode="decimal" min="' + x.min + '" max="' + x.max + '" step="' + x.step + '" value="' + p[x.k] + '"><button data-st="+" data-sk="' + x.k + '">+</button></div>').join('') : '<p class="mnote">This study has no inputs.</p>')
+    : '<div class="istyle">' + cols.map((c, i) => '<label><span>Line ' + (i + 1) + '</span><input type="color" data-ci="' + i + '" value="' + c + '"></label>').join('') + '</div>';
+  const grab = () => { document.querySelectorAll('[data-pk]').forEach(el => { const x = d.params.find(q => q.k === el.dataset.pk); p[x.k] = x.opts ? el.value : parseFloat(el.value); }); document.querySelectorAll('[data-ci]').forEach(el => { cols[+el.dataset.ci] = el.value; }); };
+  const render = () => {
+    openModal('<div class="idlg"><div class="mh"><b>' + (inst ? 'Edit ' : 'Add ') + esc(d.name) + (inst && iParams(inst) ? ' (' + iParams(inst) + ')' : '') + ' <em class="ibadge">' + { trend: 'Trend', vol: 'Volatility', mom: 'Momentum' }[igrp(k)] + '</em></b><button class="x" data-mclose aria-label="Close">✕</button></div>' +
+      '<div class="itabs">' + [['how', 'How to use'], ['inputs', 'Inputs'], ['style', 'Style']].map(([t, l]) => '<button data-itab="' + t + '" class="' + (t === tab ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+      '<div class="ibody">' + body() + '</div>' +
+      '<div class="ifoot"><button class="lnk2" id="indReset">Reset</button><span></span><button class="btng" data-mclose>Cancel</button><button class="btnp" id="indSave">' + (inst ? 'Apply' : 'Add') + '</button></div></div>');
+    const box = $('#modalBox');
+    box.querySelector('.itabs').onclick = e => { const b = e.target.closest('[data-itab]'); if (b) { grab(); tab = b.dataset.itab; render(); } };
+    box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const x = d.params.find(q => q.k === b.dataset.sk), el = box.querySelector('[data-pk="' + x.k + '"]'); const v = Math.min(x.max, Math.max(x.min, (parseFloat(el.value) || x.def) + (b.dataset.st === '+' ? 1 : -1) * x.step)); el.value = x.step >= 1 ? Math.round(v) : +v.toFixed(4); });
+    $('#indReset').onclick = () => { p = Object.assign({}, def); cols = d.colors.slice(); render(); };
+    $('#indSave').onclick = () => {
+      grab(); const np = {}; let ok = true;
+      d.params.forEach(x => { if (x.opts) np[x.k] = p[x.k]; else { const v = p[x.k]; if (!isFinite(v) || v < x.min || v > x.max) ok = false; np[x.k] = x.step >= 1 ? Math.round(v) : v; } });
+      if (!ok) return toast('Check the values', '', 'loss');
+      if (inst) { inst.p = np; inst.c = cols.slice(); } else { if (st.inds.length >= 10) return toast('Up to 10 indicators', '', ''); st.inds.push({ id: uid(), k, p: np, c: cols.slice() }); }
+      save(); buildInd(); closeModal(); if (!$('#sheet').hidden && $('#sheet').classList.contains('tools')) openIndicators();
+    };
   };
+  render();
 }
 
 // ---------- pair picker ----------
