@@ -1525,3 +1525,21 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
 button,a,input,.prow,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .buy,.sell{transition:transform .08s ease,filter .08s ease}
 .buy:active,.sell:active{transform:scale(.97);filter:brightness(1.1)}
+/* deposit methods (coming soon) */
+.pmtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.pmtabs button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 4px;border-radius:12px;background:var(--surf2);border:1px solid transparent;color:var(--muted);font-size:12px;font-weight:700}
+.pmtabs button.on{background:linear-gradient(135deg,#1E7BFF,#3D5AFE);color:#fff;box-shadow:0 6px 16px -6px rgba(30,123,255,.7)}
+[data-theme=light] .pmtabs button:not(.on){background:#F3F4F6}
+.pmsoon{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;background:rgba(232,161,58,.12);border:1px solid rgba(232,161,58,.35);color:var(--text);font-size:13px;margin-bottom:4px}
+.pmsoon svg{color:#E8A13A;flex:none}
+.pml{display:flex;flex-direction:column;gap:8px}
+.pml button{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;background:var(--surf2);text-align:left;width:100%;border:1px solid transparent}
+[data-theme=light] .pml button{background:#fff;border-color:#E5E7EB}
+.pml span{flex:1;min-width:0;display:flex;flex-direction:column}.pml b{font-size:15px}.pml small{color:var(--muted);font-size:12.5px}
+.pml em{font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.3px;color:#E8A13A;background:rgba(232,161,58,.14);border-radius:20px;padding:4px 9px;flex:none;text-transform:uppercase}
+.pmi{position:relative;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:13px;flex:none;letter-spacing:-.3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.pmc{background:#fff}.pmc img{width:40px;height:40px;border-radius:50%}
+.pmu{background:#26A17B;color:#fff}.pmu b{font-size:20px;font-weight:900}
+.pmi u{position:absolute;right:-2px;bottom:-2px;width:15px;height:15px;border-radius:50%;border:2px solid var(--surf2)}
+[data-theme=light] .pmi u{border-color:#fff}
+.pmmc{background:#1B1B1B}.pmmc b{position:absolute;width:17px;height:17px;border-radius:50%;top:11.5px;left:6px;background:#EB001B}.pmmc b+b{left:17px;background:#F79E1B;opacity:.9}

@@ -1500,15 +1500,38 @@ const DEP_M = [
   { k: 'usdt', n: 'USDT (TRC20)', d: 'Crypto wallet', ic: '₮' },
   { k: 'card', n: 'Bank card', d: 'Visa, Mastercard, RuPay', ic: '▭' },
   { k: 'bank', n: 'Net banking', d: 'All major banks', ic: '⌂' }];
+const PM_I = { pop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>', epay: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h13"/></svg>', crypto: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9z"/></svg>', card: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>', info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>' };
+const PM_T = { pop: 'Popular', epay: 'E-pay', crypto: 'Crypto', card: 'Cards & bank' };
+const pmT = (t, bg, fg) => '<i class="pmi" style="background:' + bg + ';color:' + (fg || '#fff') + '">' + t + '</i>';
+const pmC = (c, sub) => '<i class="pmi pmc"><img src="assets/coins/' + c + '.svg" alt="">' + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
+const pmU = sub => '<i class="pmi pmu"><b>₮</b>' + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
+const PMS = [
+  ['UPI', pmT('UPI', '#fff', '#1F6E43'), 9, 'pop epay'], ['PhonePe', pmT('Pe', '#5F259F'), 10, 'pop epay'], ['Google Pay', pmT('G', '#fff', '#4285F4'), 10, 'pop epay'],
+  ['Paytm', pmT('pay', '#fff', '#0B2E6F'), 10, 'pop epay'], ['IMPS', pmT('IMPS', '#0E7C86'), 10, 'pop card'], ['Binance Pay', pmC('bnb'), 10, 'pop crypto'],
+  ['USDT (TRC-20)', pmU('#E2231A'), 10, 'pop crypto'], ['USDT (BEP-20)', pmU('#F0B90B'), 10, 'pop crypto'], ['UPI (Intent)', pmT('UPI', '#fff', '#C2410C'), 9, 'pop'],
+  ['Amazon Pay', pmT('a', '#232F3E', '#FF9900'), 10, 'epay'], ['MobiKwik', pmT('MK', '#1F4FB0'), 10, 'epay'], ['Skrill', pmT('S', '#862165'), 10, 'epay'],
+  ['Neteller', pmT('N', '#83BA3B'), 10, 'epay'], ['Perfect Money', pmT('PM', '#D7262E'), 10, 'epay'], ['AdvCash', pmT('A', '#1F9D55'), 10, 'epay'],
+  ['Payeer', pmT('P', '#2B8BD9'), 10, 'epay'], ['Jeton', pmT('J', '#F2622E'), 10, 'epay'],
+  ['USDT (ERC-20)', pmU('#627EEA'), 20, 'crypto'], ['USDC', pmT('$', '#2775CA'), 10, 'crypto'], ['Bitcoin', pmC('btc'), 20, 'crypto'], ['Ethereum', pmC('eth'), 20, 'crypto'],
+  ['BNB', pmC('bnb'), 10, 'crypto'], ['TRON (TRX)', pmC('trx'), 10, 'crypto'], ['Litecoin', pmC('ltc'), 10, 'crypto'], ['Solana', pmC('sol'), 10, 'crypto'],
+  ['XRP', pmC('xrp'), 10, 'crypto'], ['Dogecoin', pmC('doge'), 10, 'crypto'],
+  ['Visa', pmT('VISA', '#1A1F71'), 10, 'card'], ['Mastercard', '<i class="pmi pmmc"><b></b><b></b></i>', 10, 'card'], ['RuPay', pmT('Ru', '#fff', '#097A44'), 10, 'card'],
+  ['Net banking', pmT('⌂', '#334155'), 10, 'card'], ['NEFT / RTGS', pmT('NEFT', '#475569'), 10, 'card']];
+function openDepList(tab) {
+  const minB = C().start >= 100000 ? 1000 : 10, rows = PMS.filter(x => x[3].split(' ').includes(tab));
+  openSheet('Deposit · ' + (isLive() ? 'Live' : 'Demo'),
+    '<div class="pmtabs">' + Object.keys(PM_T).map(k => '<button data-pt="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + PM_I[k] + PM_T[k] + '</button>').join('') + '</div>' +
+    '<div class="pmsoon">' + PM_I.info + '<span>Payments are not live yet. These methods are <b>coming soon</b>.</span></div>' +
+    '<div class="grp">' + PM_T[tab].toUpperCase() + ' (' + rows.length + ')</div><div class="pml">' +
+    rows.map(x => '<button data-pm="' + x[0] + '">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + money0(minB * x[2] / 10) + '</small></span><em>Coming soon</em></button>').join('') + '</div>' +
+    '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
+  $('#sheetBody').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => openDepList(b.dataset.pt));
+  $('#sheetBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => toast(b.dataset.pm + ' — coming soon', 'Deposits are not live yet', ''));
+}
 function openDeposit(step, m, amt) {
   const pre = C().start >= 100000 ? [10000, 25000, 50000, 100000] : [100, 250, 500, 1000];
   const ban = '<div class="depdemo">PROTOTYPE — payment details are samples. Do not send real money. Approved amounts go to your ' + (isLive() ? 'Live (prototype)' : 'Demo') + ' account.</div>';
-  if (!step) {
-    openSheet('Deposit · ' + (isLive() ? 'Live' : 'Demo'), ban + '<div class="grp">CHOOSE METHOD</div><div class="depm">' + DEP_M.map(x => '<button data-dm="' + x.k + '"><i>' + x.ic + '</i><span><b>' + x.n + '</b><small>' + x.d + '</small></span><em>›</em></button>').join('') + '</div>' +
-      '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
-    $('#sheetBody').querySelectorAll('[data-dm]').forEach(b => b.onclick = () => openDeposit(2, b.dataset.dm, pre[1]));
-    return;
-  }
+  if (!step) return openDepList('pop');
   const M = DEP_M.find(x => x.k === m);
   if (step === 2) {
     openSheet('Deposit · ' + M.n, ban + '<div class="grp">AMOUNT</div><div class="depa">' + pre.map(v => '<button data-da="' + v + '"' + (v === amt ? ' class="on"' : '') + '>' + money0(v) + '</button>').join('') + '</div>' +
