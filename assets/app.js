@@ -89,9 +89,9 @@ function switchAcct(to) {
   st.balance = +o.balance || 0; st.trades = Array.isArray(o.trades) ? o.trades : []; st.pending = Array.isArray(o.pending) ? o.pending : []; st.cur = CUR[o.cur] ? o.cur : st.cur; st.acct = to;
   if (st.amt > C().max) st.amt = C().def;
   save(); closeAll(); updAcct(); updBal(); renderTrades(); updPendingUi(); try { refreshMarkers(); } catch (e) {}
-  toast(to === 'live' ? 'Switched to Live account (prototype)' : 'Switched to Demo account', to === 'live' ? 'Prototype: funds are added by admin, no real money.' : 'Virtual practice money.', 'win');
 }
-function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-ico').textContent = l ? 'L' : 'D'; $('#acctBtn .acc-k').textContent = l ? 'LIVE' : 'DEMO'; }
+function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-k').textContent = l ? 'LIVE' : 'DEMO'; updLvIco(); }
+function updLvIco() { try { const k = lvOf(), el = $('#acctBtn .acc-ico'); if (el.dataset.k == k) return; el.dataset.k = k; el.classList.add('lv'); el.innerHTML = lvIco(k, 24); el.title = 'Level ' + (k + 1) + ' · ' + LV[k].n; } catch (e) {} }
 if (!TFS.find(t => t[0] === st.tf)) st.tf = 60;
 if (!st.notes.length) st.notes.push({ t: Date.now(), title: 'Welcome to Bintex', body: 'Your demo account is ready with ' + CUR[st.cur].sym + CUR[st.cur].start.toLocaleString(CUR[st.cur].loc) + ' virtual money. Prices are live market data; trades are virtual.' });
 let dirty = true;
@@ -591,13 +591,14 @@ function drawOv() {
   // open trades on this pair: light zone on the winning side of the latest entry, flash on entry, exact entry badge
   const opn = st.trades.filter(t => t.status === 'open' && t.pair === st.pair);
   const lt = opn[0], ly0 = lt ? yOf(lt.open) : null;
-  if (lt && ly0 != null) {
-    const up = lt.dir === 'up', rgb = up ? '25,179,90' : '229,72,59';
+  const fxA = tradeFx && tradeFx.pair === st.pair && lt && lt.dir === tradeFx.dir ? Math.max(0, Math.min(1, (1000 - (now - tradeFx.t0)) / 300)) : 0;
+  if (lt && ly0 != null && fxA > 0) {
+    ctx.save(); ctx.globalAlpha = fxA; const up = lt.dir === 'up', rgb = up ? '25,179,90' : '229,72,59';
     const g = ctx.createLinearGradient(0, ly0, 0, up ? 0 : H0); g.addColorStop(0, 'rgba(' + rgb + ',' + (dark ? .2 : .14) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',.02)');
     ctx.fillStyle = g; if (up) ctx.fillRect(0, 0, W, ly0); else ctx.fillRect(0, ly0, W, H0 - ly0);
-    ctx.save(); ctx.strokeStyle = 'rgba(' + rgb + ',.7)'; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, ly0 + .5); ctx.lineTo(W, ly0 + .5); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(' + rgb + ',.7)'; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, ly0 + .5); ctx.lineTo(W, ly0 + .5); ctx.stroke(); ctx.restore(); ctx.restore();
   }
-  if (tradeFx && tradeFx.pair === st.pair) { const k = 1 - (now - tradeFx.t0) / 700; if (k > 0) { ctx.fillStyle = 'rgba(' + (tradeFx.dir === 'up' ? '25,179,90' : '229,72,59') + ',' + (.16 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H0); } else tradeFx = null; }
+  if (tradeFx && tradeFx.pair === st.pair) { const k = 1 - (now - tradeFx.t0) / 450; if (k > 0) { ctx.fillStyle = 'rgba(' + (tradeFx.dir === 'up' ? '25,179,90' : '229,72,59') + ',' + (.1 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H0); } else if (now - tradeFx.t0 > 1000) tradeFx = null; }
   const usedB = [];
   opn.slice().reverse().forEach(t => {
     const x1 = xOf(t.openT / 1000), x2 = xOf(t.closeT / 1000), y = yOf(t.open); if (x1 == null || x2 == null || y == null) return;
@@ -620,11 +621,9 @@ function drawOv() {
   resFx.forEach(r => {
     if (r.pair !== st.pair) return;
     const x = xOf(r.t / 1000), y = yOf(r.p); if (x == null || y == null) return;
-    const bw = 112, bh = 40, bx = Math.min(Math.max(4, x - bw - 6), W - bw - 4), by = Math.max(4, y - bh - 10);
-    ctx.fillStyle = r.profit > 0 ? '#19B35A' : r.profit < 0 ? '#E5483B' : '#6B7490';
-    ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 5); else ctx.rect(bx, by, bw, bh); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '700 9px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('RESULT (P/L)', bx + 9, by + 14);
-    ctx.fillStyle = '#fff'; ctx.font = '700 14px Inter, sans-serif'; ctx.fillText((r.profit > 0 ? '+' : '') + money(r.profit), bx + 9, by + 32);
+    const left = r.until - now; ctx.globalAlpha = Math.min(1, left / 300);
+    chip(ctx, (r.profit > 0 ? '+' : '') + money(r.profit), x - 8, Math.max(12, y - 16), r.profit > 0 ? '#19B35A' : r.profit < 0 ? '#E5483B' : '#6B7490', '#fff', 'right');
+    ctx.globalAlpha = 1;
   });
   ctx.restore();
   placeBar();
@@ -766,7 +765,7 @@ let resFx = [], resT = 0;
 function showResult(t) {
   if (st.hideRes) return;
   const profit = t.status === 'win' ? t.profit : t.status === 'loss' ? -t.amt : 0;
-  resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 7000 });
+  resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 2500 });
   const p = P[t.pair] || { name: t.pair, dp: 2, ico: ['#888', '?'] }, card = $('#resCard');
   card.innerHTML = '<button class="x" aria-label="Close">✕</button><div class="rh">' + ico(p, 18) + '<b>' + esc(p.name) + '</b><span>· ' + ms_((t.closeT - t.openT) / 1000) + '</span></div>' +
     '<div class="rp ' + (profit > 0 ? 'up' : profit < 0 ? 'dn' : '') + '">' + (profit > 0 ? '+' : '') + money(profit) + '</div>' +
@@ -864,7 +863,7 @@ function doPlace(dir) {
   if (m.price == null || Date.now() - m.ts > 30000) return toast('No live price', 'Waiting for market data for ' + p.name + '.', '');
   const amt = curAmt(); if (!canTrade(amt)) return;
   const t = openTrade(p.id, dir, amt, expiryTs());
-  if (st.tnotes) toast((dir === 'up' ? 'Buy ' : 'Sell ') + p.name, money(amt) + ' at ' + fmtP(t.open, p.dp), '');
+  if (st.tnotes) toast((dir === 'up' ? 'Buy ' : 'Sell ') + p.name + ' · ' + money(amt), '', dir === 'up' ? 'win' : 'loss', 1);
 }
 function otcHours(p) {
   if (!isOtc(p)) return '';
@@ -885,7 +884,7 @@ function checkPending() {
     changed = true;
     if (!canTrade(o.amt)) { note('Pending order cancelled', P[o.pair].name + ': not enough balance or limit reached'); return false; }
     openTrade(o.pair, o.dir, o.amt, now + o.dur * 1000);
-    toast('Pending order opened', (o.dir === 'up' ? 'Buy ' : 'Sell ') + P[o.pair].name + ' at ' + fmtP(m.price, P[o.pair].dp), 'win');
+    toast('Pending order opened · ' + P[o.pair].name, '', 'win', 1);
     return false;
   });
   if (changed) { save(); renderTrades(); updPendingUi(); }
@@ -903,7 +902,7 @@ function settle() {
     st.balance = Math.round(st.balance * 100) / 100;
     const p = P[t.pair];
     const title = t.status === 'win' ? 'Profit +' + money(t.profit) : t.status === 'loss' ? 'Loss ' + money(-t.amt) : 'Refund — same price';
-    if (st.tnotes && !st.hideRes) toast(p.name + ': ' + title, fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp), t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '');
+    if (st.tnotes && !st.hideRes) toast(p.name + ': ' + title, '', t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '', 1);
     note(p.name + ': ' + title, (t.dir === 'up' ? 'Buy ' : 'Sell ') + money(t.amt) + ' · ' + fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp));
     beep(t.status); changed = true; showResult(t);
   });
@@ -934,7 +933,7 @@ function beep(kind) {
 }
 
 // ---------- UI basics ----------
-function updBal() { $('#balance').textContent = st.hideBal ? '••••••' : money(st.balance); updPayout(); if (!$('#acctDrop').hidden) renderDrop(); }
+function updBal() { $('#balance').textContent = st.hideBal ? '••••••' : money(st.balance); updLvIco(); updPayout(); if (!$('#acctDrop').hidden) renderDrop(); }
 function updPayout() {
   const p = P[st.pair], a = curAmt(), dur = (expiryTs() - Date.now()) / 1000, pay = payFor(p, dur);
   $('#pPay').textContent = pay + '%';
@@ -945,10 +944,11 @@ function updPayout() {
   $('#timeLbl').textContent = tr(st.timerMode === 'timer' ? 'Timer' : 'Time');
   $('#timeBtn').textContent = st.timerMode === 'timer' ? hms(st.timer) : hm(new Date(expiryTs()));
 }
-function toast(title, body, kind) {
-  const d = document.createElement('div'); d.className = 'toast ' + (kind || '');
+function toast(title, body, kind, quick) {
+  const d = document.createElement('div'); d.className = 'toast ' + (kind || '') + (quick ? ' mini' : '');
   d.innerHTML = '<b>' + esc(title) + '</b>' + (body ? '<span>' + esc(body) + '</span>' : '');
-  const box = $('#toasts'); box.appendChild(d); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => d.remove(), 3200);
+  const box = $('#toasts'); box.appendChild(d); while (box.children.length > 2) box.firstChild.remove();
+  const life = quick ? 700 : 2200; setTimeout(() => d.classList.add('out'), life); setTimeout(() => d.remove(), life + 220);
 }
 
 // full-page sheet
@@ -1340,13 +1340,20 @@ document.addEventListener('click', e => { const r = e.target.closest('[data-tx]'
 // ---------- account dropdown ----------
 function renderDrop() {
   const d = $('#acctDrop');
-  const lk = lvOf(); d.innerHTML = '<div class="dd-h"><button class="lvbtn" id="lvBtn">' + lvIco(lk, 34) + '<div><small>L' + (lk + 1) + ' · ' + LV[lk].n.toUpperCase() + ':</small><b>' + (LV[lk].b ? '+' + LV[lk].b + '% profit' : 'Base profit') + '</b></div></button><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button></div>' +
+  const lk = lvOf(), nx = LV[lk + 1], prog = nx ? Math.max(0, Math.min(100, (st.balance - lvMin(lk)) / (lvMin(lk + 1) - lvMin(lk)) * 100)) : 100;
+  const MI = (id, t, svg) => '<button id="' + id + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg>' + t + '</button>';
+  const menu = '<nav class="dd-menu">' + MI('ddDep', 'Deposit', '<path d="M12 5v14M5 12h14"/>') + MI('ddWd', 'Withdrawal', '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 13v5a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-5"/>') + MI('ddPay', 'Payments', '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/>') + MI('ddTr', 'Trades', '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/>') + MI('ddMe', 'My account', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>') + '<i class="dd-sep"></i>' + MI('ddOut', 'Log out', '<path d="M10 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/>') + '</nav>';
+  d.innerHTML = '<div class="dd-main"><div class="dd-h" style="--c:' + LV[lk].c + '"><button class="lvbtn" id="lvBtn">' + lvIco(lk, 34) + '<div><small>L' + (lk + 1) + ' · ' + LV[lk].n.toUpperCase() + ':</small><b>' + (LV[lk].b ? '+' + LV[lk].b + '% profit' : 'Base profit') + '</b></div></button><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button></div>' +
+    '<div class="dd-lvp"><i style="width:' + prog.toFixed(1) + '%;background:' + LV[lk].c + '"></i></div><small class="dd-lvn">' + (nx ? money0(Math.max(0, lvMin(lk + 1) - st.balance)) + ' to ' + nx.n + ' (+' + nx.b + '%)' : 'Top level reached') + '</small>' +
     '<div class="dd-mail">' + esc(session.email) + '</div><div class="dd-id">ID: ' + esc(me.id) + '</div>' +
     '<div class="dd-cur">Currency: <b>' + st.cur + '</b> <button class="chip" id="curBtn">CHANGE</button></div>' +
     (() => { const L = isLive(), lb = L ? st.balance : +st.other.balance || 0, lc = L ? st.cur : st.other.cur, db = L ? +st.other.balance || 0 : st.balance, dc = L ? st.other.cur : st.cur, hb = v => st.hideBal ? '••••••' : v;
       return '<div class="dd-acc"><div class="rad' + (L ? ' on' : '') + '" id="liveAcc"><i></i><div><span>Live Account <em class="proto">PROTOTYPE</em></span><b>' + hb(money(lb, lc)) + '</b><small>Funds are added by admin. No real money.</small></div></div></div>' +
       '<div class="dd-acc"><div class="rad' + (L ? '' : ' on') + '" id="demoAcc"><i></i><div><span>Demo Account' + (L ? '' : ' <button class="ib" id="editBal" aria-label="Edit demo balance">' + ICON.edit + '</button>') + '</span><b>' + hb(money(db, dc)) + (L ? '' : ' <button class="ib" id="refillBtn" aria-label="Refill demo balance">' + ICON.refresh + '</button>') + '</b>' +
-      '<small>' + (st.limit ? 'Daily loss limit: ' + money0(st.limit) + ' (used ' + money0(Math.max(0, todayLoss())) + ')' : 'The daily limit is not set') + '</small><button class="lnk2" id="limitBtn">' + (st.limit ? 'CHANGE LIMIT' : 'SET LIMIT') + '</button></div></div></div>'; })();
+      '<small>' + (st.limit ? 'Daily loss limit: ' + money0(st.limit) + ' (used ' + money0(Math.max(0, todayLoss())) + ')' : 'The daily limit is not set') + '</small><button class="lnk2" id="limitBtn">' + (st.limit ? 'CHANGE LIMIT' : 'SET LIMIT') + '</button></div></div></div>'; })() + '</div>' + menu;
+  const go = f => e => { e.stopPropagation(); closeAll(); f(); };
+  $('#ddDep').onclick = go(openDeposit); $('#ddWd').onclick = go(() => $('#wdrBtn').onclick()); $('#ddPay').onclick = go(() => openAccount('payments'));
+  $('#ddTr').onclick = go(() => openAccount('trades')); $('#ddMe').onclick = go(() => openAccount('account')); $('#ddOut').onclick = go(logout);
   $('#eyeBtn').onclick = e => { e.stopPropagation(); st.hideBal = !st.hideBal; save(); updBal(); };
   $('#lvBtn').onclick = e => { e.stopPropagation(); closeAll(); openLevels(); };
   $('#curBtn').onclick = e => { e.stopPropagation(); closeAll(); openCurrency(); };
