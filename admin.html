@@ -175,7 +175,7 @@ function card(p) {
 let view = 'otc', memT = 0;
 function dash() {
   app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><button class="btn g sm" id="pw">Password</button><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules</button></div><div class="wrap" id="body"></div>';
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button></div><div class="wrap" id="body"></div>';
   document.getElementById('out').onclick = () => { sessionStorage.removeItem(CRED); cred = null; clearInterval(memT); start(); };
   document.getElementById('pw').onclick = changePw;
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
@@ -356,6 +356,15 @@ async function loadNt() {
 async function rulesView() {
   const b = document.getElementById('body');
   b.innerHTML = '<div class="note">Members must accept these rules when they create an account. They are shown at <a href="rules.html" target="_blank" style="color:#8FB8FF">rules.html</a>.</div><textarea id="rt" rows="18" style="width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px;font:14px/1.6 Inter,sans-serif;color:var(--text)">Loading…</textarea><div class="acts" style="max-width:320px"><button class="btn" id="rs">Save rules</button></div><div class="msg" id="rm"></div>';
+  b.insertAdjacentHTML('afterbegin', '<div class="note" style="margin-bottom:10px"><b>Social links</b> — shown in the app under More → Join us. Leave empty to hide.</div>' +
+    '<div style="display:grid;gap:8px;margin-bottom:8px"><label style="display:grid;gap:4px"><small>Telegram channel (https://t.me/…)</small><input id="sTg" placeholder="https://t.me/yourchannel" style="background:var(--card2);border:1px solid var(--line);border-radius:8px;color:inherit;padding:10px"></label>' +
+    '<label style="display:grid;gap:4px"><small>Instagram (https://instagram.com/…)</small><input id="sIg" placeholder="https://instagram.com/yourname" style="background:var(--card2);border:1px solid var(--line);border-radius:8px;color:inherit;padding:10px"></label></div>' +
+    '<button class="btn" id="sSave">Save links</button> <span id="sMsg" class="msg"></span><hr style="border:0;border-top:1px solid var(--line);margin:16px 0">');
+  try { const r = await O.sbGet('bx_site?k=in.(tg,ig)&select=k,v'); r.forEach(x => { const el = document.getElementById(x.k === 'tg' ? 'sTg' : 'sIg'); if (el) el.value = x.v || ''; }); } catch (e) {}
+  document.getElementById('sSave').onclick = async () => {
+    const x = await call('bx_admin_social_save', { u: cred.u, p: cred.p, tg: document.getElementById('sTg').value, ig: document.getElementById('sIg').value });
+    const m = document.getElementById('sMsg'); m.textContent = x.ok ? 'Saved.' : x.error; m.className = 'msg ' + (x.ok ? 'ok' : 'err');
+  };
   try { const r = await O.sbGet('bx_site?k=eq.rules&select=v'); document.getElementById('rt').value = r[0] ? r[0].v : ''; } catch (e) { document.getElementById('rt').value = ''; }
   document.getElementById('rs').onclick = async () => {
     const x = await call('bx_admin_rules_save', { u: cred.u, p: cred.p, txt: document.getElementById('rt').value });

@@ -1690,11 +1690,25 @@ function openMore() {
   const nN = notices.filter(n => ntT(n) > st.readAt).length;
   openSheet('More <button class="mbell" id="mBell" aria-label="Notifications"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>' + (nN ? '<i>' + nN + '</i>' : '') + '</button>',
     '<div class="mxl">' + row('mAnalytics', 'Analytics', 'Win rate, profit and charts', 'analytics') + row('mTop', 'TOP', 'Best traders today', 'top') + row('mSignals', 'Signals', 'Ideas for the current pair', 'signals') + row('mWallet', 'Deposit &amp; withdrawal', 'Balance, payments and history', 'pay') + '</div>' +
-    '<div class="mxf"><button id="mSet">Settings</button><button id="mOut">Log out</button></div>', 'more');
+    '<div class="mxf"><button id="mSet">Settings</button><button id="mOut">Log out</button></div>' +
+    '<button class="mxjoin" id="mJoin"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.6-.8L3 20.5l1.6-4.6A8 8 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>Join us</button>', 'more');
   $('#mBell').onclick = openBell;
   $('#mAnalytics').onclick = () => openAccount('analytics'); $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
   $('#mWallet').onclick = () => isDesk() ? openAccount('payments') : openPayments();
-  $('#mSet').onclick = openSettings; $('#mOut').onclick = logout;
+  $('#mSet').onclick = openSettings; $('#mOut').onclick = logout; $('#mJoin').onclick = openJoin;
+}
+let socialLinks = null;
+async function openJoin() {
+  const IG = '<svg width="22" height="22" viewBox="0 0 24 24"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FEDA75"/><stop offset=".35" stop-color="#FA7E1E"/><stop offset=".6" stop-color="#D62976"/><stop offset="1" stop-color="#4F5BD5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igg)"/><rect x="6.5" y="6.5" width="11" height="11" rx="3.5" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.6" cy="7.4" r="1" fill="#fff"/></svg>';
+  const TG = '<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#229ED9"/><path d="M6.4 11.6l9.6-3.9c.5-.2.9.1.8.8l-1.6 7.6c-.1.5-.5.7-.9.4l-2.5-1.8-1.2 1.2c-.1.1-.3.2-.5.2l.2-2.6 4.6-4.2c.2-.2 0-.3-.3-.1l-5.7 3.6-2.4-.8c-.5-.1-.5-.5.1-.7z" fill="#fff"/></svg>';
+  const card = (id, ic, t, sub) => '<a class="jn" id="' + id + '" target="_blank" rel="noopener">' + ic + '<span><b>' + t + '</b><small>' + sub + '</small></span><svg class="jc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></a>';
+  openSheet('Join us', '<div class="jw"><div class="jhero"><div class="jart"><i></i><i></i><i></i><i></i><i></i><span>bx</span></div><h3>Stay connected with Bintex</h3><p>News, market ideas and updates — follow us so you never miss anything.</p></div>' +
+    card('jTg', TG, 'Telegram channel', 'Daily updates and announcements') + card('jIg', IG, 'Instagram', 'Tips, reels and highlights') + '<p class="jsoon" id="jSoon" hidden>Links coming soon.</p></div>', 'more');
+  const set = () => { const L = socialLinks || {}; let any = 0;
+    [['jTg', L.tg], ['jIg', L.ig]].forEach(([id, u]) => { const a = $('#' + id); if (!a) return; if (u && /^https:\/\//.test(u)) { a.href = u; a.hidden = false; any = 1; } else a.hidden = true; });
+    const so = $('#jSoon'); if (so) so.hidden = !!any; };
+  set();
+  try { const r = await BXS.get('bx_site?k=in.(tg,ig)&select=k,v'); socialLinks = {}; r.forEach(x => socialLinks[x.k] = x.v); set(); } catch (e) { set(); }
 }
 function openTradesPage() { openSheet('Trades', '<div class="grp">PENDING (' + st.pending.length + ')</div>' + (st.pending.length ? tradesHtml('pending') : '<p class="empty sm">No pending orders</p>') + '<div class="grp">TRADES</div>' + tradesHtml('trades'), 'more'); curView = 'more-trades'; }
 function openMarket() {

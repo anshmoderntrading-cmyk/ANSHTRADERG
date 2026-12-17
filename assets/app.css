@@ -1473,3 +1473,50 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
 .toolpanel .tp.on:hover,[data-theme=light] .toolpanel .tp.on,[data-theme=light] .toolpanel .tp.on:hover{background:linear-gradient(135deg,#2D9BFF,#1E6FF0)!important;color:#fff!important}
 [data-theme=light] .toolpanel #tpClose{color:#4B5570!important}
 .dgrip{touch-action:none;width:24px!important;align-self:stretch}.dbar.dragging{opacity:.85;cursor:grabbing}.dbar.dragging .dgrip{cursor:grabbing}
+
+/* mobile: Help and More fill the screen with bigger tiles */
+@media (max-width:899px){
+  .hx-wrap{min-height:100%;gap:16px}
+  .hx-top{padding:22px 18px}.hx-top b{font-size:20px}.hx-top small{font-size:14px}
+  .hx-list{gap:12px}
+  .hx{padding:30px 12px 26px;gap:6px;border-radius:16px}
+  .hxi{width:60px;height:60px;border-radius:16px;margin-bottom:8px}.hxi svg{width:30px;height:30px}
+  .hx b{font-size:17px}.hx small{font-size:13px}
+  .hx-ask{padding:26px 14px;gap:8px;border-radius:16px;margin-top:auto}
+  .hx-q{width:44px;height:44px;font-size:21px}.hx-ask p{font-size:14.5px}.hx-link{font-size:16px}
+  .mxl{gap:10px}
+  .mx{padding:16px 14px;border-radius:14px;background:color-mix(in srgb,var(--blue) 5%,var(--surf));border:1px solid var(--line)}
+  .mxi{width:46px;height:46px;border-radius:13px}.mxi svg{width:24px;height:24px}
+  .mxt b{font-size:16.5px}.mxt small{font-size:13px}
+  .mxf button{padding:13px;font-size:15px;border-radius:12px}
+}
+/* Join us */
+.mxjoin{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:12px;height:48px;border-radius:12px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);font-weight:700;font-size:15px}
+.mxjoin:hover{background:color-mix(in srgb,var(--blue) 22%,transparent)}
+@media (min-width:900px) and (min-height:541px){.mxjoin{height:38px;font-size:13.5px;margin-top:10px}}
+.jw{display:flex;flex-direction:column;gap:12px}
+.jhero{text-align:center;padding:22px 16px 18px;border-radius:16px;background:linear-gradient(160deg,color-mix(in srgb,var(--blue) 14%,var(--surf)),var(--surf));border:1px solid var(--line)}
+.jhero h3{margin:14px 0 6px;font-size:19px}.jhero p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.jart{position:relative;width:120px;height:84px;margin:0 auto;display:flex;align-items:flex-end;justify-content:center;gap:6px}
+.jart i{width:12px;border-radius:4px;background:linear-gradient(#2D9BFF,#1E6FF0);animation:jbar 1.6s ease-in-out infinite}
+.jart i:nth-child(1){height:30%}.jart i:nth-child(2){height:55%;animation-delay:.15s}.jart i:nth-child(3){height:40%;animation-delay:.3s}.jart i:nth-child(4){height:75%;animation-delay:.45s}.jart i:nth-child(5){height:95%;animation-delay:.6s}
+.jart span{position:absolute;right:-6px;top:-8px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#E5487A;color:#fff;font-weight:800;font-size:12px;box-shadow:0 6px 14px rgba(229,72,122,.4)}
+@keyframes jbar{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.8)}}
+.jart i{transform-origin:bottom}
+.jn{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surf);color:var(--text);text-decoration:none;transition:border-color .15s,transform .15s}
+[data-theme=light] .jn{background:#fff}
+.jn:hover{border-color:var(--blue);transform:translateY(-1px)}
+.jn[hidden]{display:none}
+.jn svg:first-child{width:36px;height:36px;flex:none}
+.jn span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.jn b{font-size:15.5px}.jn small{font-size:12.5px;color:var(--muted)}
+.jn .jc{color:var(--muted);flex:none}
+.jsoon{text-align:center;color:var(--muted);font-size:13.5px}
+
+/* no visible scrollbars anywhere (scrolling still works) */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* laptop: slightly smaller text in the trade panel and trade history */
+@media (min-width:900px) and (min-height:541px){
+  .panel>.row1,.panel>.fields,.panel>.pay,.panel>.bs,.panel>.desk-trades{zoom:.9}
+}
