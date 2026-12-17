@@ -1371,3 +1371,34 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
 .setp .st-bgi b{font-size:14px}.setp .st-bgi small{font-size:12px}
 .setp .st-mini{display:none}
 .setp .st-tone.t-twilight{color:var(--text)}
+
+/* small trade result pill */
+@media (min-width:900px){
+  .rescard.mini{width:auto;max-width:300px;display:flex;align-items:center;gap:8px;padding:7px 14px 7px 10px;border-radius:22px;font-size:13px;cursor:pointer;animation:sIn .18s ease;color:#fff}
+  .rescard.mini[hidden]{display:none}
+  .rescard.mini.up{background:#12873F}.rescard.mini.dn{background:#C73A2E}.rescard.mini.eq{background:#4B5570}
+  .rescard.mini .rp{font-weight:800;font-size:14px;margin:0;color:#fff!important}
+  .rescard.mini b{font-weight:600}
+}
+
+/* More panel: narrower, a bit bigger letters, lighter look */
+@media (min-width:900px) and (min-height:541px){
+  .sheet:has(.mxl){width:300px}
+  .mxl{gap:2px}
+  .mx{padding:9px 8px;gap:11px}
+  .mxi{width:34px;height:34px;border-radius:10px}.mxi svg{width:18px;height:18px}
+  .mxt b{font-size:14.5px;font-weight:600}.mxt small{display:none}
+  .mxc{width:14px;height:14px;opacity:.6}
+  .mxf{margin-top:12px;padding-top:10px}.mxf button{padding:8px;font-size:13px}
+}
+.mxt small{font-size:12.5px}
+
+/* rail footer: premium round buttons */
+@media (min-width:900px){
+  .nfoot{gap:6px!important;border-top:0!important;padding:10px 0 4px!important}
+  .nav .nfoot .nf{width:36px!important;height:36px!important;border-radius:50%!important;background:color-mix(in srgb,var(--blue) 9%,transparent)!important;color:var(--blue)!important;transition:transform .15s,background .15s,box-shadow .15s}
+  .nav .nfoot .nf:hover{background:var(--blue)!important;color:#fff!important;transform:translateY(-1px);box-shadow:0 6px 14px color-mix(in srgb,var(--blue) 35%,transparent)}
+  .nav .nfoot .nf.off{color:var(--muted)!important;background:color-mix(in srgb,var(--muted) 12%,transparent)!important}
+  .nav .nfoot .nf.on2{background:var(--blue)!important;color:#fff!important}
+}
+@media (min-width:900px){.rescard.mini b{color:#fff!important}}

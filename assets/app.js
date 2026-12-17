@@ -826,11 +826,10 @@ function showResult(t) {
   const profit = t.status === 'win' ? t.profit : t.status === 'loss' ? -t.amt : 0;
   resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 2500 });
   const p = P[t.pair] || { name: t.pair, dp: 2, ico: ['#888', '?'] }, card = $('#resCard');
-  card.innerHTML = '<button class="x" aria-label="Close">✕</button><div class="rh">' + ico(p, 18) + '<b>' + esc(p.name) + '</b><span>· ' + ms_((t.closeT - t.openT) / 1000) + '</span></div>' +
-    '<div class="rp ' + (profit > 0 ? 'up' : profit < 0 ? 'dn' : '') + '">' + (profit > 0 ? '+' : '') + money(profit) + '</div>' +
-    '<div class="rk"><span>Open</span><b>' + fmtP(t.open, p.dp) + '</b><span>Close</span><b>' + fmtP(t.close, p.dp) + '</b><span>' + (t.dir === 'up' ? 'Buy' : 'Sell') + '</span><b>' + money(t.amt) + '</b></div>';
-  card.hidden = false; card.querySelector('.x').onclick = () => card.hidden = true;
-  clearTimeout(resT); resT = setTimeout(() => card.hidden = true, 9000);
+  card.className = 'rescard mini ' + (profit > 0 ? 'up' : profit < 0 ? 'dn' : 'eq');
+  card.innerHTML = ico(p, 16) + '<b>' + esc(p.name.replace(/ \(OTC\)$/, '')) + '</b><span class="rp">' + (profit > 0 ? '+' : '') + money(profit) + '</span>';
+  card.hidden = false; card.onclick = () => card.hidden = true;
+  clearTimeout(resT); resT = setTimeout(() => card.hidden = true, 2500);
 }
 
 // ---------- desktop: pair tabs, chart tools, zoom, time −/+, pressure bar ----------
