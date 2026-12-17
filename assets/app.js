@@ -189,7 +189,7 @@ function mergeTrades(list, srv) {
 }
 async function srvSync() {
   const r = await BXS.rpc('bx_wallet_get', { tok: session.token });
-  if (!r.ok) { if (r.code === 'gone' || r.code === 'suspended') checkMe(); return false; }
+  if (!r.ok) { if (r.code === 'gone' || r.code === 'suspended' || r.code === 'geo') checkMe(); return false; }
   srvOff = r.now - Date.now();
   // trades opened before the server took over cannot be settled there: give their stake back once
   if (!srvReady) st.trades.forEach(t => { if (t.status === 'open' && !t.sid && !t.srvNew) { t.status = 'tie'; t.profit = 0; t.close = t.open; t.legacy = 1; } });
@@ -222,7 +222,7 @@ async function checkMe() {
   const r = await BXS.rpc('bx_me', { tok: session.token });
   if (r.ok && r.user) { if (r.user.id) me.id = r.user.id; const was = !!(st.verify || {}).email; st.verify = Object.assign(st.verify || {}, { email: !!r.user.email_verified }); if (!r.user.email_verified && st.vSent) emailCheck(true); else if (was !== st.verify.email) refreshProf(); }
   if (r.ok || r.net) return;
-  kickOut(r.code === 'suspended' ? r.error : 'Your session ended or the account was removed. Please log in again.');
+  kickOut(r.code === 'suspended' || r.code === 'geo' ? r.error : 'Your session ended or the account was removed. Please log in again.');
 }
 async function emailCheck(silent) {
   const r = await BXS.rpc('bx_email_check', { tok: session.token });
@@ -987,7 +987,7 @@ async function srvOpen(t) {
     const i = list.indexOf(t); if (i >= 0) list.splice(i, 1);
     if (acct === st.acct) st.balance = Math.round((st.balance + t.amt) * 100) / 100; else st.other.balance = Math.round(((+st.other.balance || 0) + t.amt) * 100) / 100;
     toast('Trade not opened', r.error || 'Try again.', 'loss'); save(); updBal(); renderTrades(); try { refreshMarkers(); } catch (e) {}
-    if (r.code === 'gone' || r.code === 'suspended') checkMe(); else srvSync();
+    if (r.code === 'gone' || r.code === 'suspended' || r.code === 'geo') checkMe(); else srvSync();
     return;
   }
   if (r.now) srvOff = r.now - Date.now();
@@ -1045,7 +1045,7 @@ function settle() {
   settling = true; lastSettle = now;
   BXS.fn('bx-trade', { a: 'settle', tok: session.token }).then(r => {
     settling = false;
-    if (!r.ok) { if (r.code === 'gone' || r.code === 'suspended') checkMe(); return; }
+    if (!r.ok) { if (r.code === 'gone' || r.code === 'suspended' || r.code === 'geo') checkMe(); return; }
     if (r.now) srvOff = r.now - Date.now();
     let ch = false;
     (r.settled || []).forEach(x => {

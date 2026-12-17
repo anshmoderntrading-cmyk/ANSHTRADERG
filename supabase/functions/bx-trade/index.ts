@@ -128,6 +128,9 @@ Deno.serve(async (req) => {
       const pair = String(b.pair || ""), now = Date.now();
       const [uid, o] = await Promise.all([rpc("bx_sess", { tok: b.tok }), /_OTC$/.test(pair) ? otcModel(pair) : Promise.resolve(null)]);
       if (uid == null) return json({ ok: false, code: "gone", error: "Session ended. Please log in again." });
+      // country block (Cloudflare sets cf-ipcountry; the browser cannot change it)
+      const cc = (req.headers.get("cf-ipcountry") || "").toUpperCase();
+      if (cc) { const d = await rpc("bx_geo_denied", { uid, cc }); if (d) return json({ ok: false, code: "geo", error: d === "T1" ? "Bintex cannot be used over Tor." : `Bintex is not available in your country (${d}).` }); }
       let price: number;
       if (o) {
         if (!isOpen(o.pair, new Date(now))) return json({ ok: false, error: "This market is closed right now" });

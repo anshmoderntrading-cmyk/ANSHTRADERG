@@ -51,6 +51,8 @@
   if (pin) { const q = new URLSearchParams(location.search); const v = q.get('promo') || q.get('lid'); if (v) { pin.value = v; document.getElementById('promoField').hidden = false; if (pb) pb.hidden = true; } }
 
   const note = document.getElementById('note');
+  // country check: show the message before anyone types
+  window.BXS && window.BXS.rpc('bx_geo_me', {}).then(g => { if (g && g.ok && g.blocked) { note.innerHTML = g.cc === 'T1' ? 'Bintex cannot be used over Tor.' : 'Bintex is not available in your country' + (g.cc ? ' (' + g.cc + ')' : '') + '.'; note.classList.add('on'); document.querySelectorAll('form button[type=submit], form .btn, form input').forEach(x => x.disabled = true); } });
   const showNote = () => { note.innerHTML = T[lang].notConnected; note.classList.add('on'); };
   document.querySelectorAll('.social button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); showNote(); }));
 
