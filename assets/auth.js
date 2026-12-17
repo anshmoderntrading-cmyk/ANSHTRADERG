@@ -13,32 +13,13 @@
       notConnected:"Google and Facebook sign-in are not available in demo mode. Please use email.",
       eExists:"An account with this email already exists. Log in instead.", eNoUser:"No account with this email on this device. Create one first.", eWrong:"Wrong password",
       risk:"Trading is risky. You can lose your money."
-    },
-    hi: {
-      back:"होम", loginTitle:"फिर से स्वागत है", loginSub:"Bintex पर नए हैं? <a href='register.html'>अकाउंट बनाएँ</a>",
-      regTitle:"अपना अकाउंट बनाएँ", regSub:"पहले से अकाउंट है? <a href='login.html'>लॉग इन करें</a>",
-      email:"ईमेल", password:"पासवर्ड", promo:"प्रोमो कोड", promoBtn:"+ प्रोमो कोड है?",
-      remember:"मुझे याद रखें", forgot:"पासवर्ड भूल गए?", signin:"लॉग इन", signup:"अकाउंट बनाएँ",
-      agree:"मैं 18+ हूँ और <a href='rules.html' target='_blank'>नियम</a> व <a href='rules.html#privacy' target='_blank'>प्राइवेसी पॉलिसी</a> स्वीकार करता/करती हूँ",
-      or:"या इससे जारी रखें", secure:"256-bit SSL से सुरक्षित",
-      eEmail:"सही ईमेल डालें", ePass:"पासवर्ड कम से कम 8 अक्षर का हो", ePassL:"पासवर्ड डालें", eAgree:"आगे बढ़ने के लिए स्वीकार करें",
-      notConnected:"डेमो में Google और Facebook लॉगिन उपलब्ध नहीं है। कृपया ईमेल इस्तेमाल करें।",
-      eExists:"इस ईमेल से अकाउंट पहले से है। लॉग इन करें।", eNoUser:"इस डिवाइस पर इस ईमेल का अकाउंट नहीं है। पहले अकाउंट बनाएँ।", eWrong:"गलत पासवर्ड",
-      risk:"ट्रेडिंग में जोखिम है। आप अपना पैसा खो सकते हैं।"
     }
   };
-  let lang = 'en';
-  try { lang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('bintex_lang') || ((navigator.language||'').startsWith('hi') ? 'hi' : 'en'); } catch(e){}
-  if (!T[lang]) lang = 'en';
-  const sel = document.getElementById('lang');
+  const lang = 'en';
   function apply(){
-    const d = T[lang];
-    document.documentElement.lang = lang;
+    const d = T.en;
     document.querySelectorAll('[data-t]').forEach(el => { if (d[el.dataset.t] != null) el.innerHTML = d[el.dataset.t]; });
-    sel.value = lang;
-    try { localStorage.setItem('bintex_lang', lang); } catch(e){}
   }
-  sel.addEventListener('change', () => { lang = sel.value; apply(); });
   apply();
 
   // password eye

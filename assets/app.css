@@ -1553,3 +1553,5 @@ button,a,input,.prow,.tab{touch-action:manipulation;-webkit-tap-highlight-color:
 .tsw input:checked+i{background:linear-gradient(135deg,#1E7BFF,#3D5AFE)}.tsw input:checked+i::after{transform:translateX(20px)}
 .tsw input:disabled+i{opacity:.5}
 [data-theme=light] .tsw i{background:#D7DCE6}
+button.st-sel{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left}
+button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--text);white-space:nowrap}

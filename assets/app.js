@@ -1906,7 +1906,7 @@ function openSettings() {
   const tone = (k, ic, n, sub) => '<button class="st-tone t-' + k + (st.tone === k ? ' on' : '') + '" data-tone="' + k + '"><span class="st-prev"><i></i><i></i><i></i></span><span class="st-tt">' + ic + '<b>' + n + '</b><small>' + sub + '</small></span><span class="st-rad"></span></button>';
   openSheet('Settings',
     '<div class="st-sec"><h4>General</h4><div class="st-card">' +
-      '<label class="st-sel"><span class="st-ic">🌐</span><span class="st-t"><b>Language</b></span><select id="sLang"><option value="en"' + (st.lang === 'en' ? ' selected' : '') + '>English</option><option value="hi"' + (st.lang === 'hi' ? ' selected' : '') + '>हिन्दी (beta)</option></select></label>' +
+      '<button type="button" class="st-sel" id="sLangB"><span class="st-ic">🌐</span><span class="st-t"><b>Language</b></span><span class="st-lv notranslate" translate="no">' + (window.BXI ? '<img src="' + BXI.flag(BXI.cur) + '" alt="" style="width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:6px">' + BXI.name(BXI.cur) : 'English') + ' ›</span></button>' +
       '<label class="st-sel"><span class="st-ic">🕒</span><span class="st-t"><b>Timezone</b></span><select id="sTz"><option value="auto"' + (st.tz == null ? ' selected' : '') + '>Auto (' + tzLabel(autoH) + ')</option>' + TZS.map(h => '<option value="' + h * 60 + '"' + (st.tz === h * 60 ? ' selected' : '') + '>' + tzLabel(h) + '</option>').join('') + '</select></label>' +
       '<div class="st-sel"><span class="st-ic">💱</span><span class="st-t"><b>Account currency</b></span><button class="chip" id="sCur">' + st.cur + ' · CHANGE</button></div>' +
     '</div></div>' +
@@ -1942,7 +1942,7 @@ function openSettings() {
   $('#sheetBody').querySelector('[data-upc]').onchange = e => setCol('upC', e.target.value);
   $('#sheetBody').querySelector('[data-dnc]').onchange = e => setCol('dnC', e.target.value);
   $('#sColReset').onclick = () => { st.upC = '#19B35A'; setCol('dnC', '#E5483B'); };
-  $('#sLang').onchange = e => { st.lang = e.target.value; save(); applyLang(); openSettings(); };
+  if ($('#sLangB')) $('#sLangB').onclick = () => window.BXI && BXI.open();
   $('#sTz').onchange = e => { const v = e.target.value; st.tz = v === 'auto' ? null : +v; TZ = (st.tz == null ? -new Date().getTimezoneOffset() : st.tz) * 60; save(); loadPair(); toast('Timezone: ' + (st.tz == null ? 'Auto' : tzLabel(st.tz / 60)), '', 'win'); };
   $('#sCur').onclick = openCurrency;
   $('#sBg').onchange = e => {
@@ -1960,9 +1960,9 @@ function openSettings() {
 var HI = { 'Buy': 'खरीदें', 'Sell': 'बेचें', 'Timer': 'टाइमर', 'Time': 'समय', 'Investment': 'निवेश', 'Payout': 'भुगतान', 'Deposit': 'जमा करें', 'Withdrawal': 'निकासी', 'SWITCH': 'बदलें', 'PENDING TRADE': 'पेंडिंग ट्रेड', 'Trades': 'ट्रेड्स',
   'Settings': 'सेटिंग्स', 'Help': 'सहायता', 'More': 'और', 'Profile': 'प्रोफ़ाइल', 'Market': 'मार्केट', 'Analytics': 'एनालिटिक्स', 'Signals': 'सिग्नल', 'Payments': 'भुगतान', 'Notifications': 'सूचनाएँ', 'Tournaments': 'टूर्नामेंट', 'Logout': 'लॉग आउट', 'Join Us': 'हमसे जुड़ें',
   'FAQ': 'सवाल-जवाब', 'Tutorials': 'ट्यूटोरियल', 'Support': 'सपोर्ट', 'Contact support': 'सपोर्ट से संपर्क करें', 'Account levels': 'अकाउंट लेवल' };
-function tr(w) { return st.lang === 'hi' && HI && HI[w] ? HI[w] : w; }
+function tr(w) { return w; }
 function applyLang() {
-  document.documentElement.lang = st.lang === 'hi' ? 'hi' : 'en';
+  
   [['#buyBtn span', 'Buy'], ['#sellBtn span', 'Sell'], ['#depBtn', 'Deposit', 1], ['#wdrBtn', 'Withdrawal'], ['#switchBtn', 'SWITCH']].forEach(([q, w, keepB]) => { const el = document.querySelector(q); if (!el) return; if (keepB) { const b = el.querySelector('b'); el.textContent = ' ' + tr(w); if (b) el.prepend(b); } else el.textContent = tr(w); });
   const pt = $('#pendTgl'); if (pt && pt.firstChild && pt.firstChild.nodeType === 3) pt.firstChild.textContent = tr('PENDING TRADE') + ' ';
   const il = document.querySelector('.fld .amt') && document.querySelector('.fld .amt').parentElement.querySelector('label'); if (il) il.textContent = tr('Investment');
