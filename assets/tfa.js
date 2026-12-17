@@ -18,6 +18,11 @@ window.BXTFA = (function () {
 .tfa-st i{width:8px;height:8px;border-radius:50%;background:#F5A524;box-shadow:0 0 0 0 rgba(245,165,36,.6);animation:tfaP 1.4s infinite}
 .tfa-st em{font-style:normal;color:var(--mu);font-variant-numeric:tabular-nums;margin-left:auto}
 .tfa.ok .tfa-st i{background:#22C55E;animation:none}
+.tfa-cd{display:block;position:relative;border:1.5px solid var(--ln);border-radius:14px;padding:16px 14px 10px;margin:4px 0 12px;text-align:left}
+.tfa-cd:focus-within{border-color:#3B82F6}
+.tfa-cd span{position:absolute;top:-9px;left:12px;padding:0 6px;background:var(--bg);color:var(--mu);font-size:12px;font-weight:600}
+.tfa-cd input{width:100%;border:0;outline:0;background:none;color:var(--tx);font-size:22px;font-weight:700;letter-spacing:6px;font-family:inherit}
+.tfa-cd input::placeholder{letter-spacing:0;font-size:16px;font-weight:500;color:var(--mu)}
 .tfa-rs{border:0;background:none;color:#3B82F6;font-weight:700;font-size:13.5px;cursor:pointer;padding:4px 8px;margin-bottom:14px}.tfa-rs:disabled{color:var(--mu);cursor:default}
 .tfa-b{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tfa-b button{height:48px;border-radius:13px;border:0;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit}
@@ -56,17 +61,18 @@ window.BXTFA = (function () {
       const t = T[o.kind] || T.set, red = o.kind === 'delete';
       const d = box('<button class="tfa-x" aria-label="Close">✕</button><div class="tfa-ic' + (red ? ' red' : '') + '">' + (red ? MAIL.replace('#3B82F6', '#EF4444') : SH) + '</div>' +
         '<small class="k">' + t[0] + ' · 2-step verification</small><h3>' + t[1] + '</h3>' +
-        '<p>We sent a secure link to <b>' + esc(o.email) + '</b>. Open it on any device — this screen continues by itself.</p>' +
+        '<p>We emailed <b>' + esc(o.email) + '</b>. Enter the code from the email, or just open the link in it.</p>' +
+        '<label class="tfa-cd"><span>Code</span><input inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Enter code"></label>' +
         '<div class="tfa-st"><i></i><span class="m">Waiting for confirmation…</span><em class="tm">15:00</em></div>' +
         '<button class="tfa-rs" disabled>Resend link</button>' +
-        '<div class="tfa-b"><button class="g">Cancel</button><button class="p">I opened it</button></div>');
+        '<div class="tfa-b"><button class="g">Cancel</button><button class="p">Confirm</button></div>');
       const $ = s => d.querySelector(s), t0 = Date.now(); let last = 0, stop = false, busy = false;
       const end = v => { stop = true; clearInterval(iv); clearInterval(pv); setTimeout(() => d.remove(), v ? 650 : 0); res(v); };
       const msg = (m, ok) => { $('.m').textContent = m; d.classList.toggle('ok', !!ok); };
       async function send() {
         $('.tfa-rs').disabled = true; msg('Sending email…');
         const r = await o.send(); last = Date.now();
-        if (!r.ok) { msg(r.error || 'Email not sent'); last = Date.now() - 30000; } else msg('Waiting for confirmation…');
+        if (!r.ok) { msg(/too many/i.test(r.error || '') ? 'Email limit reached — try again in about an hour' : (r.error || 'Email not sent')); last = Date.now() - 30000; } else msg('Waiting for confirmation…');
       }
       async function check(manual) {
         if (busy || stop) return; busy = true;
@@ -86,7 +92,17 @@ window.BXTFA = (function () {
       }, 1000);
       const pv = setInterval(() => check(false), 3000);
       $('.tfa-x').onclick = $('.g').onclick = () => end(false);
-      $('.p').onclick = () => check(true);
+      $('.p').onclick = async () => {
+        const v = $('.tfa-cd input').value.replace(/\D/g, '');
+        if (!v) return check(true);
+        if (v.length < 6) return msg('Enter the full code from the email');
+        $('.p').disabled = true; msg('Checking code…');
+        const a = await window.BXS.verifyCode(o.email, v);
+        if (a.ok) { const c = await window.BXS.rpcAs('bx_tfa_confirm', a.jwt); if (!c.ok) msg(c.error || 'Could not confirm'); else await check(false); }
+        else msg(a.error);
+        $('.p').disabled = false;
+      };
+      $('.tfa-cd input').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 8); };
       $('.tfa-rs').onclick = send;
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(false); });
       send();

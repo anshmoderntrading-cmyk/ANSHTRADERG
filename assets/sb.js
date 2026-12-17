@@ -29,6 +29,15 @@ window.BXS = (function () {
       return await r.json();
     } catch (e) { return { ok: false, error: 'No internet connection. Try again.' }; }
   }
+  // the code printed in the email (same email as the link) → a fresh sign-in token
+  async function verifyCode(email, code) {
+    try {
+      const r = await fetch(URL + '/auth/v1/verify', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'email', email, token: code }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.access_token) return { ok: true, jwt: j.access_token };
+      return { ok: false, error: r.status === 429 ? 'Too many tries. Wait a minute.' : 'Wrong or expired code' };
+    } catch (e) { return { ok: false, error: 'No internet connection. Try again.' }; }
+  }
   const back = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'app.html?verified=1';
-  return { rpc, get, device, otp, rpcAs, back };
+  return { rpc, get, device, otp, rpcAs, back, verifyCode };
 })();
