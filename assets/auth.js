@@ -113,6 +113,11 @@
         if (r.code === 'wrong') return setErr('password', d.eWrong);
         note.innerHTML = r.error || 'Error'; note.classList.add('on'); return;
       }
+      if (r.tfa) {
+        const tok = r.token;
+        const ok = await BXTFA.run({ email, kind: 'login', send: () => S.otp(email, S.back()), poll: async () => { const q = await S.rpc('bx_tfa_status', { tok }); if (q.ok && q.done) r.state = q.state; return q; } });
+        if (!ok) { S.rpc('bx_logout', { tok }); return; }
+      }
       try {
         if (r.state) localStorage.setItem('bintex_demo_' + email, JSON.stringify(r.state));
         localStorage.setItem('bintex_session', JSON.stringify({ email, id: r.user.id, token: r.token, t: Date.now() }));

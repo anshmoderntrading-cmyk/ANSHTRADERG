@@ -893,7 +893,7 @@ function stepTime(dir) {
 }
 $('#tMinus').onclick = e => { e.stopPropagation(); stepTime(-1); };
 $('#tPlus').onclick = e => { e.stopPropagation(); stepTime(1); };
-$('#wdrBtn').onclick = () => { if (isDesk()) return openAccount('withdrawal'); closeAll(); openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more'); };
+$('#wdrBtn').onclick = async () => { if (TFA.wd && !await tfaRun('wd')) return; if (isDesk()) return openAccount('withdrawal'); closeAll(); openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more'); };
 function updSenti() {
   const c = base.slice(-30); let up = 0, dn = 0;
   c.forEach(k => { const d = k.close - k.open; if (d > 0) up += d; else dn -= d; });
@@ -1654,7 +1654,9 @@ function openProfile(into) {
     '<div class="pfcard"><small class="pflab b">Display name <span class="pfi" title="Shown to other traders instead of your email">i</span></small><input id="pfNick" maxlength="24" value="' + esc(nick) + '"></div></div>' +
     '<div class="pfcol pfr"><div class="pfcard"><div class="pfvh"><b>Verification progress</b><small>' + (left ? 'Remaining ' + left + ' out of 2' : 'All done') + '</small></div><div class="pfsteps">' +
       step('email', 'Email confirmation', ver.email, 'Confirmed · ' + esc(session.email), st.vSent ? 'Link sent to ' + esc(session.email) + ' · <a href="#" id="pfResend">Resend</a>' : 'Not confirmed', st.vSent ? 'Check' : 'Confirm') + step('id', 'Identity verification', ver.id, 'Completed', 'Not completed', 'Complete') + '</div></div>' +
-    '<div class="pfcard pfrow"><div class="pfrt"><b>' + SH + ' 2-step verification</b><small>Extra code when you log in and before money actions, from an authenticator app.</small></div><button class="pfbtn" id="pf2fa">' + (st.twofa ? 'Connected' : 'Connect') + '</button></div>' +
+    '<div class="pfcard pftfa"><div class="pfrt"><b>' + SH + ' 2-step verification</b><small>Confirmation links via email' + (TFA.login || TFA.wd ? ' · <em class="on">On</em>' : '') + '</small></div>' +
+      '<label class="tsw"><input type="checkbox" id="tfaL"' + (TFA.login ? ' checked' : '') + '><i></i><span>To enter the platform</span></label>' +
+      '<label class="tsw"><input type="checkbox" id="tfaW"' + (TFA.wd ? ' checked' : '') + '><i></i><span>To withdraw funds</span></label></div>' +
     '<div class="pfcard pfrow"><div class="pfrt"><b>' + KEYI + ' Password change</b><small>We recommend changing your password every 30 days</small></div><button class="pfbtn" id="pfPw">Change</button></div>' +
     '<button class="pfdel" id="delAcc">Delete account</button></div></div></div>';
   if (into) into.innerHTML = html; else openSheet('Profile', html, 'profile');
@@ -1666,7 +1668,14 @@ function openProfile(into) {
   root.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { if (b.dataset.ver === 'email') { b.disabled = true; (st.vSent ? emailCheck() : sendConfirm()).finally(() => { b.disabled = false; }); } else toast('Identity verification', 'Not available yet.', ''); });
   const rs = root.querySelector('#pfResend'); if (rs) rs.onclick = e => { e.preventDefault(); if (Date.now() - st.vSent < 60000) return toast('Please wait', 'You can resend in ' + Math.ceil((60000 - (Date.now() - st.vSent)) / 1000) + 's.', ''); sendConfirm(); };
   root.querySelector('#pfCopy').onclick = () => { try { navigator.clipboard.writeText(tid); toast('Trader ID copied', tid, 'win'); } catch (e) {} };
-  root.querySelector('#pf2fa').onclick = () => toast('2-step verification', 'Coming soon. Authenticator apps are not connected yet.', '');
+  const tl = root.querySelector('#tfaL'), tw = root.querySelector('#tfaW');
+  const tchg = async () => {
+    const want = { login: tl.checked, wd: tw.checked }; tl.checked = TFA.login; tw.checked = TFA.wd; tl.disabled = tw.disabled = true;
+    const ok = await tfaRun('set', want); tl.disabled = tw.disabled = false;
+    if (ok) { TFA = want; st.tfa = want; save(); toast('2-step verification updated', want.login || want.wd ? 'Email confirmation is on.' : 'Email confirmation is off.', 'win'); openProfile(into); }
+  };
+  tl.onchange = tw.onchange = tchg;
+  BXS.rpc('bx_tfa_get', { tok: session.token }).then(r => { if (r.ok && (r.login !== TFA.login || r.wd !== TFA.wd)) { TFA = { login: r.login, wd: r.wd }; st.tfa = TFA; save(); if (document.body.contains(tl)) openProfile(into); } });
   root.querySelector('#pfPw').onclick = () => {
     openModal('<div class="mh"><b>Change password</b><button class="x" data-mclose aria-label="Close">✕</button></div><label class="ofld"><span>Current password</span><input id="pwOld" type="password" autocomplete="current-password"></label><label class="ofld"><span>New password (8+ characters)</span><input id="pwNew" type="password" autocomplete="new-password"></label><div class="cfb"><button class="btng" data-mclose>Cancel</button><button class="btnp" id="pwSave">Change</button></div>');
     $('#pwSave').onclick = async () => {
@@ -1678,11 +1687,17 @@ function openProfile(into) {
     };
   };
   root.querySelector('#delAcc').onclick = async () => {
-    const pw = prompt('Enter your password to delete your Bintex account for good:'); if (!pw) return;
-    const r = await BXS.rpc('bx_delete_me', { tok: session.token, pass: pw });
-    if (!r.ok) return toast(r.error || 'Could not delete', '', 'loss');
-    const u = LS.get('bintex_users', {}); delete u[session.email]; LS.set('bintex_users', u); try { localStorage.removeItem(KEY); localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'index.html';
+    if (!await BXTFA.askDelete()) return;
+    if (!await tfaRun('delete')) return;
+    const u = LS.get('bintex_users', {}); delete u[session.email]; LS.set('bintex_users', u); try { localStorage.removeItem(KEY); localStorage.removeItem('bintex_session'); sessionStorage.setItem('bintex_msg', 'Your account was deleted.'); } catch (e) {} location.href = 'index.html';
   };
+}
+let TFA = Object.assign({ login: false, wd: false }, st.tfa || {});
+// email-confirmed action: make the request on the server, email the link, wait for it to be opened
+async function tfaRun(kind, payload) {
+  const s0 = await BXS.rpc('bx_tfa_start', { tok: session.token, kind, payload: payload || null });
+  if (!s0.ok) { toast(s0.error || 'Could not start', '', 'loss'); return false; }
+  return BXTFA.run({ email: s0.email, kind, send: () => BXS.otp(s0.email, BXS.back()), poll: () => BXS.rpc('bx_tfa_status', { tok: session.token, id: s0.id }) });
 }
 async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function challenges() {

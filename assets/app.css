@@ -1543,3 +1543,13 @@ button,a,input,.prow,.tab{touch-action:manipulation;-webkit-tap-highlight-color:
 .pmi u{position:absolute;right:-2px;bottom:-2px;width:15px;height:15px;border-radius:50%;border:2px solid var(--surf2)}
 [data-theme=light] .pmi u{border-color:#fff}
 .pmmc{background:#1B1B1B}.pmmc b{position:absolute;width:17px;height:17px;border-radius:50%;top:11.5px;left:6px;background:#EB001B}.pmmc b+b{left:17px;background:#F79E1B;opacity:.9}
+/* 2-step verification toggles */
+.pftfa{display:flex;flex-direction:column;gap:10px}.pftfa .pfrt{min-width:0}
+.pftfa small em.on{font-style:normal;color:#22C55E;font-weight:700}
+.tsw{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:14px;font-weight:600;user-select:none}
+.tsw input{position:absolute;opacity:0;pointer-events:none}
+.tsw i{position:relative;width:46px;height:26px;border-radius:20px;background:rgba(148,163,207,.28);flex:none;transition:background .2s}
+.tsw i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:transform .2s}
+.tsw input:checked+i{background:linear-gradient(135deg,#1E7BFF,#3D5AFE)}.tsw input:checked+i::after{transform:translateX(20px)}
+.tsw input:disabled+i{opacity:.5}
+[data-theme=light] .tsw i{background:#D7DCE6}

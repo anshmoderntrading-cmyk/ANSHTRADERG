@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>try{if(!localStorage.getItem('bintex_session'))location.replace('login.html');var s=JSON.parse(localStorage.getItem('bintex_session'));var d=JSON.parse(localStorage.getItem('bintex_demo_'+s.email)||'{}');if(d.ui5?d.theme==='dark':innerWidth>=900)document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<script>if(/access_token=|error_description=/.test(location.hash))location.replace('confirm.html'+location.hash);try{if(!localStorage.getItem('bintex_session'))location.replace('login.html');var s=JSON.parse(localStorage.getItem('bintex_session'));var d=JSON.parse(localStorage.getItem('bintex_demo_'+s.email)||'{}');if(d.ui5?d.theme==='dark':innerWidth>=900)document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
@@ -117,6 +117,7 @@
 <script src="assets/ind.js"></script>
 <script src="assets/draw.js"></script>
 <script src="assets/sb.js"></script>
+<script src="assets/tfa.js"></script>
 <script src="assets/otc.js"></script>
 <script src="assets/app.js"></script>
 </body>

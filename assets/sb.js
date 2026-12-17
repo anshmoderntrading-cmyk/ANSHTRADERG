@@ -21,5 +21,14 @@ window.BXS = (function () {
       return { ok: false, error: m || ('Could not send email (' + r.status + ')') };
     } catch (e) { return { ok: false, error: 'No internet connection. Try again.' }; }
   }
-  return { rpc, get, device, otp };
+  // call a function as the person who just opened the emailed link (their fresh Supabase Auth sign-in)
+  async function rpcAs(fn, jwt, args) {
+    try {
+      const r = await fetch(URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + jwt, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+      if (!r.ok) return { ok: false, error: r.status === 401 ? 'This link has expired. Request a new one.' : 'Server error (' + r.status + '). Try again.' };
+      return await r.json();
+    } catch (e) { return { ok: false, error: 'No internet connection. Try again.' }; }
+  }
+  const back = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'app.html?verified=1';
+  return { rpc, get, device, otp, rpcAs, back };
 })();
