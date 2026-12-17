@@ -202,7 +202,7 @@ function otcView() {
 let mq = '', mf = 'all';
 const ago = t => { if (!t) return '—'; const s = (Date.now() - new Date(t)) / 1000; return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : Math.floor(s / 86400) + ' d ago'; };
 const dt = t => t ? new Date(t).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
-const mon = (v, c) => v == null ? '—' : (c === 'INR' ? '₹' : '$') + Number(v).toLocaleString(c === 'INR' ? 'en-IN' : 'en-US', { maximumFractionDigits: 2 });
+const mon = (v, c) => v == null ? '—' : (c === 'INR' ? '₹' : !c || c === 'USD' ? '$' : c + ' ') + Number(v).toLocaleString(c === 'INR' ? 'en-IN' : 'en-US', { maximumFractionDigits: 2 });
 function memView() {
   document.getElementById('body').innerHTML = '<div class="stats" id="mstats" style="grid-template-columns:repeat(4,1fr)"></div>' +
     '<div class="bar"><input id="mq" placeholder="Search email, ID or nickname" value="' + esc(mq) + '" style="flex:1;min-width:200px"><select id="mf" style="width:auto">' +
@@ -296,7 +296,7 @@ async function loadDeps() {
   const c = r.counts; document.getElementById('dstats').innerHTML = '<div><b style="color:#E8A13A">' + c.pending + '</b><span>Waiting</span></div><div><b class="up">' + c.approved + '</b><span>Approved</span></div><div><b class="dn">' + c.rejected + '</b><span>Rejected</span></div>';
   const bd = document.getElementById('depN'); if (bd) { bd.hidden = !c.pending; bd.textContent = c.pending; }
   box.innerHTML = r.list.length ? '<div class="mtab">' + r.list.map(d => '<div class="mrow drow">' +
-    '<div class="mm"><b>' + (d.cur === 'INR' ? '₹' : '$') + Number(d.amount).toLocaleString() + ' · ' + DM[d.method] + ' <span class="pill' + (d.acct === 'live' ? ' on2' : '') + '">' + (d.acct === 'live' ? 'LIVE' : 'DEMO') + '</span></b><small>#' + d.id + ' · ' + esc(d.email) + ' · member ID ' + d.user_id + '</small>' +
+    '<div class="mm"><b>' + mon(d.amount, d.cur) + ' · ' + DM[d.method] + ' <span class="pill' + (d.acct === 'live' ? ' on2' : '') + '">' + (d.acct === 'live' ? 'LIVE' : 'DEMO') + '</span></b><small>#' + d.id + ' · ' + esc(d.email) + ' · member ID ' + d.user_id + '</small>' +
     '<div>' + (d.dup_ref ? '<span class="pill warn">Same transaction ID used ' + d.dup_ref + 'x before</span>' : '') + (d.ustatus === 'suspended' ? '<span class="pill off">MEMBER SUSPENDED</span>' : '') + '</div></div>' +
     '<div class="mc" style="grid-column:span 2"><span>Transaction ID</span><b style="word-break:break-all">' + esc(d.ref) + '</b></div><div class="mc"><span>Sent</span><b>' + ago(d.created_at) + '</b></div>' +
     (d.status === 'pending' ? '<div class="mc" style="grid-column:span 2;display:flex;gap:6px"><button class="btn sm" data-ok="' + d.id + '">Approve</button><button class="btn r sm" data-no="' + d.id + '">Reject</button></div>'

@@ -49,7 +49,65 @@ const TFS = [[5,'5s'],[10,'10s'],[15,'15s'],[30,'30s'],[60,'1m'],[120,'2m'],[180
 const TIMERS = [5,10,15,30,60,120,300,600,900,1800,3600,7200];
 const PERIODS = [[30,'S30'],[60,'M1'],[120,'M2'],[180,'M3'],[300,'M5'],[600,'M10'],[900,'M15'],[1800,'M30'],[3600,'H1'],[7200,'H2']];
 let TZ = -new Date().getTimezoneOffset() * 60;
-const CUR = { USD: { sym: '$', start: 10000, min: 1, max: 20000, loc: 'en-US', def: 10 }, INR: { sym: '₹', start: 1000000, min: 100, max: 2000000, loc: 'en-IN', def: 1000 } };
+const CUR = {
+  USD: { sym: "$", start: 10000, min: 1, max: 20000, loc: 'en-US', def: 10, fx: 1, f: 'us', n: "US Dollar" },
+  EUR: { sym: "€", start: 9000, min: 0.92, max: 20000, loc: 'en-US', def: 9, fx: 0.92, f: 'eu', n: "Euro" },
+  GBP: { sym: "£", start: 8000, min: 0.79, max: 15000, loc: 'en-US', def: 8, fx: 0.79, f: 'gb', n: "British Pound" },
+  INR: { sym: "₹", start: 1000000, min: 100, max: 2000000, loc: 'en-IN', def: 1000, fx: 85, f: 'in', n: "Indian Rupee" },
+  BRL: { sym: "R$", start: 60000, min: 6, max: 100000, loc: 'en-US', def: 60, fx: 5.6, f: 'br', n: "Brazilian Real" },
+  IDR: { sym: "Rp", start: 150000000, min: 15000, max: 300000000, loc: 'en-US', def: 150000, fx: 16200, f: 'id', n: "Indonesian Rupiah" },
+  MYR: { sym: "RM", start: 40000, min: 4, max: 90000, loc: 'en-US', def: 40, fx: 4.45, f: 'my', n: "Malaysian Ringgit" },
+  KZT: { sym: "₸", start: 5000000, min: 500, max: 10000000, loc: 'en-US', def: 5000, fx: 500, f: 'kz', n: "Kazakhstani Tenge" },
+  UAH: { sym: "₴", start: 400000, min: 40, max: 800000, loc: 'en-US', def: 400, fx: 41.5, f: 'ua', n: "Ukrainian Hryvnia" },
+  RUB: { sym: "₽", start: 1000000, min: 100, max: 2000000, loc: 'en-US', def: 1000, fx: 95, f: 'ru', n: "Russian Ruble" },
+  TRY: { sym: "₺", start: 400000, min: 40, max: 700000, loc: 'en-US', def: 400, fx: 36, f: 'tr', n: "Turkish Lira" },
+  PKR: { sym: "₨", start: 3000000, min: 300, max: 6000000, loc: 'en-US', def: 3000, fx: 280, f: 'pk', n: "Pakistani Rupee" },
+  BDT: { sym: "৳", start: 1000000, min: 100, max: 2500000, loc: 'en-US', def: 1000, fx: 120, f: 'bd', n: "Bangladeshi Taka" },
+  NGN: { sym: "₦", start: 15000000, min: 1500, max: 30000000, loc: 'en-US', def: 15000, fx: 1550, f: 'ng', n: "Nigerian Naira" },
+  VND: { sym: "₫", start: 250000000, min: 25000, max: 500000000, loc: 'en-US', def: 250000, fx: 25400, f: 'vn', n: "Vietnamese Dong" },
+  THB: { sym: "฿", start: 300000, min: 30, max: 700000, loc: 'en-US', def: 300, fx: 34, f: 'th', n: "Thai Baht" },
+  PHP: { sym: "₱", start: 600000, min: 60, max: 1000000, loc: 'en-US', def: 600, fx: 58, f: 'ph', n: "Philippine Peso" },
+  MXN: { sym: "MX$", start: 200000, min: 20, max: 400000, loc: 'en-US', def: 200, fx: 19.5, f: 'mx', n: "Mexican Peso" },
+  ARS: { sym: "AR$", start: 10000000, min: 1000, max: 20000000, loc: 'en-US', def: 10000, fx: 1050, f: 'ar', n: "Argentine Peso" },
+  COP: { sym: "COL$", start: 40000000, min: 4000, max: 80000000, loc: 'en-US', def: 40000, fx: 4200, f: 'co', n: "Colombian Peso" },
+  PEN: { sym: "S/", start: 40000, min: 4, max: 80000, loc: 'en-US', def: 40, fx: 3.75, f: 'pe', n: "Peruvian Sol" },
+  CLP: { sym: "CLP$", start: 10000000, min: 1000, max: 20000000, loc: 'en-US', def: 10000, fx: 950, f: 'cl', n: "Chilean Peso" },
+  ZAR: { sym: "R", start: 200000, min: 20, max: 400000, loc: 'en-US', def: 200, fx: 18, f: 'za', n: "South African Rand" },
+  EGP: { sym: "E£", start: 500000, min: 50, max: 1000000, loc: 'en-US', def: 500, fx: 50, f: 'eg', n: "Egyptian Pound" },
+  KES: { sym: "KSh", start: 1500000, min: 150, max: 2500000, loc: 'en-US', def: 1500, fx: 129, f: 'ke', n: "Kenyan Shilling" },
+  NPR: { sym: "NPR ", start: 1500000, min: 150, max: 2500000, loc: 'en-US', def: 1500, fx: 136, f: 'np', n: "Nepalese Rupee" },
+  LKR: { sym: "LKR ", start: 3000000, min: 300, max: 6000000, loc: 'en-US', def: 3000, fx: 295, f: 'lk', n: "Sri Lankan Rupee" },
+  AED: { sym: "AED ", start: 40000, min: 4, max: 70000, loc: 'en-US', def: 40, fx: 3.67, f: 'ae', n: "UAE Dirham" },
+  SAR: { sym: "SAR ", start: 40000, min: 4, max: 80000, loc: 'en-US', def: 40, fx: 3.75, f: 'sa', n: "Saudi Riyal" },
+  QAR: { sym: "QAR ", start: 40000, min: 4, max: 70000, loc: 'en-US', def: 40, fx: 3.64, f: 'qa', n: "Qatari Riyal" },
+  KWD: { sym: "KD ", start: 3000, min: 0.31, max: 6000, loc: 'en-US', def: 3, fx: 0.31, f: 'kw', n: "Kuwaiti Dinar" },
+  JOD: { sym: "JD ", start: 7000, min: 0.71, max: 15000, loc: 'en-US', def: 7, fx: 0.71, f: 'jo', n: "Jordanian Dinar" },
+  JPY: { sym: "¥", start: 1500000, min: 150, max: 3000000, loc: 'en-US', def: 1500, fx: 150, f: 'jp', n: "Japanese Yen" },
+  CNY: { sym: "CN¥", start: 70000, min: 7, max: 150000, loc: 'en-US', def: 70, fx: 7.25, f: 'cn', n: "Chinese Yuan" },
+  KRW: { sym: "₩", start: 15000000, min: 1500, max: 30000000, loc: 'en-US', def: 15000, fx: 1400, f: 'kr', n: "South Korean Won" },
+  AUD: { sym: "A$", start: 15000, min: 1.5, max: 30000, loc: 'en-US', def: 15, fx: 1.55, f: 'au', n: "Australian Dollar" },
+  CAD: { sym: "C$", start: 15000, min: 1.5, max: 30000, loc: 'en-US', def: 15, fx: 1.4, f: 'ca', n: "Canadian Dollar" },
+  NZD: { sym: "NZ$", start: 15000, min: 1.5, max: 30000, loc: 'en-US', def: 15, fx: 1.7, f: 'nz', n: "New Zealand Dollar" },
+  CHF: { sym: "CHF ", start: 9000, min: 0.88, max: 20000, loc: 'en-US', def: 9, fx: 0.88, f: 'ch', n: "Swiss Franc" },
+  SGD: { sym: "S$", start: 15000, min: 1.5, max: 25000, loc: 'en-US', def: 15, fx: 1.35, f: 'sg', n: "Singapore Dollar" },
+  HKD: { sym: "HK$", start: 80000, min: 8, max: 150000, loc: 'en-US', def: 80, fx: 7.8, f: 'hk', n: "Hong Kong Dollar" },
+  UZS: { sym: "UZS ", start: 150000000, min: 15000, max: 250000000, loc: 'en-US', def: 150000, fx: 12800, f: 'uz', n: "Uzbekistani Som" },
+  AZN: { sym: "₼", start: 15000, min: 1.5, max: 30000, loc: 'en-US', def: 15, fx: 1.7, f: 'az', n: "Azerbaijani Manat" },
+  GEL: { sym: "₾", start: 30000, min: 3, max: 60000, loc: 'en-US', def: 30, fx: 2.75, f: 'ge', n: "Georgian Lari" },
+  PLN: { sym: "zł ", start: 40000, min: 4, max: 80000, loc: 'en-US', def: 40, fx: 4, f: 'pl', n: "Polish Zloty" },
+  CZK: { sym: "Kč ", start: 250000, min: 25, max: 500000, loc: 'en-US', def: 250, fx: 23.5, f: 'cz', n: "Czech Koruna" },
+  HUF: { sym: "Ft ", start: 4000000, min: 400, max: 8000000, loc: 'en-US', def: 4000, fx: 380, f: 'hu', n: "Hungarian Forint" },
+  SEK: { sym: "SEK ", start: 100000, min: 10, max: 200000, loc: 'en-US', def: 100, fx: 10.8, f: 'se', n: "Swedish Krona" },
+  NOK: { sym: "NOK ", start: 100000, min: 10, max: 200000, loc: 'en-US', def: 100, fx: 11, f: 'no', n: "Norwegian Krone" },
+  DKK: { sym: "DKK ", start: 70000, min: 7, max: 150000, loc: 'en-US', def: 70, fx: 6.9, f: 'dk', n: "Danish Krone" },
+  ILS: { sym: "₪", start: 40000, min: 4, max: 70000, loc: 'en-US', def: 40, fx: 3.7, f: 'il', n: "Israeli Shekel" },
+  MAD: { sym: "MAD ", start: 100000, min: 10, max: 200000, loc: 'en-US', def: 100, fx: 10, f: 'ma', n: "Moroccan Dirham" },
+  DZD: { sym: "DZD ", start: 1500000, min: 150, max: 2500000, loc: 'en-US', def: 1500, fx: 135, f: 'dz', n: "Algerian Dinar" },
+  GHS: { sym: "GH₵", start: 150000, min: 15, max: 300000, loc: 'en-US', def: 150, fx: 15, f: 'gh', n: "Ghanaian Cedi" },
+  TZS: { sym: "TSh ", start: 25000000, min: 2500, max: 50000000, loc: 'en-US', def: 25000, fx: 2600, f: 'tz', n: "Tanzanian Shilling" },
+  UGX: { sym: "USh ", start: 40000000, min: 4000, max: 70000000, loc: 'en-US', def: 40000, fx: 3700, f: 'ug', n: "Ugandan Shilling" },
+  XOF: { sym: "CFA ", start: 6000000, min: 600, max: 10000000, loc: 'en-US', def: 6000, fx: 600, f: 'sn', n: "West African CFA Franc" }
+};
 
 // ---------- storage ----------
 const LS = {
@@ -957,7 +1015,7 @@ let curView = 'trade';
 function openSheet(title, html, view, dark) {
   closeAll('sheet'); $('#sheet').dataset.k = '';
   $('#sheetTitle').innerHTML = st.lang === 'hi' ? title.replace(/^[A-Za-z][A-Za-z ]*?(?= <|$)/, m => tr(m)) : title; $('#sheetBody').innerHTML = html; $('#sheet').hidden = false;
-  $('#sheet').classList.toggle('dk', !!dark); $('#sheet').classList.remove('wide', 'tools'); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
+  $('#sheet').classList.toggle('dk', !!dark); $('#sheet').classList.remove('wide', 'tools', 'setp'); $('#sheetFoot').hidden = true; $('#sheetFoot').innerHTML = '';
   $('#sheetBody').onclick = null; $('#sheetBody').scrollTop = 0;
   setNav(view || curView);
 }
@@ -965,7 +1023,7 @@ function sheetFoot(html) { $('#sheetFoot').innerHTML = html; $('#sheetFoot').hid
 function closeSheet() { $('#sheet').hidden = true; setNav('trade'); }
 $('#sheetX').onclick = closeSheet;
 function setNav(v) { curView = v; document.querySelectorAll('.nav button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v)); }
-function openModal(html) { $('#modalBox').innerHTML = html; $('#modal').hidden = false; }
+function openModal(html) { $('#modalBox').classList.remove('xfm'); $('#modalBox').innerHTML = html; $('#modal').hidden = false; }
 function closeModal() { $('#modal').hidden = true; }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-mclose]')) closeModal(); });
 function closeAll(except) {
@@ -1368,11 +1426,35 @@ function renderDrop() {
 }
 $('#acctBtn').onclick = e => { e.stopPropagation(); const d = $('#acctDrop'); if (!d.hidden) { d.hidden = true; $('#acctBtn').classList.remove('open'); return; } closeAll('drop'); renderDrop(); d.hidden = false; $('#acctBtn').classList.add('open'); };
 function refill() { st.balance = C().start; st.refills.unshift({ t: Date.now(), amt: C().start, cur: st.cur }); if (st.refills.length > 50) st.refills.length = 50; save(); updBal(); toast('Demo balance refilled', money(C().start), 'win'); note('Demo balance refilled', money(C().start)); }
-function openCurrency() {
-  if (isLive()) return toast('Currency is fixed on the Live account', 'Switch to Demo to change currency.', '');
-  openModal('<div class="mh"><b>Account currency</b><button class="x" data-mclose aria-label="Close">✕</button></div><p class="mnote">Changing the currency resets your demo balance to the starting amount for that currency.</p>' +
-    Object.keys(CUR).map(k => '<button class="li go" data-cur="' + k + '"><span>' + k + ' (' + CUR[k].sym + ') — demo ' + CUR[k].sym + CUR[k].start.toLocaleString(CUR[k].loc) + '</span>' + (k === st.cur ? '✓' : ICON.chev) + '</button>').join(''));
-  $('#modalBox').querySelectorAll('[data-cur]').forEach(b => b.onclick = () => { const k = b.dataset.cur; if (k !== st.cur) { st.cur = k; st.balance = CUR[k].start; st.amt = CUR[k].def; st.amtPct = false; st.limit = 0; save(); updBal(); toast('Currency changed to ' + k, 'Demo balance: ' + money(st.balance), 'win'); } closeModal(); });
+const curFlag = (k, sz) => '<img class="cflag" src="assets/flags/' + CUR[k].f + '.svg" alt="" width="' + (sz || 26) + '" height="' + (sz || 26) + '">';
+const fxConv = (v, a, b) => v / CUR[a].fx * CUR[b].fx;
+function openCurrency(pick) {
+  if (isLive()) return toast('Live currency is set by admin', 'Switch to Demo to change currency.', '');
+  const from = st.cur, keys = Object.keys(CUR).filter(k => k !== from);
+  let to = pick && CUR[pick] && pick !== from ? pick : (from === 'USD' ? 'EUR' : 'USD');
+  const rate = () => CUR[to].fx / CUR[from].fx, rateTxt = () => { const r = rate(); return r >= 1 ? '1 ' + from + ' = ' + r.toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ' + to : '1 ' + to + ' = ' + (1 / r).toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ' + from; };
+  const recv = () => Math.floor(fxConv(st.balance, from, to) * 100) / 100;
+  const sel = k => curFlag(k) + '<b>' + k + '</b><small>' + esc(CUR[k].n) + '</small>';
+  openModal('<div class="xf"><div class="xf-h"><span class="xf-i"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M21 12h-5a2 2 0 0 0 0 4h5v-4z"/></svg></span><b>Exchange form</b><button class="x" data-mclose aria-label="Close">✕</button></div>' +
+    '<div class="xf-row"><div class="xf-box"><label>From</label><div class="xf-sel fix">' + sel(from) + '</div></div>' +
+    '<span class="xf-sw"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg></span>' +
+    '<div class="xf-box"><label>To</label><button class="xf-sel" id="xfTo"></button></div></div>' +
+    '<div class="xf-list" id="xfList" hidden><input id="xfQ" placeholder="Search currency" autocomplete="off"><div class="xf-items">' + keys.map(k => '<button data-k="' + k + '">' + curFlag(k, 22) + '<b>' + k + '</b><span>' + esc(CUR[k].n) + '</span></button>').join('') + '</div></div>' +
+    '<div class="xf-sum"><div><small>You are exchanging</small><b>' + money(st.balance) + ' <i>' + from + '</i></b></div><span class="xf-ar">→</span><div><small>You will receive</small><b id="xfRecv"></b></div></div>' +
+    '<p class="xf-fee" id="xfFee"></p><p class="xf-note">Demo account only. Indicative rates, no real money.</p>' +
+    '<div class="xf-btns"><button class="xf-yes" id="xfYes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Yes, proceed</button><button class="xf-no" data-mclose>No, go back</button></div></div>');
+  const box = $('#modalBox'); box.classList.add('xfm');
+  const upd = () => { box.querySelector('#xfTo').innerHTML = sel(to) + '<svg class="cv2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>'; box.querySelector('#xfRecv').innerHTML = money(recv(), to) + ' <i>' + to + '</i>'; box.querySelector('#xfFee').textContent = 'Exchange fee: 0% · ' + rateTxt(); };
+  upd();
+  const list = box.querySelector('#xfList'), q = box.querySelector('#xfQ');
+  box.querySelector('#xfTo').onclick = e => { e.stopPropagation(); list.hidden = !list.hidden; if (!list.hidden) { q.value = ''; q.oninput(); q.focus(); } };
+  q.oninput = () => { const v = q.value.trim().toLowerCase(); list.querySelectorAll('[data-k]').forEach(b => b.hidden = !!v && !(b.dataset.k.toLowerCase().includes(v) || CUR[b.dataset.k].n.toLowerCase().includes(v))); };
+  list.querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); to = b.dataset.k; list.hidden = true; upd(); });
+  box.querySelector('#xfYes').onclick = () => {
+    const nb = recv(), f = fxConv(1, from, to);
+    st.cur = to; st.balance = nb; st.amt = st.amtPct ? st.amt : CUR[to].def; st.limit = st.limit ? Math.round(st.limit * f) : 0;
+    save(); updBal(); closeModal(); box.classList.remove('xfm'); toast('Currency changed to ' + to, money(nb), 'win', 1);
+  };
 }
 function editBalance() {
   openModal('<div class="mh"><b>Demo balance</b><button class="x" data-mclose aria-label="Close">✕</button></div><label class="ofld"><span>Balance (' + C().sym + ')</span><input id="nb" inputmode="decimal" value="' + st.balance + '"></label><p class="mnote">Practise with any amount up to ' + money0(C().start * 10) + '. This is virtual money.</p><button class="btnp" id="nbOk">Save</button>');
@@ -1765,6 +1847,7 @@ function openSettings() {
       '<button class="lnk2" id="sColReset">RESET COLOURS</button>' +
     '</div></div>' +
     '<div class="st-sec"><h4>Chart background</h4><label class="st-bg' + (bgImg ? ' has' : '') + '"' + (bgImg ? ' style="background-image:url(\'' + bgImg + '\')"' : '') + '><input type="file" id="sBg" accept="image/*" hidden><span class="st-bgi"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="16" rx="3" opacity=".25"/><path d="M4 18l5-6 4 4 3-3 4 5z"/><circle cx="16.5" cy="8.5" r="2"/></svg><b>' + (bgImg ? 'Change picture' : 'Choose picture') + '</b><small>Max size — 2 MB</small></span></label>' + (bgImg ? '<button class="lnk2 red" id="sBgDel">REMOVE PICTURE</button>' : '') + '</div>', 'more');
+  $('#sheet').classList.add('setp');
   const B = (id, k, after) => { $('#' + id).onchange = e => { st[k] = e.target.checked; save(); after && after(); }; };
   B('sAuto', 'autoScroll', () => chart.timeScale().applyOptions({ shiftVisibleRangeOnNewBar: st.autoScroll }));
   B('sOne', 'oneClick'); B('sPerf', 'perf'); B('sShort', 'shortLbl'); B('sHide', 'hideRes'); B('sSig', 'sigSkip'); B('sSound', 'sound'); B('sNotes', 'tnotes');
