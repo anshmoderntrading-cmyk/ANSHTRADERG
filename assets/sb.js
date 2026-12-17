@@ -39,5 +39,13 @@ window.BXS = (function () {
     } catch (e) { return { ok: false, error: 'No internet connection. Try again.' }; }
   }
   const back = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'app.html?verified=1';
-  return { rpc, get, device, otp, rpcAs, back, verifyCode };
+  async function fn(name, body) {
+    try {
+      const r = await fetch(URL + '/functions/v1/' + name, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+      let j = null; try { j = await r.json(); } catch (e) {}
+      if (j && typeof j === 'object') return j;
+      return { ok: false, net: true, error: 'Server error (' + r.status + '). Try again.' };
+    } catch (e) { return { ok: false, net: true, error: 'No internet connection. Try again.' }; }
+  }
+  return { rpc, get, device, otp, rpcAs, back, verifyCode, fn };
 })();

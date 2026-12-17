@@ -147,6 +147,7 @@ function switchAcct(to) {
   st.balance = +o.balance || 0; st.trades = Array.isArray(o.trades) ? o.trades : []; st.pending = Array.isArray(o.pending) ? o.pending : []; st.cur = CUR[o.cur] ? o.cur : st.cur; st.acct = to;
   if (st.amt > C().max) st.amt = C().def;
   save(); closeAll(); updAcct(); updBal(); renderTrades(); updPendingUi(); try { refreshMarkers(); } catch (e) {}
+  srvSync();
 }
 function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-k').textContent = l ? 'LIVE' : 'DEMO'; updLvIco(); }
 function updLvIco() { try { const k = lvOf(), el = $('#acctBtn .acc-ico'); if (el.dataset.k == k) return; el.dataset.k = k; el.classList.add('lv'); el.innerHTML = lvIco(k, 24); el.title = 'Level ' + (k + 1) + ' · ' + LV[k].n; } catch (e) {} }
@@ -169,6 +170,48 @@ async function syncUp(keepalive) {
   syncing = false;
   if (!r.ok) { if (r.code === 'suspended' || r.code === 'gone') return checkMe(); dirty = true; }
 }
+// ---------- trades + balance live on the server (edge function bx-trade); the browser only shows them ----------
+let srvOff = 0, srvReady = false, settling = false, lastSettle = 0;
+const sNow = () => Date.now() + srvOff;
+function srvTrade(x) { return { id: 's' + x.sid, sid: x.sid, pair: x.pair, dir: x.dir, amt: +x.amt, pay: +x.pay, open: +x.open, openT: x.openT - srvOff, closeT: x.closeT - srvOff, close: x.close == null ? undefined : +x.close, status: x.status === 'refund' ? 'tie' : x.status, refund: x.status === 'refund' || undefined, profit: x.profit == null ? undefined : +x.profit, cur: x.cur }; }
+function applyWallets(w) {
+  if (!w) return;
+  const a = w[st.acct], o = w[st.acct === 'live' ? 'demo' : 'live'];
+  const held = st.trades.filter(t => t.status === 'open' && !t.sid).reduce((x, t) => x + t.amt, 0); // still on their way to the server
+  if (a) { if (a.cur !== st.cur && CUR[a.cur]) { st.cur = a.cur; if (!st.amtPct) st.amt = C().def; } st.balance = Math.round((+a.balance - held) * 100) / 100; }
+  if (o) { st.other.balance = +o.balance; st.other.cur = CUR[o.cur] ? o.cur : st.other.cur; }
+}
+function mergeTrades(list, srv) {
+  const keep = list.filter(t => !t.sid && (t.status !== 'open' || t.srvNew)); // old local history + trades being opened right now
+  const all = srv.concat(keep.filter(t => t.status !== 'open' || !t.legacy)).sort((a, b) => b.openT - a.openT);
+  if (all.length > 500) all.length = 500;
+  return all;
+}
+async function srvSync() {
+  const r = await BXS.rpc('bx_wallet_get', { tok: session.token });
+  if (!r.ok) { if (r.code === 'gone' || r.code === 'suspended') checkMe(); return false; }
+  srvOff = r.now - Date.now();
+  // trades opened before the server took over cannot be settled there: give their stake back once
+  if (!srvReady) st.trades.forEach(t => { if (t.status === 'open' && !t.sid && !t.srvNew) { t.status = 'tie'; t.profit = 0; t.close = t.open; t.legacy = 1; } });
+  if (st.other && Array.isArray(st.other.trades)) st.other.trades.forEach(t => { if (t.status === 'open' && !t.sid) { t.status = 'tie'; t.profit = 0; t.close = t.open; t.legacy = 1; } });
+  const mine = r.trades.filter(x => x.acct === st.acct).map(srvTrade), oth = r.trades.filter(x => x.acct !== st.acct).map(srvTrade);
+  const was = {}; st.trades.forEach(t => { if (t.sid) was[t.sid] = t.status; });
+  st.trades = mergeTrades(st.trades, mine);
+  st.other.trades = mergeTrades(Array.isArray(st.other.trades) ? st.other.trades : [], oth);
+  srvReady = true; applyWallets(r.wallets);
+  st.trades.forEach(t => { if (t.sid && was[t.sid] === 'open' && t.status !== 'open') announce(t); });
+  save(); updBal(); renderTrades(); try { refreshMarkers(); } catch (e) {}
+  return true;
+}
+function announce(t) {
+  const p = P[t.pair] || { name: t.pair.replace('_OTC', ' (OTC)'), dp: 5 };
+  const title = t.refund ? 'Refund' : t.status === 'win' ? 'Profit +' + money(t.profit, t.cur) : t.status === 'loss' ? 'Loss ' + money(-t.amt, t.cur) : 'Refund — same price';
+  if (st.tnotes && !st.hideRes) toast(p.name + ': ' + title, '', t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '', 1);
+  note(p.name + ': ' + title, (t.dir === 'up' ? 'Buy ' : 'Sell ') + money(t.amt, t.cur) + (t.close != null ? ' · ' + fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp) : ''));
+  beep(t.status); if (P[t.pair]) showResult(t);
+}
+setInterval(() => { if (!document.hidden && !st.trades.some(t => t.status === 'open')) srvSync(); }, 45000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) srvSync(); });
 function kickOut(msg) {
   try { localStorage.removeItem('bintex_session'); sessionStorage.setItem('bintex_msg', msg); } catch (e) {}
   const d = document.createElement('div'); d.className = 'modal'; d.style.zIndex = 200;
@@ -927,13 +970,30 @@ function canTrade(amt) {
 function openTrade(pairId, dir, amt, closeT) {
   const p = P[pairId], m = M[pairId];
   const dur = (closeT - Date.now()) / 1000;
-  const t = { id: uid(), pair: p.id, dir, amt, pay: payFor(p, dur), open: isOtc(p) ? +m.price.toFixed(p.dp) : m.price, openT: Date.now(), closeT, status: 'open', cur: st.cur };
+  const t = { id: uid(), pair: p.id, dir, amt, pay: payFor(p, dur), open: isOtc(p) ? +m.price.toFixed(p.dp) : m.price, openT: Date.now(), closeT, status: 'open', cur: st.cur, srvNew: 1 };
   st.balance = Math.round((st.balance - amt) * 100) / 100;
   st.trades.unshift(t); if (st.trades.length > 500) st.trades.length = 500;
+  srvOpen(t);
   tradeFx = { dir, pair: p.id, t0: Date.now() };
   updBal(); beep('open');
   requestAnimationFrame(() => { renderTrades(); setTimeout(save, 0); });
   return t;
+}
+async function srvOpen(t) {
+  const acct = st.acct;
+  const r = await BXS.fn('bx-trade', { a: 'open', tok: session.token, acct, pair: t.pair, dir: t.dir, amount: t.amt, dur: Math.max(5, Math.round((t.closeT - t.openT) / 1000)), closeAt: t.closeT + srvOff });
+  const list = acct === st.acct ? st.trades : st.other.trades;
+  if (!r.ok) {
+    const i = list.indexOf(t); if (i >= 0) list.splice(i, 1);
+    if (acct === st.acct) st.balance = Math.round((st.balance + t.amt) * 100) / 100; else st.other.balance = Math.round(((+st.other.balance || 0) + t.amt) * 100) / 100;
+    toast('Trade not opened', r.error || 'Try again.', 'loss'); save(); updBal(); renderTrades(); try { refreshMarkers(); } catch (e) {}
+    if (r.code === 'gone' || r.code === 'suspended') checkMe(); else srvSync();
+    return;
+  }
+  if (r.now) srvOff = r.now - Date.now();
+  const x = srvTrade(r.trade); Object.assign(t, x); delete t.srvNew;
+  if (acct === st.acct) { const held = st.trades.filter(q => q.status === 'open' && !q.sid).reduce((a, q) => a + q.amt, 0); st.balance = Math.round((+r.balance - held) * 100) / 100; }
+  save(); updBal(); renderTrades(); try { refreshMarkers(); } catch (e) {}
 }
 function place(dir, fromSignal) {
   const need = fromSignal ? !st.sigSkip : !st.oneClick;
@@ -979,23 +1039,26 @@ function checkPending() {
   if (changed) { save(); renderTrades(); updPendingUi(); }
 }
 function settle() {
-  const now = Date.now(); let changed = false;
-  st.trades.forEach(t => {
-    if (t.status !== 'open' || now < t.closeT) return;
-    if (!P[t.pair]) { if (otcLoaded) { t.status = 'tie'; t.profit = 0; t.close = t.open; st.balance = Math.round((st.balance + t.amt) * 100) / 100; note('Trade refunded', t.pair.replace('_OTC', '') + ' (OTC) was removed by Bintex · ' + money(t.amt)); changed = true; } return; }
-    const m = M[t.pair]; if (!m || m.price == null) return;
-    const sp = P[t.pair]; t.close = isOtc(sp) && sp.model ? +otcPrice(sp, t.closeT).toFixed(sp.dp) : m.price; const diff = t.close - t.open;
-    if (diff === 0) { t.status = 'tie'; t.profit = 0; st.balance += t.amt; }
-    else if ((diff > 0) === (t.dir === 'up')) { t.status = 'win'; t.profit = Math.round(t.amt * t.pay) / 100; st.balance += t.amt + t.profit; }
-    else { t.status = 'loss'; t.profit = -t.amt; }
-    st.balance = Math.round(st.balance * 100) / 100;
-    const p = P[t.pair];
-    const title = t.status === 'win' ? 'Profit +' + money(t.profit) : t.status === 'loss' ? 'Loss ' + money(-t.amt) : 'Refund — same price';
-    if (st.tnotes && !st.hideRes) toast(p.name + ': ' + title, '', t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '', 1);
-    note(p.name + ': ' + title, (t.dir === 'up' ? 'Buy ' : 'Sell ') + money(t.amt) + ' · ' + fmtP(t.open, p.dp) + ' → ' + fmtP(t.close, p.dp));
-    beep(t.status); changed = true; showResult(t);
+  const now = Date.now();
+  const due = st.trades.some(t => t.status === 'open' && t.sid && now >= t.closeT + 300);
+  if (!due || settling || now - lastSettle < 1500) return;
+  settling = true; lastSettle = now;
+  BXS.fn('bx-trade', { a: 'settle', tok: session.token }).then(r => {
+    settling = false;
+    if (!r.ok) { if (r.code === 'gone' || r.code === 'suspended') checkMe(); return; }
+    if (r.now) srvOff = r.now - Date.now();
+    let ch = false;
+    (r.settled || []).forEach(x => {
+      const n = srvTrade(x), list = x.acct === st.acct ? st.trades : st.other.trades, t = list.find(q => q.sid === x.sid);
+      if (!t || t.status !== 'open') return;
+      Object.assign(t, n); ch = true; if (x.acct === st.acct) announce(t);
+    });
+    // the 5-second server job may have settled some already: pick those up too
+    const left = st.trades.some(t => t.status === 'open' && t.sid && Date.now() >= t.closeT + 4000);
+    if (left) { srvSync(); return; }
+    applyWallets(r.wallets);
+    if (ch || r.wallets) { save(); updBal(); renderTrades(); try { refreshMarkers(); } catch (e) {} }
   });
-  if (changed) { save(); updBal(); renderTrades(); refreshMarkers(); }
 }
 function note(title, body) { st.notes.unshift({ t: Date.now(), title, body }); if (st.notes.length > 60) st.notes.length = 60; updBell(); }
 let notices = LS.get('bintex_notices', []);
@@ -1455,7 +1518,11 @@ function renderDrop() {
   $('#demoAcc').onclick = e => { if (e.target.closest('button')) return; e.stopPropagation(); switchAcct('demo'); };
 }
 $('#acctBtn').onclick = e => { e.stopPropagation(); const d = $('#acctDrop'); if (!d.hidden) { d.hidden = true; $('#acctBtn').classList.remove('open'); return; } closeAll('drop'); renderDrop(); d.hidden = false; $('#acctBtn').classList.add('open'); };
-function refill() { st.balance = C().start; st.refills.unshift({ t: Date.now(), amt: C().start, cur: st.cur }); if (st.refills.length > 50) st.refills.length = 50; save(); updBal(); toast('Demo balance refilled', money(C().start), 'win'); note('Demo balance refilled', money(C().start)); }
+async function refill() {
+  if (isLive()) return;
+  const r = await BXS.rpc('bx_wallet_refill', { tok: session.token }); if (!r.ok) return toast('Could not refill', r.error || '', 'loss');
+  st.balance = +r.balance; st.refills.unshift({ t: Date.now(), amt: +r.balance, cur: r.cur }); if (st.refills.length > 50) st.refills.length = 50; save(); updBal(); toast('Demo balance refilled', money(+r.balance), 'win'); note('Demo balance refilled', money(+r.balance));
+}
 const curFlag = (k, sz) => '<img class="cflag" src="assets/flags/' + CUR[k].f + '.svg" alt="" width="' + (sz || 26) + '" height="' + (sz || 26) + '">';
 const fxConv = (v, a, b) => v / CUR[a].fx * CUR[b].fx;
 function openCurrency(pick) {
@@ -1480,15 +1547,18 @@ function openCurrency(pick) {
   box.querySelector('#xfTo').onclick = e => { e.stopPropagation(); list.hidden = !list.hidden; if (!list.hidden) { q.value = ''; q.oninput(); q.focus(); } };
   q.oninput = () => { const v = q.value.trim().toLowerCase(); list.querySelectorAll('[data-k]').forEach(b => b.hidden = !!v && !(b.dataset.k.toLowerCase().includes(v) || CUR[b.dataset.k].n.toLowerCase().includes(v))); };
   list.querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); to = b.dataset.k; list.hidden = true; upd(); });
-  box.querySelector('#xfYes').onclick = () => {
-    const nb = recv(), f = fxConv(1, from, to);
+  box.querySelector('#xfYes').onclick = async () => {
+    if (st.trades.some(t => t.status === 'open')) return toast('Close your open trades first', '', 'loss');
+    const f = fxConv(1, from, to), r = await BXS.rpc('bx_wallet_fx', { tok: session.token, acct: 'demo', cur: to });
+    if (!r.ok) return toast('Could not change currency', r.error || '', 'loss');
+    const nb = +r.balance;
     st.cur = to; st.balance = nb; st.amt = st.amtPct ? st.amt : CUR[to].def; st.limit = st.limit ? Math.round(st.limit * f) : 0;
     save(); updBal(); closeModal(); box.classList.remove('xfm'); toast('Currency changed to ' + to, money(nb), 'win', 1);
   };
 }
 function editBalance() {
   openModal('<div class="mh"><b>Demo balance</b><button class="x" data-mclose aria-label="Close">✕</button></div><label class="ofld"><span>Balance (' + C().sym + ')</span><input id="nb" inputmode="decimal" value="' + st.balance + '"></label><p class="mnote">Practise with any amount up to ' + money0(C().start * 10) + '. This is virtual money.</p><button class="btnp" id="nbOk">Save</button>');
-  $('#nbOk').onclick = () => { const v = parseAmt($('#nb').value); if (!(v >= 0) || v > C().start * 10) return toast('Enter 0 – ' + money0(C().start * 10), '', 'loss'); st.balance = Math.round(v * 100) / 100; save(); updBal(); closeModal(); };
+  $('#nbOk').onclick = async () => { const v = parseAmt($('#nb').value); if (!(v >= 0) || v > C().start * 10) return toast('Enter 0 – ' + money0(C().start * 10), '', 'loss'); const r = await BXS.rpc('bx_wallet_set_demo', { tok: session.token, amount: Math.round(v * 100) / 100 }); if (!r.ok) return toast('Could not save', r.error || '', 'loss'); st.balance = +r.balance; save(); updBal(); closeModal(); };
 }
 function setLimit() {
   openModal('<div class="mh"><b>Daily loss limit</b><button class="x" data-mclose aria-label="Close">✕</button></div><p class="mnote">Trading stops for the day when your losses reach this amount. Set 0 to turn it off.</p><label class="ofld"><span>Limit (' + C().sym + ')</span><input id="lim" inputmode="decimal" value="' + (st.limit || '') + '"></label><button class="btnp" id="limOk">Save</button>');
@@ -1592,16 +1662,15 @@ async function depCheck() {
       st.depDone.push(d.id); ch = true;
       const ac = d.acct || 'demo', tgt = ac === st.acct ? null : st.other, tc = tgt ? tgt.cur : st.cur, an = ac === 'live' ? 'Live' : 'Demo';
       if (d.cur === tc || d.method === 'admin' || d.method === 'bonus') {
-        if (tgt) tgt.balance = Math.round(((+tgt.balance || 0) + +d.amount) * 100) / 100; else st.balance = Math.round((st.balance + +d.amount) * 100) / 100;
         const t = d.method === 'admin' ? 'Funds added' : d.method === 'bonus' ? 'Bonus added' : 'Deposit approved', b = money(+d.amount, tc) + ' added to your ' + an + ' account' + (d.note ? ' · ' + d.note : '');
         toast(t, b, 'win'); note(t, b); beep('win');
       }
     } else if (d.status === 'rejected' && !st.depDone.includes(-d.id)) { st.depDone.push(-d.id); ch = true; toast('Deposit rejected', d.note || 'Contact support for details.', 'loss'); note('Deposit rejected', money(+d.amount) + (d.note ? ' · ' + d.note : '')); }
   });
   if (st.depDone.length > 500) st.depDone = st.depDone.slice(-500);
-  if (ch) { save(); updBal(); }
+  if (ch) { save(); updBal(); srvSync(); }
 }
-setInterval(depCheck, 30000); setTimeout(depCheck, 3000);
+setInterval(depCheck, 30000); setTimeout(depCheck, 3000); setTimeout(srvSync, 0);
 async function openPayments() {
   const row = d => '<div class="li"><span>' + DEP_N[d.method] + ' <small class="muted">' + ((d.acct || 'demo') === 'live' ? 'Live' : 'Demo') + ' · #' + d.id + ' · ' + new Date(d.created_at).toLocaleString('en-GB') + (d.note ? ' · ' + esc(d.note) : '') + '</small></span><b>' + money(+d.amount, d.cur) + ' <small class="dst ' + d.status + '">' + d.status + '</small></b></div>';
   const draw = () => openSheet('Payments', '<div class="grp">DEPOSITS</div>' + (depList.length ? depList.map(row).join('') : '<p class="empty">No deposits yet.</p>') +
