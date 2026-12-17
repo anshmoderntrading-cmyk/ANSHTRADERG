@@ -456,12 +456,13 @@ setInterval(() => {
   });
 }, 250);
 
+const smooth = { k: null, from: 0, to: 0, t0: 0, shown: null, raf: 0 };
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
   { const otc = / \(OTC\)$/.test(p.name); $('#pName').innerHTML = esc(p.name.replace(/ \(OTC\)$/, '')) + (otc ? '<i class="potc">OTC</i>' : ''); } $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
   $('#tpTf').textContent = tfLabel(st.tf); $('#dtTf').textContent = tfLabel(st.tf); renderTabs();
   chart.applyOptions({ timeScale: { secondsVisible: st.tf < 3600 } });
-  base = [];
+  base = []; smooth.k = null; smooth.shown = null; smooth.pair = p.id;
   makeSeries(); buildInd();
   let c = [];
   for (let attempt = 0; attempt < 3 && seq === loadSeq; attempt++) {
@@ -475,10 +476,10 @@ async function loadPair() {
 }
 let perfT = 0;
 // live candle glides to each new price instead of jumping
-const smooth = { k: null, from: 0, to: 0, t0: 0, shown: null, raf: 0 };
 function showBar(k, v) { smooth.shown = v; series.update(st.type === 'area' || st.type === 'line' ? { time: k.time + TZ, value: v } : Object.assign(shiftT(k), { close: v, high: Math.max(k.high, v), low: Math.min(k.low, v) })); }
 function smoothTo(k) {
-  const from = smooth.k === k && smooth.shown != null ? smooth.shown : (smooth.k && smooth.k.time === k.time && smooth.shown != null ? smooth.shown : k.open);
+  const same = smooth.pair === st.pair && smooth.shown != null && smooth.k && (smooth.k === k || smooth.k.time === k.time);
+  const from = same ? Math.min(k.high, Math.max(k.low, smooth.shown)) : k.close; smooth.pair = st.pair;
   Object.assign(smooth, { k, from, to: k.close, t0: performance.now() });
   if (!smooth.raf) smooth.raf = requestAnimationFrame(stepSmooth);
 }
@@ -1806,8 +1807,8 @@ function applyLang() {
 async function logout() { await syncUp(); BXS.rpc('bx_logout', { tok: session.token }, { keepalive: true }); try { localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'login.html'; }
 document.querySelectorAll('.nav button[data-view]').forEach(b => b.onclick = () => {
   const v = b.dataset.view; closeAll(); closeModal();
-  if (v === 'trade') return closeSheet();
   if (acOpen()) closeAccount();
+  if (v === 'trade') { closeSheet(); setNav('trade'); return; }
   ({ help: openHelp, profile: () => isDesk() ? openAccount('account') : openProfile(), tourn: openTourn, more: openMore, market: () => { openMarket(); setNav('market'); } })[v]();
 });
 
