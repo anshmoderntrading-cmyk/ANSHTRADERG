@@ -1429,3 +1429,13 @@ button.xf-sel:hover{border-color:rgba(90,180,255,.5)}
 .bring.sm img{width:54px;height:54px;border-radius:0;box-shadow:none}
 .bring.sm .trk{stroke:rgba(90,180,255,.15)}
 .boot,[data-theme=dark] .boot{background:#02072F}
+
+/* loader: logo only, no box, animated */
+.boot,[data-theme=dark] .boot{background:var(--bg,#fff)}
+[data-theme=light] .boot{background:#fff}
+.boot .bring img,.bring.sm img,.bring img{width:84px;height:auto;border-radius:0!important;box-shadow:none!important;background:none;animation:bxPulse 1.4s ease-in-out infinite;filter:drop-shadow(0 4px 10px rgba(30,136,245,.25))}
+.bring.sm{background:color-mix(in srgb,var(--surf) 94%,transparent)!important;box-shadow:0 8px 24px rgba(10,20,50,.14)!important}
+.bring.sm img{width:50px}
+.bring .trk,.boot .bring .trk,.bring.sm .trk{stroke:rgba(30,136,245,.16)}
+.bring .arc,.boot .bring .arc{stroke:#1E88F5;filter:none}
+@keyframes bxPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.88);opacity:.75}}
