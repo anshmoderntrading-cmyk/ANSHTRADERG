@@ -1,0 +1,2 @@
+Flag images: flag-icons (MIT), https://github.com/lipis/flag-icons
+Coin images: cryptocurrency-icons (CC0-1.0), https://github.com/spothq/cryptocurrency-icons

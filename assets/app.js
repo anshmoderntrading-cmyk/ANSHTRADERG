@@ -181,9 +181,13 @@ function openLevels() {
     '<p class="risk-note">Your level depends on the balance of the account you are using. Higher levels add extra % to the payout on every pair.</p>', 'more');
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const COIN = { BTCUSDT: 'btc', ETHUSDT: 'eth', BNBUSDT: 'bnb', SOLUSDT: 'sol', XRPUSDT: 'xrp', DOGEUSDT: 'doge', ADAUSDT: 'ada', LTCUSDT: 'ltc', TRXUSDT: 'trx', AVAXUSDT: 'avax', LINKUSDT: 'link', DOTUSDT: 'dot', BCHUSDT: 'bch', ATOMUSDT: 'atom', UNIUSDT: 'uni', PAXGUSDT: 'paxg' };
+// pair icon: base currency flag large, quote currency as a small badge at the corner; coins use their logo
 function ico(p, sz) {
   sz = sz || 26;
-  if (p.f) return '<span class="flags" style="--s:' + sz + 'px">' + p.f.map(c => '<i style="background:' + (FLAG[c] || '#888') + ';color:' + (FLAGFG[c] || '#fff') + '">' + (FLAGTXT[c] || c.toUpperCase()) + '</i>').join('') + '</span>';
+  if (p.f) return '<span class="flags fx" style="--s:' + sz + 'px">' + p.f.map((c, i) => '<i class="' + (i ? 'q' : 'b') + '"><img src="assets/flags/' + c + '.svg" alt="" loading="lazy" draggable="false"></i>').join('') + '</span>';
+  const c = COIN[p.id] || (p.base && COIN[p.base]);
+  if (c) return '<span class="cico img" style="--s:' + sz + 'px"><img src="assets/coins/' + c + '.svg" alt="" loading="lazy" draggable="false"></span>';
   return '<span class="cico" style="--s:' + sz + 'px;background:' + p.ico[0] + '">' + esc(p.ico[1]) + '</span>';
 }
 const ICON = {
@@ -454,7 +458,7 @@ setInterval(() => {
 
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
-  $('#pName').textContent = p.name; $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
+  { const otc = / \(OTC\)$/.test(p.name); $('#pName').innerHTML = esc(p.name.replace(/ \(OTC\)$/, '')) + (otc ? '<i class="potc">OTC</i>' : ''); } $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
   $('#tpTf').textContent = tfLabel(st.tf); $('#dtTf').textContent = tfLabel(st.tf); renderTabs();
   chart.applyOptions({ timeScale: { secondsVisible: st.tf < 3600 } });
   base = [];

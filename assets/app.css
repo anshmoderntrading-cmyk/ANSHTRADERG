@@ -1134,3 +1134,23 @@ section h3{font-size:21px;margin:14px 0 10px}
 [data-theme=dark] .lb-det{background:var(--surf3)}
 .lb-det b{display:block;font-size:14px}.lb-det small{font-size:11px;opacity:.7}
 @media (min-width:900px) and (min-height:541px){.lb-nm,.lb-pl{font-size:13px}.lb-head b{font-size:15px}}
+/* real flags: base flag + quote flag as a corner badge */
+.flags.fx{position:relative;width:calc(var(--s)*1.18);height:var(--s);display:inline-block}
+.flags.fx i{position:absolute;margin:0;border-radius:50%;overflow:hidden;background:#ddd;box-shadow:none}
+.flags.fx i img{width:100%;height:100%;display:block;object-fit:cover}
+.flags.fx i.b{left:0;top:0;width:var(--s);height:var(--s);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.flags.fx i.q{right:0;bottom:-1px;width:calc(var(--s)*.58);height:calc(var(--s)*.58);box-shadow:0 0 0 2px var(--surf)}
+.flags.fx i+i{margin-left:0}
+.cico.img{background:none;overflow:hidden}.cico.img img{width:100%;height:100%;display:block}
+/* pair button: flag, name, OTC tag, payout pill */
+.pairbtn{border:1px solid color-mix(in srgb,var(--blue) 22%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--blue) 6%,var(--surf)),var(--surf2))}
+.pairbtn:hover{border-color:color-mix(in srgb,var(--blue) 55%,var(--line))}
+.pairbtn b{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.potc{font-style:normal;font-size:9px;font-weight:800;letter-spacing:.4px;padding:2px 4px;border-radius:4px;background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue);line-height:1}
+.pairbtn em{padding:2px 6px;border-radius:6px;background:color-mix(in srgb,var(--orange) 15%,transparent)}
+.pairbtn .flags.fx i img,.pairbtn .cico.img img{width:100%!important;height:100%!important}
+.pairbtn b{overflow:visible;flex:1 1 auto}
+.potc{flex:none}
+.pairbtn em{flex:none}
+@media (min-width:900px){.pairbtn{gap:6px;padding:0 8px}.pairbtn em{padding:2px 5px}.potc{font-size:8px;padding:2px 3px}}
+.pairbtn b{flex:0 0 auto}.pairbtn em{margin-left:auto}
