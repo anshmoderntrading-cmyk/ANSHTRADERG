@@ -1049,4 +1049,17 @@ section h3{font-size:21px;margin:14px 0 10px}
 .pfdel{align-self:flex-start;background:none;border:0;color:#E5483B;font-weight:600;padding:4px 2px;cursor:pointer;font-size:13px}
 @media (min-width:760px){.pfgrid{grid-template-columns:240px minmax(0,1fr);max-width:900px}.pfav{width:170px;height:170px}}
 @media (max-width:420px){.pfbtn{min-width:96px;padding:8px 12px}}
-#sheet .pfhead{display:none}
+.pfx.ok{background:#19B35A}
+.pfvb{font-style:normal;font-size:12px;font-weight:700;color:#19B35A;background:rgba(25,179,90,.12);padding:3px 8px;border-radius:20px}
+.pftid{margin-left:auto;font-size:12px;opacity:.85;display:flex;align-items:center;gap:6px}.pftid b{font-size:13px;letter-spacing:.5px}
+.pftid button{background:none;border:0;color:inherit;cursor:pointer;font-size:14px;opacity:.7;padding:2px}
+.pfst small a{color:#257de0}
+#sheet .pfhead{display:flex;margin:0 0 10px}#sheet .pfhead h3{display:none}
+/* nav icons in the brand blue (mobile bottom bar and desktop rail) */
+:root{--nav:#1E88F5}
+[data-theme=dark]{--nav:#4D8BFF}
+.nav button:not(.on){color:color-mix(in srgb,var(--nav) 70%,transparent)}
+@media (min-width:900px) and (min-height:541px){
+  .nav button:not(.on){color:var(--nav)}
+  .nav button:not(.on):hover{background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+}

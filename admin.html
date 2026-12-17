@@ -227,7 +227,7 @@ function mrow(m) {
   const flags = (m.same_device ? '<span class="pill warn">' + m.same_device + ' other acc. same device</span>' : '') + (m.same_ip ? '<span class="pill warn">' + m.same_ip + ' same network</span>' : '');
   const wr = s.trades ? Math.round((s.wins || 0) / s.trades * 100) + '%' : '—';
   return '<div class="mrow' + (m.status === 'suspended' ? ' sus' : '') + '" data-open="' + m.id + '">' +
-    '<div class="mm"><b>' + (online ? '<i class="on"></i>' : '') + esc(m.nick || m.email) + '</b><small>' + esc(m.email) + ' · ID ' + m.id + '</small><div>' + (m.status === 'suspended' ? '<span class="pill off">SUSPENDED</span>' : '') + flags + '</div></div>' +
+    '<div class="mm"><b>' + (online ? '<i class="on"></i>' : '') + esc(m.nick || m.email) + '</b><small>' + esc(m.email) + (m.email_verified ? ' <b style="color:#19B35A">✓ verified</b>' : '') + ' · ID ' + m.id + '</small><div>' + (m.status === 'suspended' ? '<span class="pill off">SUSPENDED</span>' : '') + flags + '</div></div>' +
     '<div class="mc"><span>Joined</span><b>' + dt(m.created_at).split(',')[0] + '</b></div><div class="mc"><span>Last seen</span><b>' + ago(m.last_seen) + '</b></div>' +
     '<div class="mc"><span>Trades</span><b>' + (s.trades || 0) + '</b></div><div class="mc"><span>Win rate</span><b>' + wr + '</b></div><div class="mc"><span>Demo balance</span><b>' + mon(s.balance, s.cur) + '</b></div></div>';
 }
@@ -238,7 +238,7 @@ async function memDetail(id) {
   const d = document.createElement('div'); d.className = 'ov';
   d.innerHTML = '<div class="dlg"><div class="dh"><b>' + esc(m.nick || m.email) + '</b><button class="btn g sm" data-x>✕</button></div>' +
     (sus ? '<div class="note" style="background:rgba(229,72,59,.12);border-color:rgba(229,72,59,.4);color:#FFB4AC">Suspended' + (m.reason ? ': ' + esc(m.reason) : '') + '</div>' : '') +
-    '<div class="kv"><span>Email</span><b>' + esc(m.email) + '</b><span>Member ID</span><b>' + m.id + '</b><span>Nickname</span><b>' + esc(m.nick || '—') + '</b><span>Joined</span><b>' + dt(m.created_at) + '</b><span>Last login</span><b>' + dt(m.last_login) + '</b><span>Last seen</span><b>' + ago(m.last_seen) + '</b>' +
+    '<div class="kv"><span>Email</span><b>' + esc(m.email) + (m.email_verified_at ? ' <span style="color:#19B35A">✓ verified</span>' : ' <span style="opacity:.6">not verified</span>') + '</b><span>Member ID</span><b>' + m.id + '</b><span>Nickname</span><b>' + esc(m.nick || '—') + '</b><span>Joined</span><b>' + dt(m.created_at) + '</b><span>Last login</span><b>' + dt(m.last_login) + '</b><span>Last seen</span><b>' + ago(m.last_seen) + '</b>' +
     '<span>Sign-up network</span><b>' + esc(m.signup_ip || '—') + '</b><span>Last network</span><b>' + esc(m.last_ip || '—') + '</b><span>Devices used</span><b>' + (m.devices || []).length + '</b><span>Promo code</span><b>' + esc(m.promo || '—') + '</b>' +
     '<span>Trades</span><b>' + (s.trades || 0) + ' (' + (s.wins || 0) + ' won / ' + (s.losses || 0) + ' lost)</b><span>Demo profit</span><b>' + mon(s.profit, s.cur) + '</b><span>Demo balance</span><b>' + mon(s.balance, s.cur) + '</b></div>' +
     '<h4>Linked accounts</h4>' + (r.linked.length ? r.linked.map(l => '<div class="li2"><span>' + esc(l.email) + ' · ID ' + l.id + (l.status === 'suspended' ? ' <span class="pill off">SUSPENDED</span>' : '') + '</span><small>' + l.why + '</small></div>').join('') : '<p class="muted">None found.</p>') +

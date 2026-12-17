@@ -119,9 +119,25 @@ function kickOut(msg) {
 }
 async function checkMe() {
   const r = await BXS.rpc('bx_me', { tok: session.token });
+  if (r.ok && r.user) { if (r.user.id) me.id = r.user.id; const was = !!(st.verify || {}).email; st.verify = Object.assign(st.verify || {}, { email: !!r.user.email_verified }); if (!r.user.email_verified && st.vSent) emailCheck(true); else if (was !== st.verify.email) refreshProf(); }
   if (r.ok || r.net) return;
   kickOut(r.code === 'suspended' ? r.error : 'Your session ended or the account was removed. Please log in again.');
 }
+async function emailCheck(silent) {
+  const r = await BXS.rpc('bx_email_check', { tok: session.token });
+  if (!r.ok) { if (!silent) toast(r.error || 'Could not check', '', 'loss'); return; }
+  const was = !!(st.verify || {}).email; st.verify = Object.assign(st.verify || {}, { email: !!r.verified });
+  if (r.verified) { st.vSent = 0; save(); if (!was) toast('Email confirmed', 'Your email address is verified.', 'win'); }
+  else if (!silent) toast('Not confirmed yet', 'Open the link we emailed to ' + session.email + ', then tap Check.', '');
+  refreshProf();
+}
+function refreshProf() { try { const a = document.getElementById('acPage'); if (a && !a.hidden && document.querySelector('#acBody .pfwrap')) openProfile(document.getElementById('acBody')); else if (document.querySelector('#sheet:not([hidden]) .pfwrap')) openProfile(); } catch (e) {} }
+async function sendConfirm() {
+  const r = await BXS.otp(session.email, location.origin + location.pathname.replace(/[^/]*$/, '') + 'app.html?verified=1');
+  if (!r.ok) return toast('Email not sent', r.error, 'loss');
+  st.vSent = Date.now(); save(); toast('Check your inbox', 'We sent a confirmation link to ' + session.email + '. Open it, then come back here.', 'win'); refreshProf();
+}
+if (/[?&]verified=1|access_token=|error_description=/.test(location.search + location.hash)) { const bad = /error_description=([^&]+)/.exec(location.hash); history.replaceState(null, '', location.pathname); setTimeout(() => bad ? toast('Link expired', 'Send a new confirmation email from your profile.', 'loss') : emailCheck(), 1500); }
 setInterval(() => syncUp(), 15000);
 setInterval(checkMe, 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncUp(true); else checkMe(); });
@@ -1464,12 +1480,13 @@ function openProfile(into) {
   const KEYI = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l2.5 2.5M18.5 4.5 21 7"/></svg>';
   const ver = st.verify || {}, left = (ver.email ? 0 : 1) + (ver.id ? 0 : 1);
   const step = (k, t, ok, okTxt, noTxt, btn) => '<div class="pfstep' + (ok ? ' ok' : '') + '"><i class="pfdot"></i><div class="pfst"><b>' + t + '</b><small>' + (ok ? okTxt : noTxt) + '</small></div><button class="pfbtn' + (k === 'id' ? ' ghost' : '') + '" data-ver="' + k + '"' + (ok ? ' disabled' : '') + '>' + (ok ? 'Done' : btn) + '</button></div>';
+  const tid = String(me.id || session.id || '');
   const nick = me.nick || ('User' + String(me.id || session.id || '').replace(/\D/g, '').slice(-6));
-  const html = '<div class="pfwrap"><div class="pfhead"><span class="pfx">✕</span><h3>Profile</h3></div><div class="pfgrid">' +
+  const html = '<div class="pfwrap"><div class="pfhead"><span class="pfx' + (ver.email ? ' ok' : '') + '">' + (ver.email ? '✓' : '✕') + '</span><h3>Profile</h3>' + (ver.email ? '<em class="pfvb">Email verified</em>' : '') + '<span class="pftid">Trader ID <b>' + esc(tid) + '</b><button id="pfCopy" title="Copy">⧉</button></span></div><div class="pfgrid">' +
     '<div class="pfcol pfl"><div class="pfcard"><small class="pflab">Profile photo</small><div class="pfav">' + AV + '</div><label class="pfup">Upload<input type="file" id="avIn" accept="image/*" hidden></label></div>' +
     '<div class="pfcard"><small class="pflab b">Display name <span class="pfi" title="Shown to other traders instead of your email">i</span></small><input id="pfNick" maxlength="24" value="' + esc(nick) + '"></div></div>' +
     '<div class="pfcol pfr"><div class="pfcard"><div class="pfvh"><b>Verification progress</b><small>' + (left ? 'Remaining ' + left + ' out of 2' : 'All done') + '</small></div><div class="pfsteps">' +
-      step('email', 'Email confirmation', ver.email, 'Confirmed', 'Not confirmed', 'Confirm') + step('id', 'Identity verification', ver.id, 'Completed', 'Not completed', 'Complete') + '</div></div>' +
+      step('email', 'Email confirmation', ver.email, 'Confirmed · ' + esc(session.email), st.vSent ? 'Link sent to ' + esc(session.email) + ' · <a href="#" id="pfResend">Resend</a>' : 'Not confirmed', st.vSent ? 'Check' : 'Confirm') + step('id', 'Identity verification', ver.id, 'Completed', 'Not completed', 'Complete') + '</div></div>' +
     '<div class="pfcard pfrow"><div class="pfrt"><b>' + SH + ' 2-step verification</b><small>Extra code when you log in and before money actions, from an authenticator app.</small></div><button class="pfbtn" id="pf2fa">' + (st.twofa ? 'Connected' : 'Connect') + '</button></div>' +
     '<div class="pfcard pfrow"><div class="pfrt"><b>' + KEYI + ' Password change</b><small>We recommend changing your password every 30 days</small></div><button class="pfbtn" id="pfPw">Change</button></div>' +
     '<button class="pfdel" id="delAcc">Delete account</button></div></div></div>';
@@ -1479,7 +1496,9 @@ function openProfile(into) {
   const nk = root.querySelector('#pfNick');
   const saveNick = () => { const v = nk.value.trim().slice(0, 24); if (!v || v === me.nick) return; me.nick = v; const u = LS.get('bintex_users', {}); if (u[session.email]) { u[session.email].nick = v; LS.set('bintex_users', u); } save(); toast('Display name saved', '', 'win'); };
   nk.onchange = saveNick; nk.onkeydown = e => { if (e.key === 'Enter') nk.blur(); };
-  root.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => toast(b.dataset.ver === 'email' ? 'Email confirmation' : 'Identity verification', 'Coming soon. This step is not switched on yet.', ''));
+  root.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { if (b.dataset.ver === 'email') { b.disabled = true; (st.vSent ? emailCheck() : sendConfirm()).finally(() => { b.disabled = false; }); } else toast('Identity verification', 'Not available yet.', ''); });
+  const rs = root.querySelector('#pfResend'); if (rs) rs.onclick = e => { e.preventDefault(); if (Date.now() - st.vSent < 60000) return toast('Please wait', 'You can resend in ' + Math.ceil((60000 - (Date.now() - st.vSent)) / 1000) + 's.', ''); sendConfirm(); };
+  root.querySelector('#pfCopy').onclick = () => { try { navigator.clipboard.writeText(tid); toast('Trader ID copied', tid, 'win'); } catch (e) {} };
   root.querySelector('#pf2fa').onclick = () => toast('2-step verification', 'Coming soon. Authenticator apps are not connected yet.', '');
   root.querySelector('#pfPw').onclick = () => {
     openModal('<div class="mh"><b>Change password</b><button class="x" data-mclose aria-label="Close">✕</button></div><label class="ofld"><span>Current password</span><input id="pwOld" type="password" autocomplete="current-password"></label><label class="ofld"><span>New password (8+ characters)</span><input id="pwNew" type="password" autocomplete="new-password"></label><div class="cfb"><button class="btng" data-mclose>Cancel</button><button class="btnp" id="pwSave">Change</button></div>');

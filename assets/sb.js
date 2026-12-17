@@ -10,5 +10,16 @@ window.BXS = (function () {
   }
   async function get(path) { const r = await fetch(URL + '/rest/v1/' + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
   function device() { try { let d = localStorage.getItem('bintex_dev'); if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('bintex_dev', d); } return d; } catch (e) { return ''; } }
-  return { rpc, get, device };
+  // email confirmation through Supabase Auth: sends a one-time link; clicking it marks the address confirmed
+  async function otp(email, back) {
+    try {
+      const r = await fetch(URL + '/auth/v1/otp?redirect_to=' + encodeURIComponent(back), { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, create_user: true, data: { app: 'bintex' } }) });
+      if (r.ok) return { ok: true };
+      let j = {}; try { j = await r.json(); } catch (e) {}
+      const m = j.msg || j.error_description || j.message || '';
+      if (r.status === 429 || /rate limit/i.test(m)) return { ok: false, error: 'Too many emails. Wait a few minutes and try again.' };
+      return { ok: false, error: m || ('Could not send email (' + r.status + ')') };
+    } catch (e) { return { ok: false, error: 'No internet connection. Try again.' }; }
+  }
+  return { rpc, get, device, otp };
 })();
