@@ -1522,11 +1522,32 @@ function openDepList(tab) {
   openSheet('Deposit · ' + (isLive() ? 'Live' : 'Demo'),
     '<div class="pmtabs">' + Object.keys(PM_T).map(k => '<button data-pt="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + PM_I[k] + PM_T[k] + '</button>').join('') + '</div>' +
     '<div class="pmsoon">' + PM_I.info + '<span>Payments are not live yet. These methods are <b>coming soon</b>.</span></div>' +
+    '<div class="pcode" id="pcode"><div class="pcin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><input id="pcIn" placeholder="Promo code" autocomplete="off" autocapitalize="characters" maxlength="20"><button id="pcGo">Apply</button></div><div id="pcAct"></div></div>' +
     '<div class="grp">' + PM_T[tab].toUpperCase() + ' (' + rows.length + ')</div><div class="pml">' +
     rows.map(x => '<button data-pm="' + x[0] + '">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + money0(minB * x[2] / 10) + '</small></span><em>Coming soon</em></button>').join('') + '</div>' +
     '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
   $('#sheetBody').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => openDepList(b.dataset.pt));
   $('#sheetBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => toast(b.dataset.pm + ' — coming soon', 'Deposits are not live yet', ''));
+  promoBox();
+}
+// promo / deposit-bonus codes (created by admin)
+const promoTxt = x => x.kind === 'deposit' ? x.pct + '% deposit bonus' + (+x.min_dep ? ' · min. deposit ' + money0(+x.min_dep) : '') + (x.max_bonus ? ' · up to ' + money0(+x.max_bonus) : '') : money0(+x.amount) + ' bonus';
+async function promoBox() {
+  const go = $('#pcGo'), inp = $('#pcIn'), act = $('#pcAct'); if (!go) return;
+  const show = list => { const a = (list || []).filter(x => x.status === 'active'); act.innerHTML = a.map(x => '<div class="pcok"><b>' + esc(x.code) + '</b><span>' + promoTxt(x) + ' · active, paid on your next approved deposit</span></div>').join(''); };
+  const r0 = await BXS.rpc('bx_promo_mine', { tok: session.token }); if (r0.ok && $('#pcAct') === act) show(r0.list);
+  const run = async () => {
+    const c = inp.value.trim(); if (!c) { inp.focus(); return; }
+    go.disabled = true; go.textContent = '…';
+    const r = await BXS.rpc('bx_promo_apply', { tok: session.token, code: c });
+    go.disabled = false; go.textContent = 'Apply';
+    if (!r.ok) return toast('Promo code', r.net ? 'Check your internet and try again.' : r.error, 'loss');
+    inp.value = '';
+    if (r.kind === 'cash') { toast('Promo code ' + r.code + ' applied', money0(+r.amount) + ' bonus added to your Live account', 'win'); depCheck(); }
+    else toast('Bonus ' + r.code + ' activated', promoTxt(r) + '. It is paid on your next approved deposit.', 'win');
+    const r2 = await BXS.rpc('bx_promo_mine', { tok: session.token }); if (r2.ok) show(r2.list);
+  };
+  go.onclick = run; inp.onkeydown = e => { if (e.key === 'Enter') run(); };
 }
 function openDeposit(step, m, amt) {
   const pre = C().start >= 100000 ? [10000, 25000, 50000, 100000] : [100, 250, 500, 1000];
@@ -1561,7 +1582,7 @@ function openDeposit(step, m, amt) {
     $('#depHist').onclick = openPayments; $('#depDone').onclick = () => closeAll();
   };
 }
-const DEP_N = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking', admin: 'Added by admin' };
+const DEP_N = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking', admin: 'Added by admin', bonus: 'Promo bonus' };
 let depList = [];
 async function depCheck() {
   const r = await BXS.rpc('bx_dep_mine', { tok: session.token }); if (!r.ok) return;
@@ -1570,9 +1591,9 @@ async function depCheck() {
     if (d.status === 'approved' && !st.depDone.includes(d.id)) {
       st.depDone.push(d.id); ch = true;
       const ac = d.acct || 'demo', tgt = ac === st.acct ? null : st.other, tc = tgt ? tgt.cur : st.cur, an = ac === 'live' ? 'Live' : 'Demo';
-      if (d.cur === tc || d.method === 'admin') {
+      if (d.cur === tc || d.method === 'admin' || d.method === 'bonus') {
         if (tgt) tgt.balance = Math.round(((+tgt.balance || 0) + +d.amount) * 100) / 100; else st.balance = Math.round((st.balance + +d.amount) * 100) / 100;
-        const t = d.method === 'admin' ? 'Funds added' : 'Deposit approved', b = money(+d.amount, tc) + ' added to your ' + an + ' account' + (d.note ? ' · ' + d.note : '');
+        const t = d.method === 'admin' ? 'Funds added' : d.method === 'bonus' ? 'Bonus added' : 'Deposit approved', b = money(+d.amount, tc) + ' added to your ' + an + ' account' + (d.note ? ' · ' + d.note : '');
         toast(t, b, 'win'); note(t, b); beep('win');
       }
     } else if (d.status === 'rejected' && !st.depDone.includes(-d.id)) { st.depDone.push(-d.id); ch = true; toast('Deposit rejected', d.note || 'Contact support for details.', 'loss'); note('Deposit rejected', money(+d.amount) + (d.note ? ' · ' + d.note : '')); }

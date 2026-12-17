@@ -1555,3 +1555,7 @@ button,a,input,.prow,.tab{touch-action:manipulation;-webkit-tap-highlight-color:
 [data-theme=light] .tsw i{background:#D7DCE6}
 button.st-sel{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left}
 button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--text);white-space:nowrap}
+.pcode{margin:4px 0 12px}.pcin{display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 12px;border:1px dashed var(--line);border-radius:12px;background:var(--surf)}
+.pcin svg{width:18px;height:18px;color:var(--muted,#8a94b8);flex:none}.pcin input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--text);font:600 14px Inter,sans-serif;text-transform:uppercase;outline:none}
+.pcin input::placeholder{text-transform:none;font-weight:500}.pcin button{height:34px;padding:0 16px;border:0;border-radius:9px;background:#2F6BFF;color:#fff;font:700 13px Inter,sans-serif;cursor:pointer}
+.pcok{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(25,179,90,.1);border:1px solid rgba(25,179,90,.35);font-size:12.5px}.pcok b{color:#19B35A;letter-spacing:.04em}
