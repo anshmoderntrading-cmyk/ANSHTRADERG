@@ -1165,3 +1165,13 @@ section h3{font-size:21px;margin:14px 0 10px}
   .tab{flex:0 0 132px;width:132px}
 }
 .tab em .potc{font-size:8px;padding:1px 3px;margin-left:3px;vertical-align:1px}
+/* desktop: pair button only shows the active pair (pairs are added with "+") */
+@media (min-width:900px) and (min-height:541px){
+  .pairbtn{cursor:default;pointer-events:none}
+  .pairbtn>svg{display:none}
+  .pairbtn em{margin-left:auto}
+}
+/* smoother panel */
+.pairbtn,.tab,.buy,.sell,.dtt button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .12s ease}
+@media (hover:hover){.buy:hover,.sell:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.12)}}
+.buy:active,.sell:active{transform:translateY(0) scale(.99)}

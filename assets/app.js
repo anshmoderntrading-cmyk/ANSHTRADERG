@@ -333,7 +333,7 @@ chart = LC.createChart(chartEl, {
   layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.text, fontFamily: 'Inter, Roboto, sans-serif', fontSize: 13, attributionLogo: false, panes: { separatorColor: tc.sep, enableResize: true } },
   grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
   rightPriceScale: { borderVisible: false, borderColor: tc.border, scaleMargins: { top: .12, bottom: .06 } },
-  timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13, shiftVisibleRangeOnNewBar: st.autoScroll !== false },
+  timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13, maxBarSpacing: 22, minBarSpacing: 2, shiftVisibleRangeOnNewBar: st.autoScroll !== false },
   crosshair: { mode: 0 },
 });
 let series = null, markers = null, base = [], indObjs = [], loadSeq = 0;
@@ -474,6 +474,20 @@ async function loadPair() {
   fitRecent();
 }
 let perfT = 0;
+// live candle glides to each new price instead of jumping
+const smooth = { k: null, from: 0, to: 0, t0: 0, shown: null, raf: 0 };
+function showBar(k, v) { smooth.shown = v; series.update(st.type === 'area' || st.type === 'line' ? { time: k.time + TZ, value: v } : Object.assign(shiftT(k), { close: v, high: Math.max(k.high, v), low: Math.min(k.low, v) })); }
+function smoothTo(k) {
+  const from = smooth.k === k && smooth.shown != null ? smooth.shown : (smooth.k && smooth.k.time === k.time && smooth.shown != null ? smooth.shown : k.open);
+  Object.assign(smooth, { k, from, to: k.close, t0: performance.now() });
+  if (!smooth.raf) smooth.raf = requestAnimationFrame(stepSmooth);
+}
+function stepSmooth(ts) {
+  smooth.raf = 0; const k = smooth.k; if (!k || !series || k !== base[base.length - 1]) return;
+  const p = Math.min(1, (ts - smooth.t0) / 280), e = 1 - Math.pow(1 - p, 3);
+  showBar(k, smooth.from + (smooth.to - smooth.from) * e);
+  if (p < 1) smooth.raf = requestAnimationFrame(stepSmooth);
+}
 listeners.add((id, price, ms) => {
   if (id !== st.pair || !series) return; let newBar = false;
   const t = Math.floor(ms / 1000 / st.tf) * st.tf;
@@ -484,7 +498,7 @@ listeners.add((id, price, ms) => {
   const nowU = Date.now(); if (st.perf && !newBar && nowU - perfT < 500) return; perfT = nowU;
   if (base.length > 3000) base.splice(0, base.length - 2500);
   if (st.type === 'heikin') series.setData(seriesData());
-  else { const k = base[base.length - 1]; series.update(st.type === 'area' ? { time: k.time + TZ, value: k.close } : shiftT(k)); }
+  else { const k = base[base.length - 1]; if (newBar || st.perf || st.type === 'area' || st.type === 'line') { smooth.k = null; showBar(k, k.close); } else smoothTo(k); }
   updInd();
   // following new candles is done by shiftVisibleRangeOnNewBar (only while the latest candle is on screen)
 });
@@ -784,7 +798,7 @@ document.querySelectorAll('[data-dt]').forEach(b => b.onclick = e => {
   if (k === 'ind') return openIndicators();
   const tp = $('#toolPanel'); closeAll('tool'); tp.hidden = false; tp.classList.add('low'); showTool(k);
 });
-const zoom = f => { const ts = chart.timeScale(); const bs = ts.options().barSpacing || 13; ts.applyOptions({ barSpacing: Math.max(2, Math.min(60, bs * f)) }); };
+const zoom = f => { const ts = chart.timeScale(); const bs = ts.options().barSpacing || 13; ts.applyOptions({ barSpacing: Math.max(2, Math.min(22, bs * f)) }); };
 $('#zIn').onclick = () => zoom(1.25); $('#zOut').onclick = () => zoom(0.8);
 function stepTime(dir) {
   if (st.timerMode === 'timer') { const i = TIMERS.indexOf(st.timer); const j = i < 0 ? TIMERS.findIndex(x => x > st.timer) - (dir < 0 ? 1 : 0) : i + dir; st.timer = TIMERS[Math.max(0, Math.min(TIMERS.length - 1, j))]; }
@@ -1169,7 +1183,7 @@ function openPairs() {
   };
   clearInterval(openPairs.t); openPairs.t = setInterval(() => { if ($('#sheet').hidden || !$('#plist')) return clearInterval(openPairs.t); $('#plist').innerHTML = pairList(); }, 2000);
 }
-$('#pairBtn').onclick = openPairs;
+$('#pairBtn').onclick = () => { if (isDesk() && matchMedia('(min-height:541px)').matches) return; openPairs(); };
 
 // ---------- time picker (popover) ----------
 let manual = false;
