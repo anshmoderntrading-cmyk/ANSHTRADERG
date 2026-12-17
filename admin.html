@@ -102,6 +102,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 <body>
 <div id="app"></div>
 <script src="assets/otc.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
 <script>
 (function () {
 'use strict';
@@ -115,13 +116,17 @@ const D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const CATS = { forex: 'Currencies', crypto: 'Crypto', commodities: 'Commodities', stocks: 'Stocks' };
 const COLORS = ['#7C4DFF', '#00A3A3', '#E8833A', '#3D7BFD', '#C2185B', '#2E7D32'];
 
+let me = null;
 async function call(fn, args) {
-  try { return await O.rpc(fn, args); } catch (e) { return { ok: false, error: 'Network error — check internet and try again' }; }
+  let r; try { r = await O.rpc(fn, args); } catch (e) { return { ok: false, error: 'Network error — check internet and try again' }; }
+  if (r && r.code === 'auth' && cred) { cred = null; me = null; sessionStorage.removeItem(CRED); clearInterval(memT); alert('Your admin session ended. Please log in again.'); start(); }
+  return r;
 }
 
 // ---------- auth ----------
 async function start() {
-  if (cred) { const r = await call('bx_admin_login', cred); if (r.ok) return dash(); cred = null; sessionStorage.removeItem(CRED); }
+  if (cred && cred.u === '#t') { const r = await O.rpc('bx_admin_me', cred).catch(() => ({})); if (r.ok) { me = r.me; return dash(); } }
+  cred = null; sessionStorage.removeItem(CRED);
   let exists = true; try { exists = await O.rpc('bx_admin_exists', {}); } catch (e) {}
   authForm(!exists);
 }
@@ -129,7 +134,7 @@ function authForm(setup) {
   app.innerHTML = '<div class="auth"><h1>' + (setup ? 'Create admin ID' : 'Admin login') + '</h1><p>' + (setup ? 'First time only. This becomes the one admin ID for Bintex OTC markets. Keep the password safe — it cannot be recovered.' : 'Bintex OTC markets control panel') + '</p>' +
     '<label>ADMIN ID</label><input id="u" autocomplete="username" autocapitalize="none">' +
     '<label>PASSWORD</label><input id="p" type="password" autocomplete="' + (setup ? 'new-password' : 'current-password') + '">' +
-    (setup ? '<label>CONFIRM PASSWORD</label><input id="p2" type="password" autocomplete="new-password">' : '') +
+    (setup ? '<label>CONFIRM PASSWORD</label><input id="p2" type="password" autocomplete="new-password">' : '<div id="cw" hidden><label>6-DIGIT CODE (AUTHENTICATOR APP)</label><input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>') +
     '<button class="btn" id="go">' + (setup ? 'Create admin' : 'Log in') + '</button><div class="err" id="err"></div></div>';
   const go = async () => {
     const u = document.getElementById('u').value.trim(), p = document.getElementById('p').value, err = document.getElementById('err');
@@ -139,8 +144,11 @@ function authForm(setup) {
       if (p !== document.getElementById('p2').value) return err.textContent = 'Passwords do not match';
       const r = await call('bx_admin_setup', { u, p }); if (!r.ok) return err.textContent = r.error;
     }
-    const r = await call('bx_admin_login', { u, p }); if (!r.ok) return err.textContent = r.error;
-    cred = { u, p }; sessionStorage.setItem(CRED, JSON.stringify(cred)); dash();
+    const cw = document.getElementById('cw'), c = document.getElementById('c');
+    const r = await call('bx_admin_login', { u, p, code: c && !cw.hidden ? c.value.trim() : null });
+    if (!r.ok) { if (r.need2fa && cw) { cw.hidden = false; c.focus(); } return err.textContent = r.error; }
+    cred = { u: '#t', p: r.token }; me = r.me; sessionStorage.setItem(CRED, JSON.stringify(cred)); dash();
+    if (!me.totp) setTimeout(() => { if (confirm('Protect this admin ID with 2-step login (Google Authenticator / Authy)? Recommended.')) { view = 'sec'; showView(); } }, 400);
   };
   document.getElementById('go').onclick = go;
   app.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go(); });
@@ -174,17 +182,16 @@ function card(p) {
 }
 let view = 'otc', memT = 0;
 function dash() {
-  app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><button class="btn g sm" id="pw">Password</button><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button></div><div class="wrap" id="body"></div>';
-  document.getElementById('out').onclick = () => { sessionStorage.removeItem(CRED); cred = null; clearInterval(memT); start(); };
-  document.getElementById('pw').onclick = changePw;
+  app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><small style="color:var(--muted)">' + esc(me ? me.name + ' · ' + me.role : '') + (me && !me.totp ? ' · <b style="color:var(--orange)">2FA off</b>' : '') + '</small><button class="btn g sm" id="out">Log out</button></div>' +
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
+  document.getElementById('out').onclick = async () => { const c = cred; sessionStorage.removeItem(CRED); cred = null; me = null; clearInterval(memT); if (c) O.rpc('bx_admin_logout', c).catch(() => {}); start(); };
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
   showView(); depBadge(); setInterval(depBadge, 30000);
 }
 function showView() {
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   clearInterval(tickT); clearInterval(memT);
-  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else rulesView();
+  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else rulesView();
 }
 function otcView() {
   document.getElementById('body').innerHTML = '<div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
@@ -543,14 +550,58 @@ function addForm() {
     box.innerHTML = ''; await refresh(); render();
   };
 }
-function changePw() {
-  const np = prompt('New password (min 8 characters)'); if (!np) return;
-  if (np.length < 8) return alert('Password must be at least 8 characters');
-  if (prompt('Type the new password again') !== np) return alert('Passwords do not match');
-  call('bx_admin_passwd', { u: cred.u, p: cred.p, newp: np }).then(r => {
-    if (!r.ok) return alert(r.error);
-    cred.p = np; sessionStorage.setItem(CRED, JSON.stringify(cred)); alert('Password changed');
-  });
+// ---------- security: 2FA, password, admins and roles, action log ----------
+const ROLES = { owner: 'Owner — everything, incl. admins and countries', manager: 'Manager — markets, members, deposits, funds, promos, notices, rules; sees the log', support: 'Support — members, deposits, notifications', viewer: 'Viewer — can only look' };
+const secCard = 'background:var(--card);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;gap:10px';
+function secView() {
+  const b = document.getElementById('body'), owner = me && me.role === 'owner', canLog = me && (me.role === 'owner' || me.role === 'manager');
+  b.innerHTML = '<div class="note">Every admin action is saved in the <b>action log</b> with who did it, when and from which network. Admins only send a short-lived session key, never the password, and are logged out after 2 hours without activity.</div>' +
+    '<div style="' + secCard + '"><b>My admin ID: ' + esc(me.name) + ' <small style="color:var(--muted)">(' + esc(me.role) + ')</small></b><div id="tfaBox"></div></div>' +
+    '<div style="' + secCard + '"><b>Change my password</b><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px"><input id="pwO" type="password" placeholder="Current password" autocomplete="current-password" style="' + pIn + '"><input id="pwN" type="password" placeholder="New password (10+ characters)" autocomplete="new-password" style="' + pIn + '"><input id="pwN2" type="password" placeholder="New password again" autocomplete="new-password" style="' + pIn + '"></div><div><button class="btn" id="pwS">Change password</button> <span class="msg" id="pwM"></span></div></div>' +
+    (owner ? '<div style="' + secCard + '"><b>Admins</b><div id="admList">Loading…</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px"><input id="naN" placeholder="New admin ID" autocapitalize="none" style="' + pIn + '"><input id="naP" type="password" placeholder="Password (10+ characters)" autocomplete="new-password" style="' + pIn + '"><select id="naR" style="' + pIn + '">' + Object.keys(ROLES).map(k => '<option value="' + k + '"' + (k === 'support' ? ' selected' : '') + '>' + k[0].toUpperCase() + k.slice(1) + '</option>').join('') + '</select><button class="btn" id="naS">Add admin</button></div><span class="msg" id="naM"></span>' +
+      '<small style="color:var(--muted);line-height:1.6">' + Object.values(ROLES).map(esc).join('<br>') + '</small></div>' : '') +
+    (canLog ? '<div style="' + secCard + '"><b>Action log</b><div style="display:flex;gap:8px"><input id="lgQ" placeholder="Search: admin, action, Trader ID…" style="' + pIn + '"><button class="btn g" id="lgS">Search</button></div><div id="lgList">Loading…</div><button class="btn g sm" id="lgMore" hidden>Load older</button></div>' : '');
+  drawTfa();
+  document.getElementById('pwS').onclick = async () => {
+    const m = document.getElementById('pwM'), n = document.getElementById('pwN').value;
+    if (n.length < 10) return m.textContent = 'New password: at least 10 characters';
+    if (n !== document.getElementById('pwN2').value) return m.textContent = 'New passwords do not match';
+    const r = await call('bx_admin_passwd', { u: cred.u, p: cred.p, oldp: document.getElementById('pwO').value, newp: n });
+    m.textContent = r.ok ? 'Password changed. Other devices were logged out.' : r.error; if (r.ok) ['pwO', 'pwN', 'pwN2'].forEach(i => document.getElementById(i).value = '');
+  };
+  if (owner) { loadAdmins(); document.getElementById('naS').onclick = async () => { const r = await call('bx_admin_add', { u: cred.u, p: cred.p, name: document.getElementById('naN').value, pass: document.getElementById('naP').value, role: document.getElementById('naR').value }); document.getElementById('naM').textContent = r.ok ? 'Admin added. Ask them to turn on 2FA after their first login.' : r.error; if (r.ok) { document.getElementById('naN').value = ''; document.getElementById('naP').value = ''; drawAdmins(r); } }; }
+  if (canLog) { let last = null; const load = async more => { const q = document.getElementById('lgQ').value.trim(); const r = await call('bx_admin_logs', { u: cred.u, p: cred.p, q, before_id: more ? last : null }); const box = document.getElementById('lgList'); if (!box) return; if (!r.ok) return box.textContent = r.error; const html = r.list.map(logRow).join(''); box.innerHTML = (more ? box.innerHTML : '') + (html || (more ? '' : '<small style="opacity:.6">Nothing yet</small>')); last = r.list.length ? r.list[r.list.length - 1].id : last; document.getElementById('lgMore').hidden = r.list.length < 100; };
+    document.getElementById('lgS').onclick = () => load(false); document.getElementById('lgQ').onkeydown = e => { if (e.key === 'Enter') load(false); }; document.getElementById('lgMore').onclick = () => load(true); load(false); }
+}
+function logRow(l) {
+  const a = l.args || {}, det = Object.keys(a).filter(k => a[k] != null && a[k] !== '').map(k => esc(k) + ': ' + esc(typeof a[k] === 'object' ? JSON.stringify(a[k]) : a[k])).join(' · ');
+  return '<div style="display:grid;grid-template-columns:150px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px"><small style="color:var(--muted)">' + new Date(l.at).toLocaleString('en-GB') + '</small><div><b>' + esc(l.admin_name || '?') + '</b> · ' + esc(l.action) + (l.ok === false ? ' <b style="color:#FF8A80">failed</b>' : '') + (det ? '<div style="color:var(--muted);word-break:break-word">' + det + '</div>' : '') + '<div style="color:var(--muted);font-size:11px">' + esc(l.ip || '') + '</div></div></div>';
+}
+function drawTfa() {
+  const box = document.getElementById('tfaBox'); if (!box) return;
+  if (me.totp) {
+    box.innerHTML = '<div>✅ <b>2-step login is ON.</b> You need the 6-digit code from your authenticator app to log in.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="tfC" inputmode="numeric" maxlength="6" placeholder="Code to turn it off" style="' + pIn + ';max-width:220px"><button class="btn r" id="tfOff">Turn off 2FA</button></div><span class="msg" id="tfM"></span>';
+    document.getElementById('tfOff').onclick = async () => { if (!confirm('Turn off 2-step login? Your admin ID will be protected by the password only.')) return; const r = await call('bx_admin_totp_off', { u: cred.u, p: cred.p, code: document.getElementById('tfC').value }); if (!r.ok) return document.getElementById('tfM').textContent = r.error; me.totp = false; dashTop(); drawTfa(); };
+    return;
+  }
+  box.innerHTML = '<div>⚠️ <b>2-step login is OFF.</b> Anyone with your password can log in. Turn it on with Google Authenticator, Microsoft Authenticator or Authy.</div><div><button class="btn" id="tfGo">Turn on 2FA</button></div>';
+  document.getElementById('tfGo').onclick = async () => {
+    const r = await call('bx_admin_totp_begin', { u: cred.u, p: cred.p }); if (!r.ok) return alert(r.error);
+    let svg = ''; try { const q = qrcode(0, 'M'); q.addData(r.uri); q.make(); svg = q.createSvgTag({ cellSize: 5, margin: 3 }); } catch (e) {}
+    box.innerHTML = '<div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div style="background:#fff;border-radius:10px;padding:6px;line-height:0">' + svg + '</div><div style="display:grid;gap:8px;max-width:420px"><b>1.</b> Open your authenticator app and scan this QR code.<small style="color:var(--muted)">Can’t scan? Add a key manually: <code style="user-select:all;word-break:break-all;color:var(--text)">' + esc(r.secret.replace(/(.{4})/g, '$1 ').trim()) + '</code> (time based)</small><b>2.</b> Type the 6-digit code the app shows:<div style="display:flex;gap:8px"><input id="tfC" inputmode="numeric" maxlength="6" placeholder="123456" style="' + pIn + ';max-width:160px;letter-spacing:.2em;font-size:18px"><button class="btn" id="tfOn">Confirm</button></div><span class="msg" id="tfM"></span><small style="color:var(--muted)">Keep the key somewhere safe. If you lose the phone, another owner can reset your 2FA.</small></div></div>';
+    document.getElementById('tfOn').onclick = async () => { const x = await call('bx_admin_totp_on', { u: cred.u, p: cred.p, code: document.getElementById('tfC').value }); if (!x.ok) return document.getElementById('tfM').textContent = x.error; me.totp = true; dashTop(); drawTfa(); };
+  };
+}
+function dashTop() { const sm = app.querySelector('.top small'); if (sm) sm.innerHTML = esc(me.name + ' · ' + me.role) + (!me.totp ? ' · <b style="color:var(--orange)">2FA off</b>' : ''); }
+async function loadAdmins() { const r = await call('bx_admin_list', { u: cred.u, p: cred.p }); if (!r.ok) { const b = document.getElementById('admList'); if (b) b.textContent = r.error; return; } drawAdmins(r); }
+function drawAdmins(r) {
+  const box = document.getElementById('admList'); if (!box) return;
+  box.innerHTML = r.list.map(a => '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:180px"><b>' + esc(a.name) + '</b>' + (a.id === r.me ? ' <small>(you)</small>' : '') + '<br><small style="color:var(--muted)">' + (a.totp ? '2FA on' : '<span style="color:var(--orange)">2FA off</span>') + ' · last login ' + (a.last_login ? new Date(a.last_login).toLocaleString('en-GB') : 'never') + '</small></span>' +
+    (a.id === r.me ? '<small style="color:var(--muted)">' + esc(a.role) + '</small>' : '<select data-role="' + a.id + '" style="' + pIn + ';width:auto">' + Object.keys(ROLES).map(k => '<option value="' + k + '"' + (k === a.role ? ' selected' : '') + '>' + k[0].toUpperCase() + k.slice(1) + '</option>').join('') + '</select>' + (a.totp ? '<button class="btn g sm" data-r2="' + a.id + '">Reset 2FA</button>' : '') + '<button class="btn r sm" data-rm="' + a.id + '">Remove</button>') + '</div>').join('');
+  const set = async (args, q) => { if (q && !confirm(q)) return loadAdmins(); const x = await call('bx_admin_set', Object.assign({ u: cred.u, p: cred.p, role: null, reset2fa: false, remove: false }, args)); if (!x.ok) { alert(x.error); return loadAdmins(); } drawAdmins(x); };
+  box.querySelectorAll('[data-role]').forEach(s => s.onchange = () => set({ aid: +s.dataset.role, role: s.value }, 'Change this admin’s role to ' + s.value + '? They will be logged out.'));
+  box.querySelectorAll('[data-r2]').forEach(x => x.onclick = () => set({ aid: +x.dataset.r2, reset2fa: true }, 'Reset 2FA for this admin? They can log in with the password only until they turn it on again.'));
+  box.querySelectorAll('[data-rm]').forEach(x => x.onclick = () => set({ aid: +x.dataset.rm, remove: true }, 'Remove this admin ID? They lose access at once.'));
 }
 start();
 })();
