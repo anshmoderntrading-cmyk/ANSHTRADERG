@@ -220,7 +220,7 @@ function kickOut(msg) {
 }
 async function checkMe() {
   const r = await BXS.rpc('bx_me', { tok: session.token });
-  if (r.ok && r.user) { if (r.user.id) me.id = r.user.id; const was = !!(st.verify || {}).email; st.verify = Object.assign(st.verify || {}, { email: !!r.user.email_verified }); if (!r.user.email_verified && st.vSent) emailCheck(true); else if (was !== st.verify.email) refreshProf(); }
+  if (r.ok && r.user) { if (r.user.id) me.id = r.user.id; const was = !!(st.verify || {}).email; st.verify = Object.assign(st.verify || {}, { email: !!r.user.email_verified, id: r.user.kyc === 'approved' }); st.kyc = r.user.kyc || 'none'; if (!r.user.email_verified && st.vSent) emailCheck(true); else if (was !== st.verify.email) refreshProf(); }
   if (r.ok || r.net) return;
   kickOut(r.code === 'suspended' || r.code === 'geo' ? r.error : 'Your session ended or the account was removed. Please log in again.');
 }
@@ -1730,6 +1730,70 @@ function openSupport() {
     (st.tickets.length ? '<div class="grp">MY TICKETS</div>' + st.tickets.map(t => '<div class="card sm"><b>' + esc(t.s) + '</b><p>' + esc(t.m) + '</p><small>' + new Date(t.t).toLocaleString('en-GB') + ' · Saved</small></div>').join('') : ''), 'help');
   $('#tkSend').onclick = () => { const s = $('#tkS').value.trim(), m = $('#tkM').value.trim(); if (!s || !m) return toast('Fill subject and message', '', 'loss'); st.tickets.unshift({ s, m, t: Date.now() }); save(); toast('Ticket saved', '', 'win'); openSupport(); };
 }
+// ---------- identity verification (KYC): documents go to a private server folder, checked by Bintex staff ----------
+const KYC_CC = (() => { let dn = null; try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {} const nm = c => { try { return dn ? dn.of(c) : c; } catch (e) { return c; } }; const out = [], A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; for (const a of A) for (const b of A) { const c = a + b, n = nm(c); if (n && n !== c && !/^(EU|EZ|UN|ZZ|XA|XB|XK|AA|Q[M-Z]|X[C-Z])$/.test(c)) out.push([c, n]); } return out.sort((x, y) => x[1].localeCompare(y[1])); })();
+function kycShrink(file) {
+  return new Promise((res, rej) => {
+    if (!file || !/^image\//.test(file.type)) return rej(new Error('Choose a photo (JPG or PNG)'));
+    const fr = new FileReader(); fr.onerror = () => rej(new Error('Could not read the photo'));
+    fr.onload = () => { const im = new Image(); im.onerror = () => rej(new Error('Could not read the photo')); im.onload = () => {
+      if (Math.min(im.width, im.height) < 500) return rej(new Error('Photo is too small. Use the camera at full quality.'));
+      const k = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', 0.86)); }; im.src = fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+async function openKyc() {
+  openSheet('Identity verification', '<p class="empty">Loading…</p>', 'more');
+  const r = await BXS.rpc('bx_kyc_mine', { tok: session.token });
+  if (!r.ok) { if (r.code === 'gone') checkMe(); return openSheet('Identity verification', '<p class="empty">' + esc(r.error || 'Could not load') + '</p>', 'more'); }
+  st.kyc = r.status; st.verify = Object.assign(st.verify || {}, { id: r.status === 'approved' }); save();
+  const docN = { passport: 'Passport', national_id: 'National ID card', driving_licence: 'Driving licence' };
+  const docTxt = r.doc ? docN[r.doc.type] + ' · ' + esc(r.doc.country) + ' · ending ' + esc(r.doc.last4 || '') : '';
+  if (r.status === 'approved') return openSheet('Identity verification', '<div class="kyc-st ok"><b>✓ Verified</b><p>' + esc(r.name || '') + (r.dob ? ' · born ' + esc(r.dob) : '') + '</p><small>' + docTxt + '</small></div>', 'more');
+  if (r.status === 'pending') return openSheet('Identity verification', '<div class="kyc-st wait"><b>⏳ Under review</b><p>Your documents were sent ' + new Date(r.at).toLocaleString('en-GB') + '. Bintex staff usually check them within 24 hours.</p><small>' + docTxt + '</small></div>', 'more');
+  const pr = Object.assign({ first: '', last: '', dob: '' }, st.profile || {});
+  const nameV = r.name || (pr.first + ' ' + pr.last).trim(), dobV = r.dob || pr.dob || '';
+  const maxDob = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10);
+  const up = (k, t, d) => '<label class="kyc-up" data-k="' + k + '"><input type="file" accept="image/jpeg,image/png" capture="environment" hidden><span class="kyc-ph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><b>' + t + '</b><small>' + d + '</small></label>';
+  openSheet('Identity verification',
+    (r.status === 'rejected' ? '<div class="kyc-st bad"><b>Not accepted</b><p>' + esc(r.reason || 'Please send clearer documents.') + '</p><small>Fix the problem and send again.</small></div>' : '') +
+    '<p class="mnote">Needed before withdrawals. Your documents are stored in a private folder that only Bintex staff can open, and are used only to check your identity.</p>' +
+    '<label class="ofld"><span>Full legal name (as on the document)</span><input id="kyN" maxlength="80" autocomplete="name" value="' + esc(nameV) + '"></label>' +
+    '<label class="ofld"><span>Date of birth</span><input id="kyD" type="date" max="' + maxDob + '" value="' + esc(dobV) + '"></label>' +
+    '<label class="ofld"><span>Country that issued the document</span><select id="kyC"><option value="">Choose…</option>' + KYC_CC.map(([c, n]) => '<option value="' + c + '"' + (r.doc && r.doc.country === c ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>' +
+    '<div class="kyc-types">' + Object.entries(docN).map(([k, n], i) => '<button type="button" data-dt="' + k + '"' + (i === 0 ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
+    '<label class="ofld"><span>Document number</span><input id="kyNo" maxlength="24" autocomplete="off" autocapitalize="characters"></label>' +
+    '<div class="kyc-ups">' + up('front', 'Front side', 'All 4 corners visible') + up('back', 'Back side', 'All 4 corners visible') + up('selfie', 'Selfie with document', 'Your face and the document') + '</div>' +
+    '<p class="mnote">Clear colour photos, no glare or blur, nothing covered. Screenshots and edited photos are rejected.</p>' +
+    '<button class="btnp" id="kyGo">Send for verification</button><p class="kyc-err" id="kyE"></p>', 'more');
+  const root = $('#sheet'), pics = {}; let dt = 'passport';
+  const showBack = () => { root.querySelector('[data-k="back"]').hidden = dt === 'passport'; };
+  root.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { dt = b.dataset.dt; root.querySelectorAll('[data-dt]').forEach(x => x.classList.toggle('on', x === b)); showBack(); });
+  showBack();
+  root.querySelectorAll('.kyc-up').forEach(l => { const inp = l.querySelector('input'); inp.onchange = async () => {
+    const e = root.querySelector('#kyE'); e.textContent = '';
+    try { const d = await kycShrink(inp.files[0]); pics[l.dataset.k] = d; l.classList.add('has'); l.querySelector('.kyc-ph').innerHTML = '<img src="' + d + '" alt="">'; }
+    catch (err) { e.textContent = err.message; } }; });
+  root.querySelector('#kyGo').onclick = async () => {
+    const e = root.querySelector('#kyE'), btn = root.querySelector('#kyGo'), v = id => root.querySelector(id).value.trim();
+    if (!v('#kyN') || !/\s/.test(v('#kyN'))) return e.textContent = 'Enter your first and last name as on the document';
+    if (!v('#kyD')) return e.textContent = 'Enter your date of birth';
+    if (v('#kyD') > maxDob) return e.textContent = 'You must be at least 18 years old';
+    if (!v('#kyC')) return e.textContent = 'Choose the country that issued the document';
+    if (v('#kyNo').replace(/[^A-Za-z0-9]/g, '').length < 5) return e.textContent = 'Enter the document number';
+    if (!pics.front) return e.textContent = 'Add the front photo';
+    if (dt !== 'passport' && !pics.back) return e.textContent = 'Add the back photo';
+    if (!pics.selfie) return e.textContent = 'Add the selfie with the document';
+    btn.disabled = true; btn.textContent = 'Sending…'; e.textContent = '';
+    const x = await BXS.fn('bx-kyc', { a: 'submit', tok: session.token, full_name: v('#kyN'), dob: v('#kyD'), country: v('#kyC'), doc_type: dt, doc_no: v('#kyNo'), front: pics.front, back: dt === 'passport' ? null : pics.back, selfie: pics.selfie });
+    btn.disabled = false; btn.textContent = 'Send for verification';
+    if (!x.ok) { if (x.code === 'gone') checkMe(); return e.textContent = x.error || 'Could not send. Try again.'; }
+    const nm = v('#kyN').split(/\s+/); st.profile = Object.assign(st.profile || {}, { first: nm[0], last: nm.slice(1).join(' '), dob: v('#kyD') }); st.kyc = 'pending'; save();
+    toast('Documents sent', 'We will check them soon.', 'win'); note('Identity documents sent', 'Bintex staff will check them, usually within 24 hours.'); openKyc();
+  };
+}
+setInterval(async () => { if (st.kyc !== 'pending' || document.hidden) return; const r = await BXS.rpc('bx_kyc_mine', { tok: session.token }); if (!r.ok || r.status === 'pending') return; st.kyc = r.status; st.verify = Object.assign(st.verify || {}, { id: r.status === 'approved' }); save(); const t = r.status === 'approved' ? 'Identity verified' : 'Verification not accepted'; toast(t, r.status === 'approved' ? 'Your account is now verified.' : (r.reason || ''), r.status === 'approved' ? 'win' : 'loss'); note(t, r.status === 'approved' ? 'Your account is now verified.' : (r.reason || '')); }, 60000);
 function openProfile(into) {
   const pr = Object.assign({ first: '', last: '', dob: '', avatar: '' }, st.profile || {});
   const AV = pr.avatar ? '<img src="' + pr.avatar + '" alt="">' : '<svg viewBox="0 0 64 64"><circle cx="32" cy="23" r="12" fill="currentColor"/><path d="M7 64a25 21 0 0 1 50 0z" fill="currentColor"/></svg>';
@@ -1743,7 +1807,7 @@ function openProfile(into) {
     '<div class="pfcol pfl"><div class="pfcard"><small class="pflab">Profile photo</small><div class="pfav">' + AV + '</div><label class="pfup">Upload<input type="file" id="avIn" accept="image/*" hidden></label></div>' +
     '<div class="pfcard"><small class="pflab b">Display name <span class="pfi" title="Shown to other traders instead of your email">i</span></small><input id="pfNick" maxlength="24" value="' + esc(nick) + '"></div></div>' +
     '<div class="pfcol pfr"><div class="pfcard"><div class="pfvh"><b>Verification progress</b><small>' + (left ? 'Remaining ' + left + ' out of 2' : 'All done') + '</small></div><div class="pfsteps">' +
-      step('email', 'Email confirmation', ver.email, 'Confirmed · ' + esc(session.email), st.vSent ? 'Link sent to ' + esc(session.email) + ' · <a href="#" id="pfResend">Resend</a>' : 'Not confirmed', st.vSent ? 'Check' : 'Confirm') + step('id', 'Identity verification', ver.id, 'Completed', 'Not completed', 'Complete') + '</div></div>' +
+      step('email', 'Email confirmation', ver.email, 'Confirmed · ' + esc(session.email), st.vSent ? 'Link sent to ' + esc(session.email) + ' · <a href="#" id="pfResend">Resend</a>' : 'Not confirmed', st.vSent ? 'Check' : 'Confirm') + step('id', 'Identity verification', ver.id, 'Completed', st.kyc === 'pending' ? 'Documents under review' : st.kyc === 'rejected' ? 'Not accepted — send again' : 'Not completed', st.kyc === 'pending' ? 'Status' : 'Complete') + '</div></div>' +
     '<div class="pfcard pftfa"><div class="pfrt"><b>' + SH + ' 2-step verification</b><small>Confirmation links via email' + (TFA.login || TFA.wd ? ' · <em class="on">On</em>' : '') + '</small></div>' +
       '<label class="tsw"><input type="checkbox" id="tfaL"' + (TFA.login ? ' checked' : '') + '><i></i><span>To enter the platform</span></label>' +
       '<label class="tsw"><input type="checkbox" id="tfaW"' + (TFA.wd ? ' checked' : '') + '><i></i><span>To withdraw funds</span></label></div>' +
@@ -1755,7 +1819,7 @@ function openProfile(into) {
   const nk = root.querySelector('#pfNick');
   const saveNick = () => { const v = nk.value.trim().slice(0, 24); if (!v || v === me.nick) return; me.nick = v; const u = LS.get('bintex_users', {}); if (u[session.email]) { u[session.email].nick = v; LS.set('bintex_users', u); } save(); toast('Display name saved', '', 'win'); };
   nk.onchange = saveNick; nk.onkeydown = e => { if (e.key === 'Enter') nk.blur(); };
-  root.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { if (b.dataset.ver === 'email') { b.disabled = true; (st.vSent ? emailCheck() : sendConfirm()).finally(() => { b.disabled = false; }); } else toast('Identity verification', 'Not available yet.', ''); });
+  root.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { if (b.dataset.ver === 'email') { b.disabled = true; (st.vSent ? emailCheck() : sendConfirm()).finally(() => { b.disabled = false; }); } else openKyc(); });
   const rs = root.querySelector('#pfResend'); if (rs) rs.onclick = e => { e.preventDefault(); if (Date.now() - st.vSent < 60000) return toast('Please wait', 'You can resend in ' + Math.ceil((60000 - (Date.now() - st.vSent)) / 1000) + 's.', ''); sendConfirm(); };
   root.querySelector('#pfCopy').onclick = () => { try { navigator.clipboard.writeText(tid); toast('Trader ID copied', tid, 'win'); } catch (e) {} };
   const tl = root.querySelector('#tfaL'), tw = root.querySelector('#tfaW');

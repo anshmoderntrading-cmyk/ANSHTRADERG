@@ -85,5 +85,5 @@ async function load() {
 }
 const rpc = (fn, args) => sb('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args) });
 
-window.BXO = { prep, priceAt, candles, isOpen, nowIST, load, rpc, noise, seedOf, sbGet: path => sb('/rest/v1/' + path) };
+window.BXO = { prep, priceAt, candles, isOpen, nowIST, load, rpc, noise, seedOf, sbGet: path => sb('/rest/v1/' + path), fn: (name, args) => sb('/functions/v1/' + name, { method: 'POST', body: JSON.stringify(args) }) };
 })();

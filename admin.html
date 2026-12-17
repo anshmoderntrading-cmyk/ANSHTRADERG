@@ -183,15 +183,15 @@ function card(p) {
 let view = 'otc', memT = 0;
 function dash() {
   app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><small style="color:var(--muted)">' + esc(me ? me.name + ' · ' + me.role : '') + (me && !me.totp ? ' · <b style="color:var(--orange)">2FA off</b>' : '') + '</small><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="kyc">KYC <i id="kycN" class="bdg" hidden></i></button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
   document.getElementById('out').onclick = async () => { const c = cred; sessionStorage.removeItem(CRED); cred = null; me = null; clearInterval(memT); if (c) O.rpc('bx_admin_logout', c).catch(() => {}); start(); };
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
-  showView(); depBadge(); setInterval(depBadge, 30000);
+  showView(); depBadge(); setInterval(depBadge, 30000); kycBadge(); setInterval(kycBadge, 60000);
 }
 function showView() {
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   clearInterval(tickT); clearInterval(memT);
-  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else rulesView();
+  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else if (view === 'kyc') kycView(); else rulesView();
 }
 function otcView() {
   document.getElementById('body').innerHTML = '<div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
@@ -550,6 +550,47 @@ function addForm() {
     box.innerHTML = ''; await refresh(); render();
   };
 }
+// ---------- KYC (identity checks) ----------
+const DOCN = { passport: 'Passport', national_id: 'National ID card', driving_licence: 'Driving licence' };
+let kf = 'pending';
+async function kycBadge() { const r = await call('bx_admin_kyc_list', { u: cred && cred.u, p: cred && cred.p, filt: 'pending' }); const b = document.getElementById('kycN'); if (!b || !r || !r.ok) return; b.textContent = r.counts.pending; b.hidden = !r.counts.pending; }
+function kycView() {
+  document.getElementById('body').innerHTML = '<div class="note">Compare the <b>name and date of birth</b> the member typed with the document, and the <b>face on the document</b> with the selfie. Approve only when all four checks are true. Document photos open through links that expire after 5 minutes, and every opening is written in the action log.</div><div class="bar" id="kyF">' + ['pending', 'approved', 'rejected', 'all'].map(f => '<button class="btn ' + (f === kf ? '' : 'g') + ' sm" data-f="' + f + '">' + f[0].toUpperCase() + f.slice(1) + ' <span data-c="' + f + '"></span></button>').join('') + '</div><div id="kyL">Loading…</div>';
+  document.querySelectorAll('#kyF [data-f]').forEach(b => b.onclick = () => { kf = b.dataset.f; kycView(); });
+  loadKyc();
+}
+async function loadKyc() {
+  const r = await call('bx_admin_kyc_list', { u: cred.u, p: cred.p, filt: kf }), box = document.getElementById('kyL'); if (!box) return;
+  if (!r.ok) return box.textContent = r.error;
+  Object.entries(r.counts).forEach(([k, v]) => { const el = document.querySelector('[data-c="' + k + '"]'); if (el) el.textContent = '(' + v + ')'; });
+  const age = d => { const b = new Date(d), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a; };
+  box.innerHTML = r.list.length ? r.list.map(k => '<div class="card" style="margin-bottom:10px;cursor:pointer" data-k="' + k.id + '"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>' + esc(k.full_name) + '</b> <small style="color:var(--muted)">#' + k.user_id + ' · ' + esc(k.email) + '</small><div style="color:var(--muted);font-size:13px">' + DOCN[k.doc_type] + ' · ' + esc(ccName(k.country)) + ' · ending ' + esc(k.doc_last4 || '') + ' · born ' + esc(k.dob) + ' (' + age(k.dob) + ')' + (k.last_cc && k.last_cc !== k.country ? ' · <span style="color:var(--orange)">uses Bintex from ' + esc(ccName(k.last_cc)) + '</span>' : '') + (k.dup_doc ? ' · <b style="color:#FF8A80">document also used by another account</b>' : '') + (k.tries > 1 ? ' · try ' + k.tries : '') + '</div></div><div style="text-align:right"><span class="pill ' + (k.status === 'approved' ? 'on' : k.status === 'rejected' ? 'off' : '') + '">' + k.status.toUpperCase() + '</span><div style="color:var(--muted);font-size:12px">' + new Date(k.created_at).toLocaleString('en-GB') + (k.decided_by ? '<br>by ' + esc(k.decided_by) : '') + '</div></div></div>' + (k.reason ? '<div style="font-size:13px;margin-top:6px">Reason: ' + esc(k.reason) + '</div>' : '') + '</div>').join('') : '<div class="note">Nothing here.</div>';
+  box.querySelectorAll('[data-k]').forEach(c => c.onclick = () => kycOpen(r.list.find(x => x.id === +c.dataset.k)));
+}
+async function kycOpen(k) {
+  const d = document.createElement('div'); d.className = 'dlg-bg'; d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;overflow:auto;padding:20px';
+  d.innerHTML = '<div style="max-width:1100px;margin:0 auto;background:var(--bg);border-radius:14px;padding:16px;border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>KYC #' + k.id + ' · ' + esc(k.full_name) + '</b><button class="btn g sm" data-x>Close</button></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;font-size:14px;margin-bottom:12px"><div><small style="color:var(--muted)">Name typed</small><br><b>' + esc(k.full_name) + '</b></div><div><small style="color:var(--muted)">Date of birth typed</small><br><b>' + esc(k.dob) + '</b></div><div><small style="color:var(--muted)">Document</small><br><b>' + DOCN[k.doc_type] + ' · ' + esc(ccName(k.country)) + ' · …' + esc(k.doc_last4 || '') + '</b></div><div><small style="color:var(--muted)">Member</small><br><b>#' + k.user_id + '</b> ' + esc(k.email) + '</div></div>' +
+    '<div id="kyImgs" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">Loading photos…</div>' +
+    (k.status === 'pending' ? '<div style="margin-top:14px;display:grid;gap:8px"><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-ck="name" style="width:20px;height:20px;flex:0 0 auto"> Name on document matches the typed name</label><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-ck="dob" style="width:20px;height:20px;flex:0 0 auto"> Date of birth on document matches</label><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-ck="photo" style="width:20px;height:20px;flex:0 0 auto"> Face on document is the person in the selfie</label><label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-ck="valid" style="width:20px;height:20px;flex:0 0 auto"> Document looks real, readable, not expired</label>' +
+      '<input id="kyWhy" placeholder="Reason if rejecting (the member sees it)" style="' + pIn + '"><div style="display:flex;gap:8px"><button class="btn" data-ap>Approve</button><button class="btn r" data-rj>Reject</button><span class="msg" data-m></span></div></div>' : '') + '</div>';
+  document.body.appendChild(d);
+  const close = () => d.remove(); d.querySelector('[data-x]').onclick = close; d.onclick = e => { if (e.target === d) close(); };
+  const r = await O.fn('bx-kyc', { a: 'admin_files', u: cred.u, p: cred.p, kid: k.id }).catch(() => ({ ok: false, error: 'Network error' }));
+  const im = d.querySelector('#kyImgs');
+  if (!r.ok) im.textContent = r.error || 'Could not load photos';
+  else im.innerHTML = ['front', 'back', 'selfie'].filter(x => r.urls[x]).map(x => '<a href="' + esc(r.urls[x]) + '" target="_blank" rel="noopener" style="display:block;background:#000;border-radius:10px;overflow:hidden"><img src="' + esc(r.urls[x]) + '" alt="' + x + '" style="width:100%;height:320px;object-fit:contain;display:block"><div style="padding:6px 10px;font-size:12px;color:#ccc">' + (x === 'front' ? 'Front' : x === 'back' ? 'Back' : 'Selfie with document') + ' · click to open full size</div></a>').join('');
+  const go = async ok => {
+    const checks = {}; d.querySelectorAll('[data-ck]').forEach(c => checks[c.dataset.ck] = c.checked);
+    const x = await call('bx_admin_kyc_decide', { u: cred.u, p: cred.p, kid: k.id, approve: ok, why: d.querySelector('#kyWhy').value, checks });
+    if (!x.ok) return d.querySelector('[data-m]').textContent = x.error;
+    close(); loadKyc(); kycBadge();
+  };
+  const ap = d.querySelector('[data-ap]'); if (ap) { ap.onclick = () => go(true); d.querySelector('[data-rj]').onclick = () => go(false); }
+  if (me && me.role === 'owner') { const pb = document.createElement('button'); pb.className = 'btn r sm'; pb.textContent = 'Delete these documents'; pb.style.marginTop = '14px'; d.firstChild.appendChild(pb);
+    pb.onclick = async () => { if (!confirm('Delete this KYC record and its photos for good? Keep records for at least 5 years unless the law says otherwise.')) return; const x = await O.fn('bx-kyc', { a: 'admin_purge', u: cred.u, p: cred.p, kid: k.id }).catch(() => ({ ok: false, error: 'Network error' })); if (!x.ok) return alert(x.error || 'Error'); close(); loadKyc(); kycBadge(); }; }
+}
+
 // ---------- security: 2FA, password, admins and roles, action log ----------
 const ROLES = { owner: 'Owner — everything, incl. admins and countries', manager: 'Manager — markets, members, deposits, funds, promos, notices, rules; sees the log', support: 'Support — members, deposits, notifications', viewer: 'Viewer — can only look' };
 const secCard = 'background:var(--card);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;gap:10px';

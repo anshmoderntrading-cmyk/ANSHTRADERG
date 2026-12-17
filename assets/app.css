@@ -1559,3 +1559,12 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 .pcin svg{width:18px;height:18px;color:var(--muted,#8a94b8);flex:none}.pcin input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--text);font:600 14px Inter,sans-serif;text-transform:uppercase;outline:none}
 .pcin input::placeholder{text-transform:none;font-weight:500}.pcin button{height:34px;padding:0 16px;border:0;border-radius:9px;background:#2F6BFF;color:#fff;font:700 13px Inter,sans-serif;cursor:pointer}
 .pcok{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:9px 12px;border-radius:10px;background:rgba(25,179,90,.1);border:1px solid rgba(25,179,90,.35);font-size:12.5px}.pcok b{color:#19B35A;letter-spacing:.04em}
+
+.kyc-st{border-radius:12px;padding:14px 16px;margin:6px 0 14px;background:var(--surf2,rgba(127,127,127,.08));border:1px solid var(--line)}.kyc-st b{font-size:16px}.kyc-st p{margin:6px 0 4px}.kyc-st small{color:var(--muted)}
+.kyc-st.ok{border-color:#19B35A;background:rgba(25,179,90,.1)}.kyc-st.wait{border-color:#E8A33A;background:rgba(232,163,58,.1)}.kyc-st.bad{border-color:#E5483B;background:rgba(229,72,59,.1)}
+.ofld select option{color:#111}
+.kyc-types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:18px 0 4px}.kyc-types button{padding:11px 6px;border:1.5px solid var(--line);border-radius:8px;font-weight:600;font-size:13px;color:inherit;background:transparent}.kyc-types button.on{border-color:#2F6BFF;background:rgba(47,107,255,.12);color:#2F6BFF}
+.kyc-ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0 6px}
+.kyc-up{display:grid;gap:4px;justify-items:center;text-align:center;border:1.5px dashed var(--line);border-radius:10px;padding:12px 8px;cursor:pointer}.kyc-up[hidden]{display:none}.kyc-up.has{border-style:solid;border-color:#19B35A}
+.kyc-ph{width:100%;height:96px;display:grid;place-items:center;color:var(--muted);overflow:hidden;border-radius:6px}.kyc-ph img{width:100%;height:100%;object-fit:cover}
+.kyc-up small{color:var(--muted);font-size:12px}.kyc-err{color:#E5483B;min-height:20px;margin-top:8px;font-size:14px}
