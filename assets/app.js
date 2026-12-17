@@ -535,6 +535,7 @@ liveBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 liveBtn.onclick = () => { fitRecent(); liveBtn.hidden = true; };
 chartEl.parentNode.appendChild(liveBtn);
 function goLive(W) { const xl = lx(base.length - 1); const off = xl == null || xl > W - 4 || xl < W * .35; if (liveBtn.hidden === off) liveBtn.hidden = !off; }
+let tradeFx = null;
 function drawOv() {
   const dpr = sizeOv(); const ctx = octx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height);
@@ -553,16 +554,32 @@ function drawOv() {
   const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });
   drawPx.clear(); draws().forEach(d => { delete d._segs; if (d.hide) return; const pts = d.pts.map(toPx); if (pts.some(q => q.x == null || q.y == null)) return; drawPx.set(d.id, { segs: BXD.render(ctx, Object.assign({}, d, { sel: d.id === selDraw }), pts, env), px: pts }); });
   if (placing && placing.pts.length) { const pts = placing.pts.concat(placing.hover ? [placing.hover] : []).map(toPx); if (!pts.some(q => q.x == null || q.y == null)) BXD.render(ctx, { k: placing.k, c: placing.c }, pts, Object.assign(env, { placing: true })); }
-  // open trades on this pair
-  st.trades.forEach(t => {
-    if (t.status !== 'open' || t.pair !== st.pair) return;
+  // open trades on this pair: light zone on the winning side of the latest entry, flash on entry, exact entry badge
+  const opn = st.trades.filter(t => t.status === 'open' && t.pair === st.pair);
+  const lt = opn[0], ly0 = lt ? yOf(lt.open) : null;
+  if (lt && ly0 != null) {
+    const up = lt.dir === 'up', rgb = up ? '25,179,90' : '229,72,59';
+    const g = ctx.createLinearGradient(0, ly0, 0, up ? 0 : H0); g.addColorStop(0, 'rgba(' + rgb + ',' + (dark ? .2 : .14) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',.02)');
+    ctx.fillStyle = g; if (up) ctx.fillRect(0, 0, W, ly0); else ctx.fillRect(0, ly0, W, H0 - ly0);
+    ctx.save(); ctx.strokeStyle = 'rgba(' + rgb + ',.7)'; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, ly0 + .5); ctx.lineTo(W, ly0 + .5); ctx.stroke(); ctx.restore();
+  }
+  if (tradeFx && tradeFx.pair === st.pair) { const k = 1 - (now - tradeFx.t0) / 700; if (k > 0) { ctx.fillStyle = 'rgba(' + (tradeFx.dir === 'up' ? '25,179,90' : '229,72,59') + ',' + (.16 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H0); } else tradeFx = null; }
+  const usedB = [];
+  opn.slice().reverse().forEach(t => {
     const x1 = xOf(t.openT / 1000), x2 = xOf(t.closeT / 1000), y = yOf(t.open); if (x1 == null || x2 == null || y == null) return;
     const m = M[t.pair]; const win = m.price != null && m.price !== t.open && ((m.price > t.open) === (t.dir === 'up'));
-    const col = t.dir === 'up' ? '#19B35A' : '#E5483B';
+    const up = t.dir === 'up', col = up ? '#19B35A' : '#E5483B';
     ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x2, y - 8); ctx.lineTo(x2, y + 8); ctx.stroke();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y, 4, 0, Math.PI * 2); ctx.fill();
-    chip(ctx, (t.dir === 'up' ? '▲ ' : '▼ ') + money0(t.amt) + (st.shortLbl ? '' : '  ' + ms_((t.closeT - now) / 1000)), Math.max(120, x1 - 6), y - 16, win ? '#19B35A' : '#E5483B', '#fff', 'right');
+    // arrow at expiry
+    const ay = up ? -1 : 1; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x2, y); ctx.lineTo(x2 + 9, y + ay * 9); ctx.moveTo(x2 + 9, y + ay * 9); ctx.lineTo(x2 + 3, y + ay * 9); ctx.moveTo(x2 + 9, y + ay * 9); ctx.lineTo(x2 + 9, y + ay * 3); ctx.stroke(); ctx.lineCap = 'butt';
+    // entry dot exactly at entry time and price
+    ctx.fillStyle = dark ? '#0f1a3a' : '#fff'; ctx.beginPath(); ctx.arc(x1, y, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y, 3.5, 0, Math.PI * 2); ctx.fill();
+    let by = y; for (let i = 0; i < 6 && usedB.some(u => Math.abs(u[0] - (x1 - 8)) < 90 && Math.abs(u[1] - by) < 22); i++) by += up ? -22 : 22;
+    usedB.push([x1 - 8, by]);
+    ctx.globalAlpha = win ? 1 : .72;
+    chip(ctx, (up ? '↗ ' : '↘ ') + money0(t.amt) + (st.shortLbl ? '' : '  ' + ms_((t.closeT - now) / 1000)), x1 - 8, by, col, '#fff', 'right');
+    ctx.globalAlpha = 1;
   });
   // result of trades that just closed
   resFx = resFx.filter(r => r.until > now);
@@ -793,6 +810,7 @@ function openTrade(pairId, dir, amt, closeT) {
   const t = { id: uid(), pair: p.id, dir, amt, pay: payFor(p, dur), open: isOtc(p) ? +m.price.toFixed(p.dp) : m.price, openT: Date.now(), closeT, status: 'open', cur: st.cur };
   st.balance = Math.round((st.balance - amt) * 100) / 100;
   st.trades.unshift(t); if (st.trades.length > 500) st.trades.length = 500;
+  tradeFx = { dir, pair: p.id, t0: Date.now() };
   save(); updBal(); renderTrades(); beep('open');
   return t;
 }
