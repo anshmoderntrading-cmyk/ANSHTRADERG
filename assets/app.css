@@ -714,3 +714,7 @@ section h3{font-size:21px;margin:14px 0 10px}
 .sigb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 4px}.sigb button{height:50px;border-radius:10px;color:#fff;font-weight:700;font-size:18px}
 .sigb .buy{background:var(--green)}.sigb .sell{background:var(--red)}
 @media (max-width:380px){.st-tones{gap:6px}.st-tt small{display:none}}
+
+/* back-to-now button on the chart */
+.golive{position:absolute;right:12px;bottom:40px;z-index:6;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--surf);color:var(--blue);box-shadow:0 2px 10px rgba(0,0,0,.14)}
+.golive[hidden]{display:none}

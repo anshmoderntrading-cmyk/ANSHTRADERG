@@ -317,6 +317,15 @@ chart = LC.createChart(chartEl, {
   crosshair: { mode: 0 },
 });
 let series = null, markers = null, base = [], indObjs = [], loadSeq = 0;
+// phones: price numbers sit on top of the chart (no separate price column), like other trading apps
+let compact = null, xHair = null;
+function setCompact() {
+  const c = (chartEl.clientWidth || innerWidth) < 600; if (c === compact) return; compact = c;
+  chart.applyOptions({ rightPriceScale: { visible: !c }, leftPriceScale: { visible: false } });
+  if (series) series.applyOptions({ lastValueVisible: !c });
+}
+setCompact(); addEventListener('resize', () => setTimeout(setCompact, 60));
+chart.subscribeCrosshairMove(e => { xHair = e && e.point ? e.point : null; });
 function heikin(c) { const out = []; c.forEach((k, i) => { const close = (k.open + k.high + k.low + k.close) / 4; const open = i ? (out[i - 1].open + out[i - 1].close) / 2 : (k.open + k.close) / 2; out.push({ time: k.time, open, high: Math.max(k.high, open, close), low: Math.min(k.low, open, close), close }); }); return out; }
 const shiftT = c => ({ ...c, time: c.time + TZ });
 function seriesData() {
@@ -328,7 +337,7 @@ function makeSeries() {
   const p = P[st.pair];
   const pf = { type: 'price', precision: p.dp, minMove: Math.pow(10, -p.dp) };
   const up = st.upC || '#19B35A', dn = st.dnC || '#E5483B';
-  const common = { priceFormat: pf, priceLineColor: '#1E88F5', priceLineStyle: 2, lastValueVisible: true };
+  const common = { priceFormat: pf, priceLineColor: '#1E88F5', priceLineStyle: 2, lastValueVisible: !compact };
   if (st.type === 'area') series = chart.addSeries(LC.AreaSeries, Object.assign({ lineColor: '#1E88F5', topColor: 'rgba(30,136,245,.32)', bottomColor: 'rgba(30,136,245,0)', lineWidth: 2 }, common), 0);
   else if (st.type === 'bars') series = chart.addSeries(LC.BarSeries, Object.assign({ upColor: up, downColor: dn, thinBars: false }, common), 0);
   else series = chart.addSeries(LC.CandlestickSeries, Object.assign({ upColor: up, downColor: dn, borderVisible: false, wickUpColor: up, wickDownColor: dn }, common), 0);
@@ -362,7 +371,7 @@ function buildInd() {
   });
   chart.panes().forEach((pp, i) => { try { pp.setStretchFactor(i ? .3 : 1); } catch (e) {} });
 }
-function fitRecent() { const n = base.length; if (!n) return; const w = chart.timeScale().width() || 300; const bars = Math.max(15, Math.round(w / 20)); try { chart.timeScale().setVisibleLogicalRange({ from: n - bars, to: n - 1 + Math.round(bars * .35) }); } catch (e) {} }
+function fitRecent() { const n = base.length; if (!n) return; const w = chart.timeScale().width() || 300; const bars = Math.max(14, Math.round(w / (compact ? 23 : 20))); try { chart.timeScale().setVisibleLogicalRange({ from: n - bars, to: n - 1 + Math.round(bars * (compact ? .3 : .35)) }); } catch (e) {} }
 let indT = 0;
 function updInd(force) {
   if (!indObjs.length) return; const now = Date.now(); if (!force && now - indT < 1000) return; indT = now;
@@ -456,7 +465,7 @@ listeners.add((id, price, ms) => {
   if (st.type === 'heikin') series.setData(seriesData());
   else { const k = base[base.length - 1]; series.update(st.type === 'area' ? { time: k.time + TZ, value: k.close } : shiftT(k)); }
   updInd();
-  if (newBar && st.autoScroll) { try { chart.timeScale().scrollToRealTime(); } catch (e) {} }
+  // following new candles is done by shiftVisibleRangeOnNewBar (only while the latest candle is on screen)
 });
 function refreshMarkers() {
   if (!markers) return;
@@ -500,6 +509,31 @@ function chip(ctx, txt, x, y, bg, fg, align) {
   ctx.fillStyle = bg; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, y - 10, w, 20, 5); else ctx.rect(x0, y - 10, w, 20); ctx.fill();
   ctx.fillStyle = fg; ctx.fillText(txt, x0 + 6, y + 4); return w;
 }
+function seriesLast() { const d = series && series.data(); const k = d && d[d.length - 1]; return k ? (k.close != null ? k.close : k.value) : null; }
+function pill(ctx, txt, xr, y, bg, fg) {
+  ctx.font = '600 12px Inter, sans-serif'; const w = ctx.measureText(txt).width + 16, x0 = xr - w;
+  ctx.fillStyle = bg; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x0, y - 11, w, 22, 11); else ctx.rect(x0, y - 11, w, 22); ctx.fill();
+  ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.fillText(txt, x0 + 8, y + 4); return w;
+}
+function niceStep(r) { const e = Math.pow(10, Math.floor(Math.log10(r))), f = r / e; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 3.5 ? 2.5 : f < 7.5 ? 5 : 10) * e; }
+function priceLabels(ctx, W, H0, fP, dark) {
+  const hi = series.coordinateToPrice(8), lo = series.coordinateToPrice(H0 - 8); if (hi == null || lo == null || hi <= lo) return;
+  const step = niceStep((hi - lo) / Math.max(3, Math.floor(H0 / 75)));
+  ctx.font = '12px Inter, sans-serif'; ctx.textAlign = 'right';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    const y = yOf(v); if (y == null || y < 86 || y > H0 - 6) continue;
+    const t = fP(v), w = ctx.measureText(t).width;
+    ctx.fillStyle = dark ? 'rgba(11,18,48,.55)' : 'rgba(248,249,251,.6)'; ctx.fillRect(W - w - 10, y - 8, w + 8, 16);
+    ctx.fillStyle = dark ? 'rgba(170,182,225,.8)' : 'rgba(110,118,140,.85)'; ctx.fillText(t, W - 6, y + 4);
+  }
+  ctx.textAlign = 'left';
+}
+// "back to now" button when the chart has been scrolled into the past
+const liveBtn = document.createElement('button'); liveBtn.className = 'golive'; liveBtn.hidden = true; liveBtn.setAttribute('aria-label', 'Back to current price');
+liveBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+liveBtn.onclick = () => { fitRecent(); liveBtn.hidden = true; };
+chartEl.parentNode.appendChild(liveBtn);
+function goLive(W) { const xl = lx(base.length - 1); const off = xl == null || xl > W - 4 || xl < W * .35; if (liveBtn.hidden === off) liveBtn.hidden = !off; }
 function drawOv() {
   const dpr = sizeOv(); const ctx = octx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height);
@@ -543,7 +577,15 @@ function drawOv() {
   ctx.restore();
   // countdown to candle close at last price
   const last = base[base.length - 1], yL = yOf(last.close);
-  if (yL != null && yL > 0 && yL < H0) { const left = st.tf - (Math.floor(now / 1000) % st.tf); chip(ctx, ms_(left), W - 8, yL, dark ? '#25305C' : '#E6E9F0', dark ? '#DCE3FF' : '#3A4157', 'right'); }
+  if (compact) priceLabels(ctx, W, H0, fP, dark);
+  if (yL != null && yL > 0 && yL < H0) {
+    const left = st.tf - (Math.floor(now / 1000) % st.tf); let xr = W - 8;
+    let yc = yL;
+    if (compact) { pill(ctx, fP(seriesLast() || last.close), W - 4, yL, '#1E88F5', '#fff'); xr = W - 4; yc = yL > 40 ? yL - 25 : yL + 25; }
+    chip(ctx, ms_(left), xr, yc, dark ? '#25305C' : '#E6E9F0', dark ? '#DCE3FF' : '#3A4157', 'right');
+  }
+  if (compact && xHair && xHair.y > 0 && xHair.y < H0) { const pr = series.coordinateToPrice(xHair.y); if (pr != null) pill(ctx, fP(pr), W - 4, xHair.y, dark ? '#3A4670' : '#4A5270', '#fff'); }
+  goLive(W);
   // oscillator labels
   let top = H0 + 1; ctx.font = '600 11px Inter, sans-serif';
   indObjs.filter(o => o.pane).forEach(o => { let h = 0; try { h = chart.paneSize(o.pane).height; } catch (e) {} const d = DEFS[o.inst.k]; ctx.fillStyle = muted; ctx.fillText(d.name + (d.params.length ? ' (' + d.params.filter(x => !x.opts).map(x => o.inst.p[x.k]).join(', ') + ')' : ''), 8, top + 14); top += h + 1; });
