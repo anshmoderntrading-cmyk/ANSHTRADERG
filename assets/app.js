@@ -1671,10 +1671,24 @@ function acAnalytics(b) {
     '<div class="acgrid g2">' + acCard('Profit, last 30 days', line) + acCard('Profitable trades per day', bars) + '</div>' +
     '<div class="acgrid g2">' + acCard('Top instruments', donut) + acCard('Buy vs Sell', dirRow('Buy ▲', ups, '#19B35A') + dirRow('Sell ▼', dns, '#E5483B') + '<p class="acnote">Share of your trades in each direction, and how many of them closed in profit.</p>') + '</div>';
 }
-function openTop() {
-  const u = LS.get('bintex_users', {});
-  const rows = Object.keys(u).map(email => { const s = LS.get('bintex_demo_' + email, {}); const done = (s.trades || []).filter(t => t.status !== 'open'); return { nick: u[email].nick || 'Trader ' + String(u[email].id).slice(-4), me: email === session.email, pl: done.reduce((x, t) => x + (t.profit || 0), 0), n: done.length, cur: s.cur || 'USD' }; }).sort((a, b) => b.pl - a.pl);
-  openSheet('TOP', '<p class="mnote">Demo accounts on this device, ranked by demo profit.</p>' + rows.map((r, i) => '<div class="li' + (r.me ? ' me' : '') + '"><span class="rk">' + (i + 1) + '</span><span>' + esc(r.nick) + (r.me ? ' (you)' : '') + ' <small class="muted">· ' + r.n + ' trades</small></span><b class="' + (r.pl >= 0 ? 'up' : 'dn') + '">' + money(r.pl, r.cur) + '</b></div>').join(''), 'more');
+async function openTop() {
+  openSheet('Leaderboard', '<div class="lb-load">Loading…</div>', 'more');
+  const r = await BXS.rpc('bx_top', { tok: session.token });
+  if (!$('.lb-load')) return;
+  if (!r.ok) { $('#sheetBody').innerHTML = '<p class="empty">' + esc(r.error || 'Could not load the leaderboard') + '</p>'; return; }
+  const usd = v => (v < 0 ? '−' : '') + '$' + Math.abs(+v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const ini = n => esc(String(n || '?').trim().charAt(0).toUpperCase());
+  const left = () => { const k = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })); const s0 = 86400 - (k.getHours() * 3600 + k.getMinutes() * 60 + k.getSeconds()); return String(Math.floor(s0 / 3600)).padStart(2, '0') + ':' + String(Math.floor(s0 % 3600 / 60)).padStart(2, '0'); };
+  const myName = me.nick || ('Trader ' + String(me.id || session.id || '').slice(-4));
+  const mine = r.me;
+  const row = x => '<div class="lb-row' + (x.me ? ' me' : '') + (x.r <= 3 ? ' p' + x.r : '') + '" data-r="' + x.r + '"><span class="lb-rk">' + x.r + '</span><span class="lb-av">' + ini(x.name) + '</span><span class="lb-nm">' + esc(x.name) + (x.me ? ' <em>you</em>' : '') + '</span><b class="lb-pl ' + (x.profit >= 0 ? 'up' : 'dn') + '">' + usd(x.profit) + '</b></div>' +
+    '<div class="lb-det" data-d="' + x.r + '" hidden><div><b>' + x.n + '</b><small>Trades</small></div><div><b>' + x.w + '</b><small>Profitable</small></div><div><b>' + (x.n ? Math.round(x.w / x.n * 100) : 0) + '%</b><small>Win rate</small></div><div><b>' + usd(x.avg) + '</b><small>Avg profit</small></div><div><b>' + usd(x.min) + '</b><small>Min trade</small></div><div><b>' + usd(x.max) + '</b><small>Max trade</small></div></div>';
+  $('#sheetBody').innerHTML = '<div class="lb">' +
+    '<div class="lb-head"><div><b>Top 10 of the day</b><small>Resets in ' + left() + ' (IST midnight)</small></div><span class="lb-cup"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h4v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 15v3h3v3H8v-3h3v-3a5 5 0 0 1-3.7-3H7a4 4 0 0 1-4-4V5h4zm0 4H5v1a2 2 0 0 0 2 2zm10 0v3a2 2 0 0 0 2-2V7z"/></svg></span></div>' +
+    '<div class="lb-mine"><span class="lb-av">' + ini(myName) + '</span><div class="lb-mt"><b>' + esc(myName) + '</b><small>Your position: <b>' + (mine ? '#' + mine.r : '—') + '</b>' + (mine ? ' · ' + mine.n + ' trades today' : ' · no closed trades today') + '</small></div><b class="lb-pl ' + (mine && mine.profit < 0 ? 'dn' : 'up') + '">' + usd(mine ? mine.profit : 0) + '</b></div>' +
+    '<details class="lb-how"><summary>How does this rating work?</summary><p>Members are ranked by total profit from trades closed today (India time). Only the top 10 are shown. Tap a trader to see their stats for today. Profit comes from demo trades and is not real money.</p></details>' +
+    (r.list.length ? '<div class="lb-list">' + r.list.map(row).join('') + '</div>' : '<p class="empty sm">No closed trades today yet. Be the first on the board.</p>') + '</div>';
+  $('#sheetBody').querySelectorAll('.lb-row').forEach(el => el.onclick = () => { const d = $('#sheetBody').querySelector('[data-d="' + el.dataset.r + '"]'); const open = d.hidden; $('#sheetBody').querySelectorAll('.lb-det').forEach(x => { x.hidden = true; }); $('#sheetBody').querySelectorAll('.lb-row').forEach(x => x.classList.remove('open')); d.hidden = !open; el.classList.toggle('open', open); });
 }
 function openSignals() {
   const p = P[st.pair]; const s = window.BXI.summary(base);
