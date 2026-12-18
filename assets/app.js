@@ -2160,8 +2160,30 @@ function perRange(k) {
   if (k === 'week') return [t0 - 6 * 864e5, now, 'd']; if (k === 'month') return [t0 - 29 * 864e5, now, 'd'];
   return [0, now, 'd'];
 }
-function acctSeg(id, a) { return '<div class="anseg" id="' + id + '"><button data-a="live" class="' + (a === 'live' ? 'on' : '') + '"><i class="dotl"></i>Live</button><button data-a="demo" class="' + (a === 'demo' ? 'on' : '') + '"><i class="dotd"></i>Demo</button></div>'; }
-function perChips(id, k) { return '<div class="anchips" id="' + id + '">' + PERS.map(([v, l]) => '<button data-p="' + v + '" class="' + (v === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'; }
+const PERL = { today: 'Today', yday: 'Yesterday', week: 'Last 7 days', month: 'Last 30 days', all: 'All time' };
+const DDV = '<svg class="anchev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+// account card + two dropdowns (account, period)
+function anHead(id, a, per) {
+  const pr = st.profile || {}, AV = pr.avatar ? '<img src="' + pr.avatar + '" alt="">' : '<svg viewBox="0 0 64 64"><circle cx="32" cy="23" r="12" fill="currentColor"/><path d="M7 64a25 21 0 0 1 50 0z" fill="currentColor"/></svg>';
+  const bal = x => { const v = x === st.acct ? st.balance : (st.other || {}).balance; return st.hideBal ? '••••' : money(+v || 0, curOf(x)); };
+  const accLab = x => x === 'live' ? '<i class="dotl"></i>Live account' : '<i class="dotd"></i>Demo account';
+  return '<div class="anacc"><span class="anav">' + AV + '</span><div class="anid"><small>Trader ID</small><b>' + esc(String(me.id || session.id || '')) + '</b></div><div class="anbal"><div class="' + (a === 'live' ? 'on' : '') + '"><small>Live</small><b>' + bal('live') + '</b></div><div class="' + (a === 'demo' ? 'on' : '') + '"><small>Demo</small><b>' + bal('demo') + '</b></div></div></div>' +
+    '<div class="anfil" id="' + id + '">' +
+      '<div class="andd"><button class="andb" data-dd="acc"><span><small>Account</small><b>' + accLab(a) + '</b></span>' + DDV + '</button><div class="andl" hidden>' + ['live', 'demo'].map(x => '<button data-a="' + x + '" class="' + (x === a ? 'on' : '') + '">' + accLab(x) + '</button>').join('') + '</div></div>' +
+      '<div class="andd"><button class="andb" data-dd="per"><span><small>Period</small><b>' + PERL[per] + '</b></span>' + DDV + '</button><div class="andl" hidden>' + PERS.map(([v]) => '<button data-p="' + v + '" class="' + (v === per ? 'on' : '') + '">' + PERL[v] + '</button>').join('') + '</div></div>' +
+    '</div>';
+}
+function bindHead(root, id, onA, onP) {
+  const f = root.querySelector('#' + id); if (!f) return;
+  const closeAll = () => f.querySelectorAll('.andd').forEach(d => { d.classList.remove('open'); d.querySelector('.andl').hidden = true; });
+  f.onclick = e => {
+    const b = e.target.closest('.andb');
+    if (b) { const d = b.parentNode, was = d.classList.contains('open'); closeAll(); if (!was) { d.classList.add('open'); d.querySelector('.andl').hidden = false; } return; }
+    const x = e.target.closest('[data-a],[data-p]'); if (!x) return; closeAll();
+    if (x.dataset.a) onA(x.dataset.a); else onP(x.dataset.p);
+  };
+  if (root._anOut) root.removeEventListener('click', root._anOut); root._anOut = e => { if (!e.target.closest('#' + id)) closeAll(); }; root.addEventListener('click', root._anOut);
+}
 // cumulative P/L line with a tap/hover readout
 function plLine(pts, cur) {
   const W = 320, H = 150, pl = 8, pr = 8, pt = 14, pb = 22;
@@ -2195,7 +2217,8 @@ function donut(rows, cur) {
   return '<div class="andon"><svg viewBox="0 0 42 42">' + seg + '<text x="21" y="20.5" text-anchor="middle" class="dn1">' + tot + '</text><text x="21" y="26" text-anchor="middle" class="dn2">trades</text></svg><div class="anleg">' +
     rows.map(r => '<div><i style="background:' + r.c + '"></i><span>' + esc(r.name) + '</span><em>' + Math.round(r.n / tot * 100) + '%</em><b class="' + (r.pl >= 0 ? 'up' : 'dn') + '">' + (r.pl > 0 ? '+' : '') + money(r.pl, cur) + '</b></div>').join('') + '</div></div>';
 }
-function openAnalytics() {
+function openAnalytics(tgt) {
+  if (tgt && !(tgt instanceof Element)) tgt = null;
   const a = AN.acct = AN.acct || st.acct, cur = curOf(a), [from, to, unit] = perRange(AN.per);
   const done = tradesOf(a).filter(t => t.status && t.status !== 'open' && t.closeT >= from && t.closeT < to + 1).sort((x, y) => x.closeT - y.closeT);
   const n = done.length, wins = done.filter(t => t.status === 'win').length, losses = done.filter(t => t.status === 'loss').length;
@@ -2218,20 +2241,21 @@ function openAnalytics() {
   if (ranked.length > 5) { const rest = ranked.slice(5); rows.push({ name: 'Other', n: rest.reduce((s, r) => s + r[1].n, 0), pl: rest.reduce((s, r) => s + r[1].pl, 0), c: OTHER }); }
   const kv = (l, v, cls) => '<div class="ankv"><span>' + l + '</span><b class="' + (cls || '') + '">' + v + '</b></div>';
   const ring = '<svg viewBox="0 0 44 44" class="anring"><circle cx="22" cy="22" r="18" class="rb"/><circle cx="22" cy="22" r="18" class="rf" stroke-dasharray="' + (rate / 100 * 113.1).toFixed(1) + ' 113.1" transform="rotate(-90 22 22)"/></svg>';
-  openSheet('Analytics',
-    '<div class="antop">' + acctSeg('anA', a) + '</div>' + perChips('anP', AN.per) +
+  const H = (
+    anHead('anF', a, AN.per) +
     '<div class="anhero ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '"><div class="anh1"><small>Net result · ' + (a === 'live' ? 'Live' : 'Demo') + '</small><b>' + (net > 0 ? '+' : '') + money(net, cur) + '</b><span>' + n + ' trades · turnover ' + money(turn, cur) + '</span></div>' +
     '<div class="anh2">' + ring + '<div><b>' + rate + '%</b><small>win rate</small></div></div></div>' +
-    '<div class="anwl"><div class="w"><b>' + wins + '</b><span>Profitable</span></div><div class="l"><b>' + losses + '</b><span>Lost</span></div><div><b>' + (n - wins - losses) + '</b><span>Refund</span></div><div><b>' + bs + '</b><span>Best streak</span></div></div>' +
+    '<div class="anwl"><div class="w"><i>▲</i><b>' + wins + '</b><span>Profitable</span></div><div class="l"><i>▼</i><b>' + losses + '</b><span>Lost</span></div><div class="r"><i>↺</i><b>' + (n - wins - losses) + '</b><span>Refund</span></div><div class="s"><i>★</i><b>' + bs + '</b><span>Best streak</span></div></div>' +
     '<div class="ancard"><h5>Result over time</h5>' + (n ? plLine(pts, cur) : '<p class="anempty">No closed trades in this period</p>') + '</div>' +
     '<div class="ancard"><h5>Trade details</h5>' + kv('Average result per trade', n ? (net / n > 0 ? '+' : '') + money(net / n, cur) : '—', net >= 0 ? 'up' : 'dn') + kv('Average investment', n ? money(turn / n, cur) : '—') + kv('Smallest trade', n ? money(Math.min(...amts), cur) : '—') + kv('Largest trade', n ? money(Math.max(...amts), cur) : '—') + kv('Best trade', n ? '+' + money(best, cur) : '—', 'up') + kv('Worst trade', n ? money(worst, cur) : '—', worst < 0 ? 'dn' : '') + '</div>' +
-    '<div class="ancard"><h5>Instruments you traded</h5>' + (rows.length ? donut(rows, cur) : '<p class="anempty">No trades yet</p>') + '</div>', 'more');
-  const B = $('#sheetBody');
-  B.querySelector('#anA').onclick = e => { const x = e.target.closest('[data-a]'); if (x) { AN.acct = x.dataset.a; openAnalytics(); } };
-  B.querySelector('#anP').onclick = e => { const x = e.target.closest('[data-p]'); if (x) { AN.per = x.dataset.p; openAnalytics(); } };
+    '<div class="ancard"><h5>Instruments you traded</h5>' + (rows.length ? donut(rows, cur) : '<p class="anempty">No trades yet</p>') + '</div>');
+  if (tgt) tgt.innerHTML = '<div class="anwrap">' + H + '</div>'; else openSheet('Analytics', H, 'more');
+  const B = tgt || $('#sheetBody');
+  bindHead(B, 'anF', v => { AN.acct = v; openAnalytics(tgt); }, v => { AN.per = v; openAnalytics(tgt); });
   bindChart(B);
 }
-function openTradesPage() {
+function openTradesPage(tgt) {
+  if (tgt && !(tgt instanceof Element)) tgt = null;
   const a = AN.acct = AN.acct || st.acct, cur = curOf(a), [from, to] = perRange(AN.tper);
   const all = tradesOf(a), open = all.filter(t => t.status === 'open');
   const closed = all.filter(t => t.status && t.status !== 'open' && t.closeT >= from && t.closeT < to + 1);
@@ -2249,17 +2273,16 @@ function openTradesPage() {
       '<div class="thx"><div><span>Open price</span><b>' + fmtP(t.open, p.dp) + '</b><small>' + dfull(t.openT) + '</small></div><div><span>Close price</span><b>' + (t.close != null ? fmtP(t.close, p.dp) : '—') + '</b><small>' + dfull(t.closeT) + '</small></div>' +
       '<div><span>Investment</span><b>' + money(t.amt, c) + '</b></div><div><span>Payout</span><b>' + (t.pay ? t.pay + '%' : '—') + '</b></div>' + (t.sid ? '<div class="w"><span>Trade ID</span><b class="mono">#' + esc(t.sid) + '</b></div>' : '') + '</div></details>';
   });
-  openSheet('Trades',
-    '<div class="antop">' + acctSeg('thA', a) + '</div>' + perChips('thP', AN.tper) +
+  const H = (
+    anHead('thH', a, AN.tper) +
     '<div class="thsum"><div><small>Closed</small><b>' + closed.length + '</b></div><div><small>Profitable</small><b>' + wins + '</b></div><div><small>Net result</small><b class="' + (net > 0 ? 'up' : net < 0 ? 'dn' : '') + '">' + (net > 0 ? '+' : '') + money(net, cur) + '</b></div></div>' +
     '<div class="thf" id="thF">' + F.map(([k, l]) => '<button data-f="' + k + '" class="' + (k === AN.f ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
     (a === st.acct && st.pending.length ? '<div class="thday">Pending orders · ' + st.pending.length + '</div>' + tradesHtml('pending') : '') +
-    (html || '<div class="anempty big"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/></svg><b>No trades here</b><span>Try another period or account.</span></div>'), 'more');
-  curView = 'more-trades';
-  const B = $('#sheetBody');
-  B.querySelector('#thA').onclick = e => { const x = e.target.closest('[data-a]'); if (x) { AN.acct = x.dataset.a; openTradesPage(); } };
-  B.querySelector('#thP').onclick = e => { const x = e.target.closest('[data-p]'); if (x) { AN.tper = x.dataset.p; openTradesPage(); } };
-  B.querySelector('#thF').onclick = e => { const x = e.target.closest('[data-f]'); if (x) { AN.f = x.dataset.f; openTradesPage(); } };
+    (html || '<div class="anempty big"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/></svg><b>No trades here</b><span>Try another period or account.</span></div>'));
+  if (tgt) tgt.innerHTML = '<div class="anwrap">' + H + '</div>'; else { openSheet('Trades', H, 'more'); curView = 'more-trades'; }
+  const B = tgt || $('#sheetBody');
+  bindHead(B, 'thH', v => { AN.acct = v; openTradesPage(tgt); }, v => { AN.tper = v; openTradesPage(tgt); });
+  B.querySelector('#thF').onclick = e => { const x = e.target.closest('[data-f]'); if (x) { AN.f = x.dataset.f; openTradesPage(tgt); } };
 }
 
 // ---------- own USDT (TRC-20) gateway: each member gets a personal deposit address; withdrawals are paid by staff ----------
@@ -2440,7 +2463,7 @@ function openAccount(tab) {
   $('#acX').onclick = closeAccount;
   setNav(acTab === 'account' ? 'profile' : 'more');
   const body = $('#acBody');
-  ({ withdrawal: acWithdrawal, payments: acPayments, trades: acTrades, account: acMine, analytics: acAnalytics })[acTab](body);
+  ({ withdrawal: acWithdrawal, payments: acPayments, trades: openTradesPage, account: acMine, analytics: openAnalytics })[acTab](body);
 }
 function closeAccount() { const pg = $('#acPage'); if (pg) pg.hidden = true; setNav('trade'); }
 const acOpen = () => { const pg = $('#acPage'); return pg && !pg.hidden; };
