@@ -1951,3 +1951,14 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .pairbtn{gap:5px;padding:0 6px}.pairbtn em{padding:2px 4px}
   .pairbtn b{font-size:12.5px}.pairbtn em{font-size:12px}
 }
+
+/* unread count inside the bell */
+#bellBtn{position:relative}
+#bellBtn.bhas svg path{fill:#F23B4C;stroke:#F23B4C}
+#bellBtn.bhas{animation:bring 1.2s ease 1}
+.bcnt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-bottom:3px;color:#fff;font:800 10px/1 Inter,system-ui,sans-serif;letter-spacing:-.3px;pointer-events:none}
+.bcnt[hidden]{display:none}
+@keyframes bring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}
+#bellBtn.bhas svg path.bcl{fill:none}
+.bcnt.big{font-size:8px;letter-spacing:-.6px}
+@media (min-width:900px){.bcnt{font-size:9px;padding-bottom:2px}.bcnt.big{font-size:7px}}

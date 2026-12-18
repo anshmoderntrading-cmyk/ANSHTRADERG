@@ -1167,7 +1167,11 @@ function settle() {
 function note(title, body) { st.notes.unshift({ t: Date.now(), title, body }); if (st.notes.length > 60) st.notes.length = 60; updBell(); }
 let notices = LS.get('bintex_notices', []);
 const ntT = n => new Date(n.created_at).getTime();
-function updBell() { $('#bellDot').hidden = !notices.some(n => ntT(n) > st.readAt); }
+function updBell() {
+  const n = notices.filter(x => ntT(x) > st.readAt).length, c = $('#bellCnt'), b = $('#bellBtn');
+  $('#bellDot').hidden = true; if (!c) return;
+  c.hidden = !n; c.textContent = n > 9 ? '9+' : n; c.classList.toggle('big', n > 9); b.classList.toggle('bhas', n > 0); b.setAttribute('aria-label', n ? 'Notifications, ' + n + ' new' : 'Notifications');
+}
 async function loadNotices() {
   const r = await BXS.rpc('bx_notices_list', { since: 0 }); if (!Array.isArray(r)) return;
   const seen = st.ntSeen || 0, fresh = r.filter(n => n.id > seen);
