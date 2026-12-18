@@ -430,7 +430,7 @@ try { bgImg = localStorage.getItem('bintex_bg_' + session.email) || ''; } catch 
 function themeColors() {
   const g = Math.max(0, Math.min(10, st.gridOp)) / 10;
   const t = st.tone === 'night' ? { bg: '#05070D', text: '#7F889E', grid: 'rgba(150,160,190,' + (g * .16).toFixed(3) + ')', border: 'rgba(150,160,190,.12)', sep: '#151A26' }
-    : st.tone === 'twilight' ? { bg: '#0B1230', text: '#8C9AC8', grid: 'rgba(120,160,255,' + (g * .17).toFixed(3) + ')', border: 'rgba(120,160,255,.14)', sep: '#1F2A55' }
+    : st.tone === 'twilight' ? { bg: '#060B22', text: '#8794C2', grid: 'rgba(120,160,255,' + (g * .15).toFixed(3) + ')', border: 'rgba(120,160,255,.12)', sep: '#16204A' }
     : { bg: '#F8F9FB', text: '#9AA1B4', grid: 'rgba(30,40,80,' + (g * .15).toFixed(3) + ')', border: 'rgba(30,40,80,.08)', sep: '#E3E6EE' };
   if (bgImg) t.bg = hexA(t.bg, st.tone === 'light' ? .72 : .66);
   return t;
@@ -441,7 +441,7 @@ function applyTheme() {
   const cw = document.querySelector('.chartwrap'); if (cw) { cw.style.backgroundImage = bgImg ? 'url("' + bgImg + '")' : ''; cw.classList.toggle('hasbg', !!bgImg); }
   const t = themeColors();
   if (chart) chart.applyOptions({ layout: { background: { type: 'solid', color: t.bg }, textColor: t.text, panes: { separatorColor: t.sep } }, grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } }, rightPriceScale: { borderColor: t.border }, timeScale: { borderColor: t.border } });
-  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = st.tone === 'night' ? '#05070D' : st.theme === 'dark' ? '#0B1230' : '#F8F9FB';
+  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = st.tone === 'night' ? '#05070D' : st.theme === 'dark' ? '#060B22' : '#F8F9FB';
 }
 applyTheme();
 
@@ -989,11 +989,25 @@ function showResult(t) {
   if (st.hideRes) return;
   const profit = t.status === 'win' ? t.profit : t.status === 'loss' ? -t.amt : 0;
   resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 2500 });
-  const p = P[t.pair] || { name: t.pair, dp: 2, ico: ['#888', '?'] }, card = $('#resCard');
-  card.className = 'rescard mini ' + (profit > 0 ? 'up' : profit < 0 ? 'dn' : 'eq');
-  card.innerHTML = ico(p, 16) + '<b>' + esc(p.name.replace(/ \(OTC\)$/, '')) + '</b><span class="rp">' + (profit > 0 ? '+' : '') + money(profit) + '</span>';
-  card.hidden = false; card.onclick = () => card.hidden = true;
-  clearTimeout(resT); resT = setTimeout(() => card.hidden = true, 2500);
+  const p = P[t.pair] || { name: t.pair, dp: 2, ico: ['#888', '?'] };
+  popRes(profit, ico(p, 16) + '<b>' + esc(p.name.replace(/ \(OTC\)$/, '')) + '</b>', (t.dir === 'up' ? 'Buy' : 'Sell') + ' · ' + money(t.amt));
+}
+function SKR(n) { return '<div class="skrows" aria-label="Loading">' + '<div><span></span></div>'.repeat(n) + '</div>'; }
+let rpT = 0, rpRaf = 0;
+function popRes(profit, head, sub) {
+  const el = $('#resPop'); if (!el) return;
+  const k = profit > 0 ? 'up' : profit < 0 ? 'dn' : 'eq';
+  const icn = k === 'up' ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : k === 'dn' ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M6 10h12M6 14h12"/>';
+  el.className = 'respop ' + k;
+  el.innerHTML = '<span class="rp-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + icn + '</svg></span>' +
+    '<em class="rp-lb">' + (k === 'up' ? 'Profit' : k === 'dn' ? 'Loss' : 'Refund') + '</em><b class="rp-am">' + money(0) + '</b><div class="rp-h">' + head + '</div>' + (sub ? '<small class="rp-sub">' + esc(sub) + '</small>' : '') + '<i class="rp-bar"></i>';
+  el.hidden = false; void el.offsetWidth;
+  const am = el.querySelector('.rp-am'), t0 = performance.now(), sg = profit > 0 ? '+' : profit < 0 ? '−' : '';
+  cancelAnimationFrame(rpRaf);
+  const step = now => { const f = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - f, 3); am.textContent = sg + money(Math.abs(profit) * e); if (f < 1) rpRaf = requestAnimationFrame(step); };
+  rpRaf = requestAnimationFrame(step);
+  const close = () => { clearTimeout(rpT); el.classList.add('out'); rpT = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 240); };
+  el.onclick = close; clearTimeout(rpT); rpT = setTimeout(close, 2600);
 }
 
 function showResultSum(q, tot) {
@@ -1001,11 +1015,9 @@ function showResultSum(q, tot) {
   const until = Date.now() + 3000, byPair = {};
   q.forEach(x => { const pf = x.status === 'win' ? +x.profit : x.status === 'loss' ? -x.amt : 0; const b = byPair[x.pair] = byPair[x.pair] || { pair: x.pair, t: 0, p: x.close, profit: 0, n: 0 }; b.profit += pf; b.n++; if (x.closeT > b.t) { b.t = x.closeT; b.p = x.close; } });
   Object.values(byPair).forEach(b => resFx.push(Object.assign(b, { profit: Math.round(b.profit * 100) / 100, until })));
-  const pairs = Object.keys(byPair), one = pairs.length === 1 ? (P[pairs[0]] || null) : null, card = $('#resCard');
-  card.className = 'rescard mini ' + (tot > 0 ? 'up' : tot < 0 ? 'dn' : 'eq');
-  card.innerHTML = (one ? ico(one, 16) + '<b>' + esc(one.name.replace(/ \(OTC\)$/, '')) + ' · ' + q.length + ' trades</b>' : '<b>' + q.length + ' trades · total</b>') + '<span class="rp">' + (tot > 0 ? '+' : '') + money(tot) + '</span>';
-  card.hidden = false; card.onclick = () => card.hidden = true;
-  clearTimeout(resT); resT = setTimeout(() => card.hidden = true, 3000);
+  const pairs = Object.keys(byPair), one = pairs.length === 1 ? (P[pairs[0]] || null) : null;
+  const w = q.filter(x => x.status === 'win').length;
+  popRes(tot, one ? ico(one, 16) + '<b>' + esc(one.name.replace(/ \(OTC\)$/, '')) + '</b>' : '<b>' + pairs.length + ' pairs</b>', q.length + ' trades · ' + w + ' won');
 }
 
 // ---------- desktop: pair tabs, chart tools, zoom, time −/+, pressure bar ----------
@@ -1970,7 +1982,7 @@ function kycShrink(file) {
   });
 }
 async function openKyc() {
-  openSheet('Identity verification', '<p class="empty">Loading…</p>', 'more');
+  openSheet('Identity verification', SKR(4), 'more');
   const r = await BXS.rpc('bx_kyc_mine', { tok: session.token });
   if (!r.ok) { if (r.code === 'gone') checkMe(); return openSheet('Identity verification', '<p class="empty">' + esc(r.error || 'Could not load') + '</p>', 'more'); }
   st.kyc = r.status; st.verify = Object.assign(st.verify || {}, { id: r.status === 'approved' }); save();
@@ -2472,7 +2484,7 @@ function closeAccount() { const pg = $('#acPage'); if (pg) pg.hidden = true; set
 const acOpen = () => { const pg = $('#acPage'); return pg && !pg.hidden; };
 function acCard(title, html, cls) { return '<div class="acard ' + (cls || '') + '">' + (title ? '<h4>' + title + '</h4>' : '') + html + '</div>'; }
 function acWithdrawal(b) {
-  if (!GW.loaded) { b.innerHTML = '<p class="acnote">Loading…</p>'; return gwCheck().then(() => { if (acOpen() && acTab === 'withdrawal') acWithdrawal(b); }); }
+  if (!GW.loaded) { b.innerHTML = SKR(3); return gwCheck().then(() => { if (acOpen() && acTab === 'withdrawal') acWithdrawal(b); }); }
   if (GW.on) return acWithdrawalGw(b);
   const demo = st.acct === 'demo' ? st.balance : st.other.balance, live = st.acct === 'live' ? st.balance : st.other.balance;
   b.innerHTML = '<div class="acgrid g3">' +
@@ -2540,7 +2552,7 @@ function acAnalytics(b) {
     '<div class="acgrid g2">' + acCard('Top instruments', donut) + acCard('Buy vs Sell', dirRow('Buy ▲', ups, '#19B35A') + dirRow('Sell ▼', dns, '#E5483B') + '<p class="acnote">Share of your trades in each direction, and how many of them closed in profit.</p>') + '</div>';
 }
 async function openTop() {
-  openSheet('Leaderboard', '<div class="lb-load">Loading…</div>', 'more');
+  openSheet('Leaderboard', SKR(6), 'more');
   const r = await BXS.rpc('bx_top', { tok: session.token });
   if (!$('.lb-load')) return;
   if (!r.ok) { $('#sheetBody').innerHTML = '<p class="empty">' + esc(r.error || 'Could not load the leaderboard') + '</p>'; return; }
@@ -2768,5 +2780,22 @@ Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
 });
 setInterval(() => document.hidden || otcSync(), 10000);
 if (!st.tour) setTimeout(() => startTour(0), 1200);
-})();
 
+
+// ---------- phone: swipe the pair button left/right to switch between favourite (or recent) pairs ----------
+(() => {
+  const b = $('#pairBtn'); if (!b) return; let x0 = 0, y0 = 0, sw = false;
+  b.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; sw = false; }, { passive: true });
+  b.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    sw = true; setTimeout(() => sw = false, 400);
+    const favs = (st.favs || []).filter(id => P[id]), list = favs.length >= 2 ? favs : (st.tabs || []).filter(id => P[id]);
+    if (list.length < 2) return toast('Swipe to switch pairs', 'Mark 2 or more pairs with ★ in the pair list.', '', true);
+    let i = list.indexOf(st.pair); i = i < 0 ? 0 : (i + (dx < 0 ? 1 : -1) + list.length) % list.length;
+    b.classList.remove('swl', 'swr'); void b.offsetWidth; b.classList.add(dx < 0 ? 'swl' : 'swr');
+    st.pair = list[i]; save(); selDraw = null; loadPair();
+  }, { passive: true });
+  b.addEventListener('click', e => { if (sw) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
+if (location.protocol === 'file:') window.__bxt = { popRes, get pair() { return st.pair; } }; // local testing only
+})();
