@@ -1627,7 +1627,6 @@ async function refill() {
 const curFlag = (k, sz) => '<img class="cflag" src="assets/flags/' + CUR[k].f + '.svg" alt="" width="' + (sz || 26) + '" height="' + (sz || 26) + '">';
 const fxConv = (v, a, b) => v / CUR[a].fx * CUR[b].fx;
 function openCurrency(pick) {
-  if (isLive()) return toast('Live currency is set by admin', 'Switch to Demo to change currency.', '');
   const from = st.cur, keys = Object.keys(CUR).filter(k => k !== from);
   let to = pick && CUR[pick] && pick !== from ? pick : (from === 'USD' ? 'EUR' : 'USD');
   const rate = () => CUR[to].fx / CUR[from].fx, rateTxt = () => { const r = rate(); return r >= 1 ? '1 ' + from + ' = ' + r.toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ' + to : '1 ' + to + ' = ' + (1 / r).toLocaleString('en-US', { maximumFractionDigits: 4 }) + ' ' + from; };
@@ -1639,7 +1638,7 @@ function openCurrency(pick) {
     '<div class="xf-box"><label>To</label><button class="xf-sel" id="xfTo"></button></div></div>' +
     '<div class="xf-list" id="xfList" hidden><input id="xfQ" placeholder="Search currency" autocomplete="off"><div class="xf-items">' + keys.map(k => '<button data-k="' + k + '">' + curFlag(k, 22) + '<b>' + k + '</b><span>' + esc(CUR[k].n) + '</span></button>').join('') + '</div></div>' +
     '<div class="xf-sum"><div><small>You are exchanging</small><b>' + money(st.balance) + ' <i>' + from + '</i></b></div><span class="xf-ar">→</span><div><small>You will receive</small><b id="xfRecv"></b></div></div>' +
-    '<p class="xf-fee" id="xfFee"></p><p class="xf-note">Practice account only. Indicative rates.</p>' +
+    '<p class="xf-fee" id="xfFee"></p><p class="xf-note">' + (isLive() ? 'Live account: your whole balance is converted at the rate shown. You can change the Live currency once every 24 hours.' : 'Practice account. Indicative rates.') + '</p>' +
     '<div class="xf-btns"><button class="xf-yes" id="xfYes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Yes, proceed</button><button class="xf-no" data-mclose>No, go back</button></div></div>');
   const box = $('#modalBox'); box.classList.add('xfm');
   const upd = () => { box.querySelector('#xfTo').innerHTML = sel(to) + '<svg class="cv2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>'; box.querySelector('#xfRecv').innerHTML = money(recv(), to) + ' <i>' + to + '</i>'; box.querySelector('#xfFee').textContent = 'Exchange fee: 0% · ' + rateTxt(); };
@@ -1649,8 +1648,10 @@ function openCurrency(pick) {
   q.oninput = () => { const v = q.value.trim().toLowerCase(); list.querySelectorAll('[data-k]').forEach(b => b.hidden = !!v && !(b.dataset.k.toLowerCase().includes(v) || CUR[b.dataset.k].n.toLowerCase().includes(v))); };
   list.querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); to = b.dataset.k; list.hidden = true; upd(); });
   box.querySelector('#xfYes').onclick = async () => {
-    if (st.trades.some(t => t.status === 'open')) return toast('Close your open trades first', '', 'loss');
-    const f = fxConv(1, from, to), r = await BXS.rpc('bx_wallet_fx', { tok: session.token, acct: 'demo', cur: to });
+    if (st.trades.some(t => t.status === 'open') || st.pending.length) return toast('Close your open trades first', 'Pending orders too.', 'loss');
+    const yb = box.querySelector('#xfYes'); if (yb.disabled) return; yb.disabled = true;
+    const f = fxConv(1, from, to), r = await BXS.rpc('bx_wallet_fx', { tok: session.token, acct: st.acct, cur: to });
+    yb.disabled = false;
     if (!r.ok) return toast('Could not change currency', r.error || '', 'loss');
     const nb = +r.balance;
     st.cur = to; st.balance = nb; st.amt = st.amtPct ? st.amt : CUR[to].def; st.limit = st.limit ? Math.round(st.limit * f) : 0;
@@ -2353,7 +2354,7 @@ function wdFormBind(redraw) {
     const ad = $('#wdAd').value.trim(), am = Math.round(parseAmt($('#wdAm').value) * 100) / 100, E = $('#wdE'); E.textContent = '';
     if (a.chain === 'tron' ? !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ad) : !/^0x[0-9a-fA-F]{40}$/.test(ad)) return E.textContent = a.chain === 'tron' ? 'Enter a TRON (TRC-20) address: 34 characters starting with T.' : 'Enter a ' + GW_CH[a.chain][0] + ' address: 42 characters starting with 0x.';
     if (!(am >= GW.min_wd)) return E.textContent = 'Minimum withdrawal is ' + GW.min_wd + ' ' + tok(a) + '.';
-    if (!confirm('Send ' + usdt(am, a) + ' on ' + GW_CH[a.chain][0] + ' to\n' + ad + '\n\nNetwork fee ' + usdt(fee, a) + '. Is the address correct?')) return;
+    if ($('#wdGo').disabled) return;
     $('#wdGo').disabled = true; $('#wdGo').textContent = 'Sending…';
     const r = await BXS.fn('bx-gw', { a: 'withdraw', tok: session.token, asset: a.code, address: ad, amount: am });
     $('#wdGo').disabled = false; $('#wdGo').textContent = 'Request withdrawal';
