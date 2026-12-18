@@ -799,6 +799,7 @@ function drawOv() {
   resFx.forEach(r => {
     if (r.pair !== st.pair) return;
     const x = xOf(r.t / 1000), y = yOf(r.p); if (x == null || y == null) return;
+    if (!st.hideRes) { ctx.fillStyle = r.profit > 0 ? '#19B35A' : r.profit < 0 ? '#E5483B' : '#6B7490'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); placeRes(x, y, W); return; }
     const left = r.until - now; ctx.globalAlpha = Math.min(1, left / 300);
     chip(ctx, (r.profit > 0 ? '+' : '') + money(r.profit) + (r.n > 1 ? '  (' + r.n + ' trades)' : ''), x - 8, Math.max(12, y - 16), r.profit > 0 ? '#19B35A' : r.profit < 0 ? '#E5483B' : '#6B7490', '#fff', 'right');
     ctx.globalAlpha = 1;
@@ -988,36 +989,40 @@ let resFx = [], resT = 0;
 function showResult(t) {
   if (st.hideRes) return;
   const profit = t.status === 'win' ? t.profit : t.status === 'loss' ? -t.amt : 0;
-  resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 2500 });
+  resFx.push({ pair: t.pair, t: t.closeT, p: t.close, profit, until: Date.now() + 4000 });
   const p = P[t.pair] || { name: t.pair, dp: 2, ico: ['#888', '?'] };
-  popRes(profit, ico(p, 16) + '<b>' + esc(p.name.replace(/ \(OTC\)$/, '')) + '</b>', (t.dir === 'up' ? 'Buy' : 'Sell') + ' · ' + money(t.amt));
+  popRes(profit);
 }
 function SKR(n) { return '<div class="skrows" aria-label="Loading">' + '<div><span></span></div>'.repeat(n) + '</div>'; }
-let rpT = 0, rpRaf = 0;
-function popRes(profit, head, sub) {
+let rpT = 0, rpRaf = 0, rpAt = null;
+function popRes(profit) {
   const el = $('#resPop'); if (!el) return;
   const k = profit > 0 ? 'up' : profit < 0 ? 'dn' : 'eq';
-  const icn = k === 'up' ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : k === 'dn' ? '<path d="M7 7l10 10M17 7L7 17"/>' : '<path d="M6 10h12M6 14h12"/>';
-  el.className = 'respop ' + k;
-  el.innerHTML = '<span class="rp-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + icn + '</svg></span>' +
-    '<em class="rp-lb">' + (k === 'up' ? 'Profit' : k === 'dn' ? 'Loss' : 'Refund') + '</em><b class="rp-am">' + money(0) + '</b><div class="rp-h">' + head + '</div>' + (sub ? '<small class="rp-sub">' + esc(sub) + '</small>' : '') + '<i class="rp-bar"></i>';
-  el.hidden = false; void el.offsetWidth;
+  el.className = 'respop rp-' + k; rpAt = null;
+  el.innerHTML = '<span class="rp-lb">Result (P/L)</span><b class="rp-am">' + money(0) + '</b><span class="rp-x" aria-label="Close">✕</span>';
+  el.style.left = '64px'; el.style.top = '64px'; el.hidden = false;
   const am = el.querySelector('.rp-am'), t0 = performance.now(), sg = profit > 0 ? '+' : profit < 0 ? '−' : '';
   cancelAnimationFrame(rpRaf);
-  const step = now => { const f = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - f, 3); am.textContent = sg + money(Math.abs(profit) * e); if (f < 1) rpRaf = requestAnimationFrame(step); };
+  const step = now => { const f = Math.min(1, (now - t0) / 500), e = 1 - Math.pow(1 - f, 3); am.textContent = sg + money(Math.abs(profit) * e); if (f < 1) rpRaf = requestAnimationFrame(step); };
   rpRaf = requestAnimationFrame(step);
-  const close = () => { clearTimeout(rpT); el.classList.add('out'); rpT = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 240); };
-  el.onclick = close; clearTimeout(rpT); rpT = setTimeout(close, 2600);
+  const close = () => { clearTimeout(rpT); el.classList.add('out'); rpT = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 200); };
+  el.onclick = close; clearTimeout(rpT); rpT = setTimeout(close, 4000);
+}
+function placeRes(x, y, W) {
+  const el = $('#resPop'); if (!el || el.hidden) return;
+  const w = el.offsetWidth, h = el.offsetHeight, flip = x - w - 10 < 6;
+  el.classList.toggle('flip', flip);
+  const l = flip ? Math.min(W - w - 6, x + 10) : x - w - 10, t = Math.max(4, y - h / 2);
+  el.style.left = Math.round(l) + 'px'; el.style.top = Math.round(t) + 'px';
 }
 
 function showResultSum(q, tot) {
   if (st.hideRes) return;
-  const until = Date.now() + 3000, byPair = {};
+  const until = Date.now() + 4000, byPair = {};
   q.forEach(x => { const pf = x.status === 'win' ? +x.profit : x.status === 'loss' ? -x.amt : 0; const b = byPair[x.pair] = byPair[x.pair] || { pair: x.pair, t: 0, p: x.close, profit: 0, n: 0 }; b.profit += pf; b.n++; if (x.closeT > b.t) { b.t = x.closeT; b.p = x.close; } });
   Object.values(byPair).forEach(b => resFx.push(Object.assign(b, { profit: Math.round(b.profit * 100) / 100, until })));
   const pairs = Object.keys(byPair), one = pairs.length === 1 ? (P[pairs[0]] || null) : null;
-  const w = q.filter(x => x.status === 'win').length;
-  popRes(tot, one ? ico(one, 16) + '<b>' + esc(one.name.replace(/ \(OTC\)$/, '')) + '</b>' : '<b>' + pairs.length + ' pairs</b>', q.length + ' trades · ' + w + ' won');
+    popRes(tot);
 }
 
 // ---------- desktop: pair tabs, chart tools, zoom, time −/+, pressure bar ----------
@@ -2797,5 +2802,5 @@ if (!st.tour) setTimeout(() => startTour(0), 1200);
   }, { passive: true });
   b.addEventListener('click', e => { if (sw) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 })();
-if (location.protocol === 'file:') window.__bxt = { popRes, get pair() { return st.pair; } }; // local testing only
+if (location.protocol === 'file:') window.__bxt = { popRes, showResult, last: () => base[base.length - 1], get pair() { return st.pair; } }; // local testing only
 })();

@@ -1991,28 +1991,20 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .desk-trades.dthide .dtl{display:none}
 }
 
-/* ===== trade result popup ===== */
-.respop{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:9;min-width:200px;max-width:calc(100% - 40px);padding:16px 22px 15px;border-radius:20px;background:rgba(12,18,40,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;text-align:center;box-shadow:0 20px 44px -14px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.06);animation:rpIn .38s cubic-bezier(.2,1.35,.4,1);cursor:pointer;overflow:hidden;--k:#94A3B8}
+/* ===== trade result tag (points at the close price on the chart) ===== */
+.respop{position:absolute;left:0;top:0;z-index:9;padding:7px 30px 8px 12px;border-radius:10px;background:var(--k);color:#fff;box-shadow:0 8px 20px -10px var(--k);cursor:pointer;animation:rpIn .22s ease;--k:#6B7490;white-space:nowrap;will-change:left,top}
 .respop[hidden]{display:none}
-.respop.up{--k:#22C55E}.respop.dn{--k:#F0504A}
-.respop::before{content:"";position:absolute;left:50%;top:-60px;width:180px;height:120px;transform:translateX(-50%);background:radial-gradient(closest-side,var(--k),transparent);opacity:.28;pointer-events:none}
-.respop.out{animation:rpOut .24s ease forwards}
-.rp-ic{position:relative;display:grid;place-items:center;width:46px;height:46px;margin:0 auto 8px;border-radius:50%;background:var(--k);color:#fff;box-shadow:0 0 0 6px color-mix(in srgb,var(--k) 22%,transparent),0 8px 20px -6px var(--k)}
-.respop.up .rp-ic{animation:rpBounce .6s .1s ease}
-.rp-lb{display:block;font-style:normal;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--k)}
-.rp-am{display:block;font-size:30px;font-weight:800;letter-spacing:-.5px;line-height:1.15;margin:2px 0 6px;font-variant-numeric:tabular-nums}
-.respop.up .rp-am{color:#4ADE80}.respop.dn .rp-am{color:#FF7A72}
-.rp-h{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:#DCE3F5}
-.rp-sub{display:block;font-size:11.5px;color:#8F9BBD;margin-top:3px}
-.rp-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--k);transform-origin:left;animation:rpBar 2.6s linear forwards;opacity:.85}
-@keyframes rpIn{from{opacity:0;transform:translateX(-50%) translateY(-10px) scale(.86)}to{opacity:1;transform:translateX(-50%) scale(1)}}
-@keyframes rpOut{to{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.94)}}
-@keyframes rpBar{to{transform:scaleX(0)}}
-@keyframes rpBounce{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}70%{transform:scale(.95)}}
-@media (min-width:900px){.respop{top:12%;min-width:230px}}
-[data-theme=light] .respop{background:rgba(255,255,255,.97);color:#1E2433;box-shadow:0 20px 44px -14px rgba(20,30,60,.35),inset 0 0 0 1px rgba(20,30,60,.06)}
-[data-theme=light] .rp-h{color:#3A4258}[data-theme=light] .rp-sub{color:#8A92A8}
-[data-theme=light] .respop.up .rp-am{color:#14A34A}[data-theme=light] .respop.dn .rp-am{color:#DC3A30}
+.respop.rp-up{--k:#19B35A}.respop.rp-dn{--k:#E5483B}
+.respop::after{content:"";position:absolute;right:-6px;top:50%;margin-top:-7px;border:7px solid transparent;border-right:0;border-left:7px solid var(--k)}
+.respop.flip{padding:7px 12px 8px 30px}.respop.flip::after{right:auto;left:-6px;border-left:0;border-right:7px solid var(--k)}
+.respop.flip .rp-x{right:auto;left:6px}
+.respop.out{animation:rpOut .2s ease forwards}
+.rp-lb{display:block;font-size:10px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.88;line-height:1.2}
+.rp-am{display:block;font-size:18px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.rp-x{position:absolute;right:7px;top:5px;font-size:13px;line-height:1;opacity:.85;color:#fff}
+@keyframes rpIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes rpOut{to{opacity:0;transform:scale(.9)}}
+@media (min-width:900px){.rp-am{font-size:16px}.respop{padding:6px 28px 7px 11px}}
 .rescard.mini{display:none!important}
 
 /* ===== pair button swipe ===== */
@@ -2021,7 +2013,6 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 @keyframes swR{0%{transform:translateX(0)}40%{transform:translateX(14px);opacity:.4}41%{transform:translateX(-14px)}100%{transform:translateX(0);opacity:1}}
 
 /* ===== loading skeleton ===== */
-.cload{place-items:stretch}
 .skch{position:absolute;inset:6% 80px 12% 4%;display:flex;align-items:stretch;gap:3.2%}
 .skch i{position:relative;flex:1;max-width:14px}
 .skch i::before{content:"";position:absolute;left:0;right:0;top:var(--y);height:var(--h);border-radius:3px;background:var(--skc)}
