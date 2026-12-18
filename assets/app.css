@@ -1807,3 +1807,14 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 .kyc-up:active{background:color-mix(in srgb,var(--blue) 8%,transparent)}
 .st-bg,.kyc-up,.pfup{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .thr small{display:block}
+/* phone: account menu a little larger so every line is readable */
+@media (max-width:899px){
+  .drop:has(.dx){width:min(340px,calc(100vw - 20px));right:10px}
+  .dx{padding:12px;font-size:13px}
+  .dx-who b{font-size:14px}.dx-who small{font-size:12px}
+  .dx .dx-top .ib{width:30px;height:30px}
+  .dx-acc b{font-size:16.5px!important}.dx-acc span,.dx-acc small{font-size:12px!important}
+  .dx-limit span{font-size:12.5px}
+  .dx-grid.dx-two button{font-size:14.5px;padding:12px 0}
+}
+@media (max-width:899px){.dx-who b{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:13.5px}}
