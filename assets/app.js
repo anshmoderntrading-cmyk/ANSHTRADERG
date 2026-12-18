@@ -805,13 +805,15 @@ function drawOv() {
 }
 let rafT = 0;
 let ovHot = 0; // while the chart is being moved, redraw labels every frame so they move with the candles
-chart.timeScale().subscribeVisibleLogicalRangeChange(() => { ovHot = performance.now() + 250; });
-(function loop(ts) { if (ts < ovHot || ts - rafT > (st.perf ? 200 : 33)) { rafT = ts; try { drawOv(); } catch (e) {} } requestAnimationFrame(loop); })(0);
+// redraw drawings right after the chart has painted this frame, so they stay glued to their price/time
+let ovQ = 0; const ovAfter = () => { ovHot = performance.now() + 250; if (ovQ) return; ovQ = requestAnimationFrame(() => requestAnimationFrame(() => { ovQ = 0; try { drawOv(); } catch (e) {} })); };
+chart.timeScale().subscribeVisibleLogicalRangeChange(ovAfter);
+(function loop(ts) { if (ts >= ovHot && ts - rafT > (st.perf ? 200 : 33)) { rafT = ts; try { drawOv(); } catch (e) {} } requestAnimationFrame(loop); })(0);
 
 // price-axis stretch: drag the price numbers on the right up/down (phones have no price column to grab)
 const pScale = () => chart.priceScale('right');
 const isAuto = () => { try { return pScale().options().autoScale !== false; } catch (e) { return true; } };
-function setPz(v) { pz = Math.max(.25, Math.min(12, v)); if (series) series.applyOptions({ priceLineVisible: series.options().priceLineVisible }); }
+function setPz(v) { pz = Math.max(.25, Math.min(12, v)); if (series) series.applyOptions({ priceLineVisible: series.options().priceLineVisible }); ovAfter(); }
 function resetPrice() { setPz(1); try { pScale().setAutoScale(true); } catch (e) {} }
 {
   let g = null, lastTap = 0;
