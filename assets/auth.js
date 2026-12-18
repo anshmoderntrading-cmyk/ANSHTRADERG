@@ -10,7 +10,7 @@
       agree:"I am 18+ and accept the <a href='rules.html' target='_blank'>Rules</a> and <a href='rules.html#privacy' target='_blank'>Privacy Policy</a>",
       or:"or continue with", secure:"256-bit SSL secured",
       eEmail:"Enter a valid email", ePass:"Password must be at least 8 characters", ePassL:"Enter your password", eAgree:"Please accept to continue",
-      notConnected:"Google and Facebook sign-in are not available in demo mode. Please use email.",
+      notConnected:"Google sign-in is not available yet. Please use email.",
       eExists:"An account with this email already exists. Log in instead.", eNoUser:"No account with this email on this device. Create one first.", eWrong:"Wrong password",
       risk:"Trading is risky. You can lose your money."
     }
