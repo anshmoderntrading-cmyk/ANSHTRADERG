@@ -1818,3 +1818,16 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .dx-grid.dx-two button{font-size:14.5px;padding:12px 0}
 }
 @media (max-width:899px){.dx-who b{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:13.5px}}
+/* desktop: every side panel opened from the rail has the same slim width */
+@media (min-width:900px){
+  .sheet:not(.wide){width:330px!important}
+  .sheet:not(.wide) .sheet-b{zoom:.84;padding:4px 14px 16px}
+  .sheet:not(.wide).tools .sheet-b{zoom:.9}
+  .sheet:not(.wide) .sheet-h{padding:12px 14px 6px}
+  .sheet:not(.wide) .sheet-h h2{font-size:17px}
+}
+@media (min-width:900px){
+  .sheet:not(.wide).setp .st-tone{gap:5px;padding:6px 5px}
+  .sheet:not(.wide).setp .st-tone .st-rad{display:none}
+  .sheet:not(.wide).setp .st-tt b{font-size:12.5px;white-space:nowrap}
+}
