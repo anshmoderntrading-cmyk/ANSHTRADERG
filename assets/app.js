@@ -2562,6 +2562,7 @@ function openSignals() {
     '<p class="risk-note">Automatic summary of common indicators on the current chart. It is not advice and is often wrong in fast markets.</p>', 'more');
   $('#sgBuy').onclick = () => place('up', true); $('#sgSell').onclick = () => place('down', true);
 }
+const TZC = { '-12': 'Baker Island', '-11': 'Pago Pago, Niue', '-10': 'Honolulu, Tahiti', '-9.5': 'Marquesas Islands', '-9': 'Anchorage', '-8': 'Los Angeles, Vancouver', '-7': 'Denver, Phoenix', '-6': 'Mexico City, Chicago', '-5': 'New York, Toronto, Bogotá', '-4': 'Santiago, Caracas, Halifax', '-3.5': 'St. John’s', '-3': 'São Paulo, Buenos Aires', '-2': 'South Georgia', '-1': 'Azores, Cape Verde', '0': 'London, Lisbon, Accra', '1': 'Paris, Berlin, Lagos', '2': 'Cairo, Athens, Johannesburg', '3': 'Istanbul, Moscow, Nairobi, Riyadh', '3.5': 'Tehran', '4': 'Dubai, Baku', '4.5': 'Kabul', '5': 'Karachi, Tashkent', '5.5': 'Colombo', '5.75': 'Kathmandu', '6': 'Dhaka, Almaty', '6.5': 'Yangon', '7': 'Bangkok, Jakarta, Hanoi', '8': 'Singapore, Hong Kong, Manila', '8.75': 'Eucla', '9': 'Tokyo, Seoul', '9.5': 'Adelaide, Darwin', '10': 'Sydney, Vladivostok', '10.5': 'Lord Howe Island', '11': 'Nouméa, Solomon Islands', '12': 'Auckland, Fiji', '12.75': 'Chatham Islands', '13': 'Samoa, Tonga', '14': 'Kiritimati' };
 const TZS = [-12, -11, -10, -9.5, -9, -8, -7, -6, -5, -4, -3.5, -3, -2, -1, 0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 5.75, 6, 6.5, 7, 8, 8.75, 9, 9.5, 10, 10.5, 11, 12, 12.75, 13, 14];
 const tzLabel = h => { const sg = h < 0 ? '-' : '+', a = Math.abs(h); return 'UTC' + sg + String(Math.floor(a)).padStart(2, '0') + ':' + String(Math.round(a % 1 * 60)).padStart(2, '0'); };
 const UPC = ['#2BD62B', '#19B35A', '#00BFFF', '#6FFFE9', '#FFFFFF'], DNC = ['#FF5E4D', '#E5483B', '#FFC34D', '#E06CFF', '#000000'];
@@ -2573,7 +2574,9 @@ function openSettings() {
   openSheet('Settings',
     '<div class="st-sec"><h4>General</h4><div class="st-card">' +
       '<button type="button" class="st-sel" id="sLangB"><span class="st-ic">🌐</span><span class="st-t"><b>Language</b></span><span class="st-lv notranslate" translate="no">' + (window.BXI ? '<img src="' + BXI.flag(BXI.cur) + '" alt="" style="width:20px;height:20px;border-radius:50%;vertical-align:-5px;margin-right:6px">' + BXI.name(BXI.cur) : 'English') + ' ›</span></button>' +
-      '<label class="st-sel"><span class="st-ic">🕒</span><span class="st-t"><b>Timezone</b></span><select id="sTz"><option value="auto"' + (st.tz == null ? ' selected' : '') + '>Auto (' + tzLabel(autoH) + ')</option>' + TZS.map(h => '<option value="' + h * 60 + '"' + (st.tz === h * 60 ? ' selected' : '') + '>' + tzLabel(h) + '</option>').join('') + '</select></label>' +
+      '<div class="st-sel st-tzrow"><span class="st-ic">🕒</span><span class="st-t"><b>Timezone</b></span><button type="button" class="tzb" id="sTzB"><span>' + (st.tz == null ? 'Auto · ' + tzLabel(autoH) : tzLabel(st.tz / 60)) + '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div>' +
+      '<div class="tzp" id="sTzP" hidden><div class="tzs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sTzQ" placeholder="Search city or UTC offset" autocomplete="off"></div><div class="tzl" id="sTzL">' +
+        [['auto', 'Auto · ' + tzLabel(autoH), 'Uses your device time']].concat(TZS.map(h => [String(h * 60), tzLabel(h), TZC[String(h)] || ''])).map(([v, l, c]) => '<button type="button" data-tz="' + v + '" class="' + ((v === 'auto' ? st.tz == null : st.tz === +v) ? 'on' : '') + '"><span><b>' + l + '</b><small>' + esc(c) + '</small></span><i></i></button>').join('') + '</div></div>' +
       '<div class="st-sel"><span class="st-ic">💱</span><span class="st-t"><b>Account currency</b></span><button class="chip" id="sCur">' + st.cur + ' · CHANGE</button></div>' +
     '</div></div>' +
     '<div class="st-sec"><h4>Template</h4><div class="st-tones">' + tone('light', '☀️', 'Light', 'Bright and clean') + tone('twilight', '🌆', 'Twilight', 'Soft navy dark') + tone('night', '🌙', 'Full Night', 'Pure black, easy on eyes') + '</div></div>' +
@@ -2609,7 +2612,14 @@ function openSettings() {
   $('#sheetBody').querySelector('[data-dnc]').onchange = e => setCol('dnC', e.target.value);
   $('#sColReset').onclick = () => { st.upC = '#19B35A'; setCol('dnC', '#E5483B'); };
   if ($('#sLangB')) $('#sLangB').onclick = () => window.BXI && BXI.open();
-  $('#sTz').onchange = e => { const v = e.target.value; st.tz = v === 'auto' ? null : +v; TZ = (st.tz == null ? -new Date().getTimezoneOffset() : st.tz) * 60; save(); loadPair(); toast('Timezone: ' + (st.tz == null ? 'Auto' : tzLabel(st.tz / 60)), '', 'win'); };
+  { const P0 = $('#sTzP'), B0 = $('#sTzB'), Q = $('#sTzQ'), L0 = $('#sTzL');
+    const show = on => { P0.hidden = !on; B0.classList.toggle('open', on); if (on) { Q.value = ''; L0.querySelectorAll('button').forEach(b => b.hidden = false); const c = L0.querySelector('.on'); if (c) L0.scrollTop = c.offsetTop - L0.clientHeight / 2 + c.clientHeight / 2; } };
+    B0.onclick = () => show(P0.hidden);
+    Q.oninput = () => { const q = Q.value.trim().toLowerCase().replace(/^utc/, '').replace(/\s/g, ''); L0.querySelectorAll('button').forEach(b => { b.hidden = !!q && !b.textContent.toLowerCase().replace(/\s/g, '').includes(q); }); };
+    L0.onclick = e => { const b = e.target.closest('[data-tz]'); if (!b) return; const v = b.dataset.tz;
+      st.tz = v === 'auto' ? null : +v; TZ = (st.tz == null ? -new Date().getTimezoneOffset() : st.tz) * 60; save(); loadPair();
+      L0.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); B0.querySelector('span').textContent = st.tz == null ? 'Auto · ' + tzLabel(autoH) : tzLabel(st.tz / 60); show(false);
+      toast('Timezone: ' + (st.tz == null ? 'Auto' : tzLabel(st.tz / 60)), '', 'win'); }; }
   $('#sCur').onclick = openCurrency;
   $('#sBg').onchange = e => {
     const f = e.target.files[0]; if (!f) return; if (f.size > 2 * 1024 * 1024) return toast('Picture too big', 'Choose a picture under 2 MB.', 'loss');

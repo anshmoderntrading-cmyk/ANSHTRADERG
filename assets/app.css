@@ -1925,3 +1925,20 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .nav button.on{background:linear-gradient(135deg,#0050F8,#08A8F8);color:#fff;box-shadow:0 4px 12px rgba(8,120,248,.35)}
   .nav button:not(.on):hover,.nav .nfoot .nf:hover{background:color-mix(in srgb,#1F8BF6 14%,transparent);color:#0FA0F8}
 }
+/* timezone picker: opens under the row, scrolls, searchable */
+.tzb{margin-left:auto;display:flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--text);font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.tzb svg{color:var(--muted);transition:transform .18s}.tzb.open{border-color:var(--blue)}.tzb.open svg{transform:rotate(180deg)}
+.tzp{margin:8px 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--surf);overflow:hidden;animation:sIn .14s ease;box-shadow:var(--sh)}
+[data-theme=light] .tzp,[data-theme=light] .tzb{background:#fff}
+.tzs{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line);color:var(--muted)}
+.tzs input{flex:1;height:42px;border:0;background:none;color:var(--text);font:500 14px Inter,sans-serif;outline:none}
+.tzl{max-height:248px;overflow-y:auto;overscroll-behavior:contain;padding:4px}
+.tzl button{width:100%;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;text-align:left;color:var(--text);background:none;border:0;cursor:pointer}
+.tzl button[hidden]{display:none}
+.tzl button span{flex:1;display:flex;flex-direction:column;gap:1px;min-width:0}
+.tzl button b{font-size:14px;font-variant-numeric:tabular-nums}.tzl button small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tzl button:hover{background:var(--surf2)}
+.tzl button i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
+.tzl button.on{background:color-mix(in srgb,var(--blue) 12%,transparent)}.tzl button.on b{color:var(--blue)}
+.tzl button.on i{border-color:var(--blue);box-shadow:inset 0 0 0 3px var(--surf);background:var(--blue)}
+.setp .tzb{height:32px;font-size:12.5px}.setp .tzl{max-height:200px}
