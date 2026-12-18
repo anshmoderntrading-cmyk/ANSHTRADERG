@@ -183,5 +183,5 @@ function summary(c) {
   return { rows: out, score, buy: out.filter(o => o.sig > 0).length, sell: out.filter(o => o.sig < 0).length, neutral: out.filter(o => !o.sig).length };
 }
 
-window.BXI = { DEFS, summary };
+window.BXI = Object.assign(window.BXI || {}, { DEFS, summary }); // keep the language picker (i18n.js) on the same object
 })();
