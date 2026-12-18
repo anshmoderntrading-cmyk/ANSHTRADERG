@@ -288,7 +288,7 @@ function ico(p, sz) {
   sz = sz || 26;
   if (p.f) return '<span class="flags fx" style="--s:' + sz + 'px">' + p.f.map((c, i) => '<i class="' + (i ? 'q' : 'b') + '"><img src="assets/flags/' + c + '.svg" alt="" loading="lazy" draggable="false"></i>').join('') + '</span>';
   const c = COIN[p.id] || (p.base && COIN[p.base]);
-  if (c) return '<span class="cico img" style="--s:' + sz + 'px"><img src="assets/coins/' + c + '.svg" alt="" loading="lazy" draggable="false"></span>';
+  if (c) return '<span class="cico img" style="--s:' + sz + 'px">' + ((window.BXCOIN || {})[c] || '<img src="assets/coins/' + c + '.svg" alt="" loading="lazy" draggable="false">') + '</span>';
   return '<span class="cico" style="--s:' + sz + 'px;background:' + p.ico[0] + '">' + esc(p.ico[1]) + '</span>';
 }
 const ICON = {
@@ -1618,8 +1618,9 @@ const DEP_M = [
 const PM_I = { pop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>', epay: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h13"/></svg>', crypto: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9z"/></svg>', card: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>', info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>' };
 const PM_T = { pop: 'Popular', epay: 'E-pay', crypto: 'Crypto', card: 'Cards & bank' };
 const pmT = (t, bg, fg) => '<i class="pmi" style="background:' + bg + ';color:' + (fg || '#fff') + '">' + t + '</i>';
-const pmC = (c, sub) => '<i class="pmi pmc"><img src="assets/coins/' + c + '.svg" alt="">' + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
+const pmC = (c, sub) => '<i class="pmi pmc">' + ((window.BXCOIN || {})[c] || '<img src="assets/coins/' + c + '.svg" alt="">') + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
 const pmU = sub => '<i class="pmi pmu"><b>₮</b>' + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
+const pmS = sub => '<i class="pmi pmusdc"><b>$</b>' + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
 const PMS = [
   ['UPI', pmT('UPI', '#fff', '#1F6E43'), 9, 'pop epay'], ['PhonePe', pmT('Pe', '#5F259F'), 10, 'pop epay'], ['Google Pay', pmT('G', '#fff', '#4285F4'), 10, 'pop epay'],
   ['Paytm', pmT('pay', '#fff', '#0B2E6F'), 10, 'pop epay'], ['IMPS', pmT('IMPS', '#0E7C86'), 10, 'pop card'], ['Binance Pay', pmC('bnb'), 10, 'pop crypto'],
@@ -1627,25 +1628,23 @@ const PMS = [
   ['Amazon Pay', pmT('a', '#232F3E', '#FF9900'), 10, 'epay'], ['MobiKwik', pmT('MK', '#1F4FB0'), 10, 'epay'], ['Skrill', pmT('S', '#862165'), 10, 'epay'],
   ['Neteller', pmT('N', '#83BA3B'), 10, 'epay'], ['Perfect Money', pmT('PM', '#D7262E'), 10, 'epay'], ['AdvCash', pmT('A', '#1F9D55'), 10, 'epay'],
   ['Payeer', pmT('P', '#2B8BD9'), 10, 'epay'], ['Jeton', pmT('J', '#F2622E'), 10, 'epay'],
-  ['USDT (ERC-20)', pmU('#627EEA'), 20, 'crypto'], ['USDC', pmT('$', '#2775CA'), 10, 'crypto'], ['Bitcoin', pmC('btc'), 20, 'crypto'], ['Ethereum', pmC('eth'), 20, 'crypto'],
+  ['USDT (ERC-20)', pmU('#627EEA'), 20, 'crypto'], ['USDC (BEP-20)', pmS('#F0B90B'), 10, 'crypto'], ['USDC (ERC-20)', pmS('#627EEA'), 20, 'crypto'], ['Bitcoin', pmC('btc'), 20, 'crypto'], ['Ethereum', pmC('eth'), 20, 'crypto'],
   ['BNB', pmC('bnb'), 10, 'crypto'], ['TRON (TRX)', pmC('trx'), 10, 'crypto'], ['Litecoin', pmC('ltc'), 10, 'crypto'], ['Solana', pmC('sol'), 10, 'crypto'],
   ['XRP', pmC('xrp'), 10, 'crypto'], ['Dogecoin', pmC('doge'), 10, 'crypto'],
   ['Visa', pmT('VISA', '#1A1F71'), 10, 'card'], ['Mastercard', '<i class="pmi pmmc"><b></b><b></b></i>', 10, 'card'], ['RuPay', pmT('Ru', '#fff', '#097A44'), 10, 'card'],
   ['Net banking', pmT('⌂', '#334155'), 10, 'card'], ['NEFT / RTGS', pmT('NEFT', '#475569'), 10, 'card']];
 function openDepList(tab) {
   if (!GW.loaded) { gwCheck().then(() => { if (!$('#sheet').hidden && /^Deposit/.test($('#sheetTitle').textContent)) openDepList(tab); }); }
-  const minB = C().start >= 100000 ? 1000 : 10, rows = PMS.filter(x => x[3].split(' ').includes(tab)).sort((a, b) => GW.on ? (b[0] === 'USDT (TRC-20)') - (a[0] === 'USDT (TRC-20)') : 0);
+  const minB = C().start >= 100000 ? 1000 : 10, live = x => GW.on && GW_ROW[x[0]] && gwA(GW_ROW[x[0]]), rows = PMS.filter(x => x[3].split(' ').includes(tab)).sort((a, b) => !!live(b) - !!live(a));
   openSheet('Deposit · ' + (isLive() ? 'Live' : 'Demo'),
     '<div class="pmtabs">' + Object.keys(PM_T).map(k => '<button data-pt="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + PM_I[k] + PM_T[k] + '</button>').join('') + '</div>' +
-    (GW.on ? '<div class="pmsoon gwon">' + PM_I.info + '<span><b>USDT (TRC-20)</b> works now' + (GW.net === 'nile' ? ' on the TRON <b>test network</b> (test coins only)' : '') + '. It goes to your Live account. Other methods are coming soon.</span></div>' : '<div class="pmsoon">' + PM_I.info + '<span>Payments are not live yet. These methods are <b>coming soon</b>.</span></div>') +
-    '<div class="pcode" id="pcode"><div class="pcin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><input id="pcIn" placeholder="Promo code" autocomplete="off" autocapitalize="characters" maxlength="20"><button id="pcGo">Apply</button></div><div id="pcAct"></div></div>' +
+    (GW.on ? '<div class="pmsoon gwon">' + PM_I.info + '<span><b>' + GW.assets.map(a => gwLabel(a.code)).join(', ') + '</b> work now' + (isTest(GW.net) ? ' on <b>test networks</b> (test coins only)' : '') + '. They go to your Live account. Other methods are coming soon.</span></div>' : '<div class="pmsoon">' + PM_I.info + '<span>Payments are not live yet. These methods are <b>coming soon</b>.</span></div>') +
     '<div class="grp">' + PM_T[tab].toUpperCase() + ' (' + rows.length + ')</div><div class="pml">' +
-    rows.map(x => GW.on && x[0] === 'USDT (TRC-20)' ? '<button data-gw="1" class="gwrow">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + GW.min_dep + ' USDT · to Live account</small></span><em class="ok">' + (GW.net === 'nile' ? 'Testnet' : 'Available') + '</em></button>' : '<button data-pm="' + x[0] + '">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + money0(minB * x[2] / 10) + '</small></span><em>Coming soon</em></button>').join('') + '</div>' +
+    rows.map(x => live(x) ? '<button data-gw="' + GW_ROW[x[0]] + '" class="gwrow">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + live(x).min_dep + ' ' + tok(live(x)) + ' · to Live account</small></span><em class="ok">' + (isTest(GW.net) ? 'Testnet' : 'Available') + '</em></button>' : '<button data-pm="' + x[0] + '">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + money0(minB * x[2] / 10) + '</small></span><em>Coming soon</em></button>').join('') + '</div>' +
     '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
   $('#sheetBody').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => openDepList(b.dataset.pt));
   $('#sheetBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => toast(b.dataset.pm + ' — coming soon', 'Deposits are not live yet', ''));
-  $('#sheetBody').querySelectorAll('[data-gw]').forEach(b => b.onclick = openUsdt);
-  promoBox();
+  $('#sheetBody').querySelectorAll('[data-gw]').forEach(b => b.onclick = () => openGwAmount(b.dataset.gw));
 }
 // promo / deposit-bonus codes (created by admin)
 const promoTxt = x => x.kind === 'deposit' ? x.pct + '% deposit bonus' + (+x.min_dep ? ' · min. deposit ' + money0(+x.min_dep) : '') + (x.max_bonus ? ' · up to ' + money0(+x.max_bonus) : '') : money0(+x.amount) + ' bonus';
@@ -1699,7 +1698,7 @@ function openDeposit(step, m, amt) {
     $('#depHist').onclick = openPayments; $('#depDone').onclick = () => closeAll();
   };
 }
-const DEP_N = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking', admin: 'Added by admin', bonus: 'Promo bonus' };
+const DEP_N = { upi: 'UPI', usdt: 'Crypto (USDT/USDC)', card: 'Bank card', bank: 'Net banking', admin: 'Added by admin', bonus: 'Promo bonus' };
 let depList = [];
 async function depCheck() {
   const r = await BXS.rpc('bx_dep_mine', { tok: session.token }); if (!r.ok) return;
@@ -1973,87 +1972,162 @@ function openAnalytics() {
 }
 
 // ---------- own USDT (TRC-20) gateway: each member gets a personal deposit address; withdrawals are paid by staff ----------
-const GW = { loaded: false, on: false, net: 'nile', min_dep: 10, min_wd: 10, fee: 1, kyc: 'none', address: null, dep: [], wd: [] };
+const GW = { loaded: false, on: false, net: 'nile', min_dep: 10, min_wd: 10, fee: 1, kyc: 'none', address: null, evm: null, assets: [], promo: null, dep: [], wd: [] };
 const liveCur = () => st.acct === 'live' ? st.cur : st.other.cur, liveBal = () => +(st.acct === 'live' ? st.balance : st.other.balance) || 0;
-const usdt = v => (+v).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' USDT';
-const GW_EXP = { nile: 'https://nile.tronscan.org/#/transaction/', mainnet: 'https://tronscan.org/#/transaction/' };
-const txLink = (net, tx) => tx ? '<a href="' + (GW_EXP[net] || GW_EXP.nile) + esc(tx) + '" target="_blank" rel="noopener">' + esc(tx.slice(0, 8)) + '…' + esc(tx.slice(-6)) + '</a>' : '';
+// on-chain deposit methods: deposit-list row name -> asset code
+const GW_ROW = { 'USDT (TRC-20)': 'usdt_trc20', 'USDT (BEP-20)': 'usdt_bep20', 'USDC (BEP-20)': 'usdc_bep20', 'USDT (ERC-20)': 'usdt_erc20', 'USDC (ERC-20)': 'usdc_erc20' };
+const GW_CH = { tron: ['TRON (TRC-20)', 'Nile testnet', 'T'], bsc: ['BNB Smart Chain (BEP-20)', 'BSC testnet', '0x'], eth: ['Ethereum (ERC-20)', 'Sepolia testnet', '0x'] };
+const gwA = code => GW.assets.find(a => a.code === code), tok = a => a.code.startsWith('usdc') ? 'USDC' : 'USDT';
+const usdt = (v, a) => (+v).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' ' + (a ? tok(a) : 'USDT');
+const gwLabel = code => ({ usdt_trc20: 'USDT (TRC-20)', usdt_bep20: 'USDT (BEP-20)', usdc_bep20: 'USDC (BEP-20)', usdt_erc20: 'USDT (ERC-20)', usdc_erc20: 'USDC (ERC-20)' })[code] || 'USDT';
+const gwTok = code => /^usdc/.test(code || '') ? 'USDC' : 'USDT';
+const GW_EXP = { nile: 'https://nile.tronscan.org/#/transaction/', mainnet: 'https://tronscan.org/#/transaction/', 'bsc-test': 'https://testnet.bscscan.com/tx/', 'bsc-main': 'https://bscscan.com/tx/', 'eth-test': 'https://sepolia.etherscan.io/tx/', 'eth-main': 'https://etherscan.io/tx/' };
+const gwNetKey = (net, asset) => { const c = (asset || '').split('_')[1]; if (!c || c === 'trc20' || net === 'bsc-test' || /-/.test(net)) return net; return (c === 'bep20' ? 'bsc' : 'eth') + '-' + (net === 'mainnet' ? 'main' : 'test'); };
+const txLink = (net, tx, asset) => tx ? '<a href="' + (GW_EXP[gwNetKey(net, asset)] || GW_EXP.nile) + esc(tx) + '" target="_blank" rel="noopener">' + esc(tx.slice(0, 8)) + '…' + esc(tx.slice(-6)) + '</a>' : '';
+const isTest = net => net === 'nile' || /-test$/.test(net);
 const WD_ST = { pending: 'waiting', paid: 'paid', rejected: 'rejected' };
 async function gwCheck() {
   const r = await BXS.rpc('bx_gw_mine', { tok: session.token }); if (!r.ok) return;
-  const first = !GW.loaded; Object.assign(GW, { loaded: true, on: !!r.enabled, net: r.network, min_dep: +r.min_dep, min_wd: +r.min_wd, fee: +r.fee, kyc: r.kyc || 'none', address: r.address, dep: r.deposits || [], wd: r.withdrawals || [] });
+  const first = !GW.loaded; Object.assign(GW, { loaded: true, on: !!r.enabled && (r.assets || []).length > 0, net: r.network, min_dep: +r.min_dep, min_wd: +r.min_wd, fee: +r.fee, kyc: r.kyc || 'none', address: r.address, evm: r.evm_address, assets: r.assets || [], promo: r.promo || null, dep: r.deposits || [], wd: r.withdrawals || [] });
   const seen = st.gwSeen = st.gwSeen || {}; let ch = false, money_ = false;
   GW.dep.forEach(d => { const k = 'd' + d.id; if (seen[k]) return; seen[k] = 1; ch = true; if (first && !st.gwInit) return;
-    if (d.status === 'credited') { const b = usdt(d.amount) + ' → ' + money(+d.credit, d.cur) + ' added to your Live account'; toast('USDT deposit received', b, 'win'); note('USDT deposit received', b); beep('win'); money_ = true; }
-    else { const b = usdt(d.amount) + ' is below the minimum of ' + GW.min_dep + ' USDT, so it was not added. Contact support.'; toast('Deposit too small', b, 'loss'); note('USDT deposit too small', b); } });
+    const L = gwLabel(d.asset), a = gwA(d.asset);
+    if (d.status === 'credited') { const b = usdt(d.amount) .replace('USDT', gwTok(d.asset)) + ' → ' + money(+d.credit, d.cur) + ' added to your Live account' + (+d.bonus ? ' + bonus ' + money0(+d.bonus) : ''); toast(L + ' deposit received', b, 'win'); note(L + ' deposit received', b); beep('win'); money_ = true; gwPaid(d); }
+    else { const b = usdt(d.amount).replace('USDT', gwTok(d.asset)) + ' is below the minimum of ' + (a ? a.min_dep : GW.min_dep) + ' ' + gwTok(d.asset) + ', so it was not added. Contact support.'; toast('Deposit too small', b, 'loss'); note(L + ' deposit too small', b); } });
   GW.wd.forEach(w => { const k = 'w' + w.id + w.status; if (seen[k]) return; seen[k] = 1; ch = true; if (first && !st.gwInit || w.status === 'pending') return;
-    if (w.status === 'paid') { const b = usdt(w.amount) + ' sent to ' + w.address.slice(0, 6) + '…' + w.address.slice(-4); toast('Withdrawal paid', b, 'win'); note('Withdrawal paid', b); }
-    else { const b = usdt(w.amount) + ' returned to your Live account' + (w.reason ? ' · ' + w.reason : ''); toast('Withdrawal rejected', b, 'loss'); note('Withdrawal rejected', b); money_ = true; } });
+    const T = gwTok(w.asset);
+    if (w.status === 'paid') { const b = usdt(w.amount).replace('USDT', T) + ' sent to ' + w.address.slice(0, 6) + '…' + w.address.slice(-4); toast('Withdrawal paid', b, 'win'); note('Withdrawal paid', b); }
+    else { const b = usdt(w.amount).replace('USDT', T) + ' returned to your Live account' + (w.reason ? ' · ' + w.reason : ''); toast('Withdrawal rejected', b, 'loss'); note('Withdrawal rejected', b); money_ = true; } });
   if (!st.gwInit) { st.gwInit = 1; ch = true; }
   if (ch) save(); if (money_) srvSync();
 }
 setInterval(gwCheck, 30000); setTimeout(gwCheck, 4000);
-async function openUsdt() {
-  openSheet('Deposit · USDT (TRC-20)', '<div class="deppay"><div class="depok wait">⏳</div><p>Getting your deposit address…</p></div>', 'more');
-  const r = await BXS.fn('bx-gw', { a: 'address', tok: session.token });
-  if (!r.ok) return openSheet('Deposit · USDT (TRC-20)', '<div class="card"><h3>Not available</h3><p>' + esc(r.net ? 'Check your internet and try again.' : r.error || 'Try again later.') + '</p></div><button class="btng" id="gwBack">Back</button>', 'more'), $('#gwBack').onclick = () => openDeposit();
-  GW.address = r.address; const test = r.network === 'nile';
+
+// ---- deposit step 1: amount + bonus code ----
+const lcFx = () => (CUR[liveCur()] || CUR.USD).fx;
+function gwChips(minL) { const f = [5, 10, 25, 50].map(m => { const v = minL * m, p = Math.pow(10, Math.max(0, String(Math.round(v)).length - 2)); return Math.ceil(v / p) * p; }); return [...new Set(f)]; }
+function gwBonus(usd) { const p = GW.promo; if (!p || !(usd > 0) || usd < (+p.min_dep || 0)) return 0; let b = Math.round(usd * p.pct) / 100; if (p.max_bonus != null) b = Math.min(b, +p.max_bonus); return b; }
+function openGwAmount(code, keep) {
+  const a = gwA(code); if (!a) return openDeposit();
+  const ch = GW_CH[a.chain], lc = liveCur(), fx = lcFx(), minL = Math.ceil(a.min_dep * fx), test = isTest(GW.net), row = PMS.find(x => x[0] === gwLabel(code));
+  openSheet('Deposit', (test ? '<div class="depdemo">TEST NETWORK — ' + ch[1] + '. Send only free test coins from a faucet.</div>' : '') +
+    '<div class="gwsel">' + (row ? row[1] : '') + '<span><b>' + gwLabel(code) + '</b><small>' + ch[0] + '</small></span><button id="gwChg">Change</button>' +
+    '<div class="gwmm"><span>Min. amount</span><b>' + money(minL, lc) + ' <small>(' + a.min_dep + ' ' + tok(a) + ')</small></b><span>Goes to</span><b>Live account</b></div></div>' +
+    '<div class="gwwarn">' + PM_I.info + '<span><b>Minimum ' + money(minL, lc) + '.</b> Smaller payments are not added.</span></div>' +
+    '<label class="ofld gwamt"><span>Deposit amount</span><input id="gwAm" inputmode="decimal" value="' + (keep || '') + '" placeholder="' + minL + '"><i>' + esc((CUR[lc] || CUR.USD).sym) + '</i></label>' +
+    '<div class="gwchips">' + gwChips(minL).map(v => '<button data-v="' + v + '">' + money0(v) + '</button>').join('') + '</div>' +
+    '<div class="gwbon" id="gwBon"></div>' +
+    '<div class="gwsum" id="gwSum"></div>' +
+    '<button class="btnp" id="gwGo">Continue to payment</button><div class="kyc-err" id="gwE"></div>' +
+    '<button class="btng" id="gwHist">My crypto payments</button>', 'more');
+  const upd = () => {
+    const v = parseAmt($('#gwAm').value) || 0, usd = v / fx, b = gwBonus(usd) * fx;
+    $('#gwSum').innerHTML = (b > 0 ? '<div class="li"><span>Bonus ' + GW.promo.pct + '% · ' + esc(GW.promo.code) + '</span><b class="up">+' + money(b, lc) + '</b></div>' : '') +
+      '<div class="li big"><span>You will receive</span><b>' + (v > 0 ? money(v + b, lc) : '—') + '</b></div>' + (v > 0 && fx !== 1 ? '<p class="mnote">You send about <b>' + (Math.ceil(usd * 100) / 100) + ' ' + tok(a) + '</b>. We add what actually arrives, at today’s rate.</p>' : '');
+  };
+  const bon = () => {
+    const p = GW.promo, box = $('#gwBon'); if (!box) return;
+    if (p) box.innerHTML = '<div class="gwbh"><span>🎟️ <b>Bonus code</b></span><em class="ok">+' + p.pct + '% bonus</em></div><div class="pcok"><b>' + esc(p.code) + '</b><span>Active: ' + p.pct + '% extra on your next deposit' + (p.max_bonus != null ? ' (up to ' + money0(+p.max_bonus * fx) + ')' : '') + (+p.min_dep ? ' · min. deposit ' + money0(+p.min_dep * fx) : '') + '. <a href="rules.html" target="_blank">Bonus rules</a></span></div>';
+    else box.innerHTML = '<button class="gwbh" id="gwBt"><span>🎟️ <b>Bonus code</b></span><em>Add</em></button><div class="pcin" id="gwPc" hidden><input id="pcIn" placeholder="Your promo code" autocomplete="off" autocapitalize="characters" maxlength="20"><button id="pcGo">Apply</button></div>';
+    if ($('#gwBt')) $('#gwBt').onclick = () => { $('#gwPc').hidden = !$('#gwPc').hidden; if (!$('#gwPc').hidden) $('#pcIn').focus(); };
+    if ($('#pcGo')) $('#pcGo').onclick = async () => {
+      const c = $('#pcIn').value.trim().toUpperCase(); if (!c) return;
+      $('#pcGo').disabled = true; const r = await BXS.rpc('bx_promo_apply', { tok: session.token, code: c }); if ($('#pcGo')) $('#pcGo').disabled = false;
+      if (!r.ok) return toast('Promo code', r.net ? 'Check your internet and try again.' : r.error, 'loss');
+      if (r.kind === 'cash') { toast('Promo code ' + r.code + ' applied', money0(+r.amount) + ' bonus added to your Live account', 'win'); depCheck(); srvSync(); }
+      else { GW.promo = { code: r.code, pct: +r.pct, min_dep: r.min_dep, max_bonus: r.max_bonus }; toast('Bonus ' + r.code + ' activated', r.pct + '% extra on your next deposit', 'win'); }
+      bon(); upd();
+    };
+  };
+  bon(); upd();
+  $('#gwAm').oninput = upd;
+  $('#sheetBody').querySelectorAll('.gwchips [data-v]').forEach(b => b.onclick = () => { $('#gwAm').value = b.dataset.v; upd(); });
+  $('#gwChg').onclick = () => openDepList('crypto');
+  $('#gwHist').onclick = () => isDesk() ? openAccount('payments') : openPayments();
+  $('#gwGo').onclick = () => { const v = parseAmt($('#gwAm').value) || 0; if (v < minL) return $('#gwE').textContent = 'Minimum is ' + money(minL, lc) + '.'; openGwPay(code, v); };
+}
+// ---- deposit step 2: address, QR and waiting for the payment ----
+let gwWait = null;
+async function openGwPay(code, local) {
+  const a = gwA(code), ch = GW_CH[a.chain], fam = a.chain === 'tron' ? 'tron' : 'evm', lc = liveCur(), fx = lcFx(), test = isTest(GW.net);
+  openSheet('Deposit · ' + gwLabel(code), '<div class="deppay"><div class="depok wait">⏳</div><p>Getting your deposit address…</p></div>', 'more');
+  const r = await BXS.fn('bx-gw', { a: 'address', tok: session.token, fam });
+  if (!r.ok) return openSheet('Deposit · ' + gwLabel(code), '<div class="card"><h3>Not available</h3><p>' + esc(r.net ? 'Check your internet and try again.' : r.error || 'Try again later.') + '</p></div><button class="btng" id="gwBack">Back</button>', 'more'), $('#gwBack').onclick = () => openGwAmount(code, local);
+  if (fam === 'tron') GW.address = r.address; else GW.evm = r.address;
+  const send = Math.ceil(local / fx * 100) / 100, amtTxt = send + ' ' + tok(a);
   let qr = ''; try { const q = qrcode(0, 'M'); q.addData(r.address); q.make(); qr = q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }); } catch (e) {}
-  openSheet('Deposit · USDT (TRC-20)', (test ? '<div class="depdemo">TEST NETWORK — this address is on the TRON <b>Nile testnet</b>. Send only free test USDT from a testnet faucet. Real USDT sent here is lost.</div>' : '') +
-    '<div class="deppay"><div class="gwqr">' + qr + '</div>' +
-    '<div class="depbox"><small>Your personal USDT address · network <b>TRON (TRC-20)</b>' + (test ? ' · Nile testnet' : '') + '</small><b id="gwAddr">' + esc(r.address) + '</b></div>' +
-    '<button class="btnp" id="gwCopy">Copy address</button>' +
-    '<ol class="depsteps"><li>Send <b>USDT</b> on the <b>TRON (TRC-20)</b> network only. Other coins or networks are lost.</li><li>Minimum ' + r.min + ' USDT. Smaller amounts are not added.</li><li>It is added to your <b>Live</b> account automatically after the network confirms it (about 1–3 minutes). No form to fill.</li><li>This address is yours. You can use it again for every deposit.</li></ol></div>' +
-    '<button class="btng" id="gwHist">My USDT payments</button><button class="btng" id="gwBack">Back</button>', 'more');
-  $('#gwCopy').onclick = () => { try { navigator.clipboard.writeText(r.address); toast('Address copied', r.address, 'win'); } catch (e) {} };
-  $('#gwBack').onclick = () => openDeposit(); $('#gwHist').onclick = () => isDesk() ? openAccount('payments') : openPayments();
+  openSheet('Deposit ' + money(local, lc) + ' · ' + gwLabel(code), (test ? '<div class="depdemo">TEST NETWORK — ' + ch[1] + '. Send only free test ' + tok(a) + '. Real coins sent here are lost.</div>' : '') +
+    '<div class="gwwarn bad">' + PM_I.info + '<span>Send only <b>' + tok(a) + '</b> on <b>' + ch[0] + '</b>. Other coins or networks are lost.</span></div>' +
+    '<div class="gwwarn blue">' + PM_I.info + '<span>Network fees are paid from your wallet. We add the amount that arrives.</span></div>' +
+    '<div class="gwpay"><div class="gwqr">' + qr + '</div><div class="gwpt"><small>To finish, send</small><b class="gwbig">' + esc(amtTxt) + '</b><small>to this address</small><b id="gwAddr">' + esc(r.address) + '</b></div></div>' +
+    '<div class="gwbtn2"><button class="btnp" id="gwCA">Copy amount</button><button class="btnp" id="gwCopy">Copy address</button></div>' +
+    '<div class="gwstat" id="gwStat"><i class="spin"></i><span>Waiting for your payment… It is added automatically about 1–3 minutes after the network confirms it. You can close this window.</span></div>' +
+    '<ol class="depsteps"><li>This address is yours and stays the same. You can use it again for every ' + ch[0].split(' (')[0] + ' deposit.</li><li>Minimum ' + a.min_dep + ' ' + tok(a) + '. Smaller amounts are not added.</li>' + (GW.promo ? '<li>Your bonus <b>' + esc(GW.promo.code) + '</b> is added with this deposit.</li>' : '') + '</ol>' +
+    '<button class="btng" id="gwBack">Back</button>', 'more');
+  const cp = (t, m) => { try { navigator.clipboard.writeText(t); toast(m, t, 'win'); } catch (e) {} };
+  $('#gwCA').onclick = () => cp(String(send), 'Amount copied'); $('#gwCopy').onclick = () => cp(r.address, 'Address copied');
+  $('#gwBack').onclick = () => openGwAmount(code, local);
+  const since = Math.max(0, ...GW.dep.map(d => d.id)); clearInterval(gwWait);
+  gwWait = setInterval(() => { if (!$('#gwStat')) return clearInterval(gwWait); gwCheck(); }, 10000);
+  gwPaid.want = { code, since };
+}
+function gwPaid(d) {
+  const w = gwPaid.want; if (!w || !$('#gwStat') || d.id <= w.since) return; clearInterval(gwWait); gwPaid.want = null;
+  $('#gwStat').className = 'gwstat ok'; $('#gwStat').innerHTML = '<b>✓</b><span><b>Payment received.</b> ' + usdt(d.amount).replace('USDT', gwTok(d.asset)) + ' → ' + money(+d.credit, d.cur) + ' added to your Live account' + (+d.bonus ? ' + bonus ' + money0(+d.bonus) : '') + '.</span>';
 }
 function gwHistHtml(table) {
   if (!GW.dep.length && !GW.wd.length) return '';
+  const T = x => '<br><small class="muted">' + gwLabel(x.asset) + '</small>';
   if (table) {
-    const rows = GW.dep.map(d => '<tr><td>' + dtf(d.at) + '</td><td>Deposit' + (d.network === 'nile' ? ' <em class="proto">TEST</em>' : '') + '</td><td>' + txLink(d.network, d.txid) + '</td><td class="r">' + usdt(d.amount) + (d.credit != null ? '<br><small class="muted">' + money(+d.credit, d.cur) + '</small>' : '') + '</td><td><span class="dst ' + (d.status === 'credited' ? 'approved' : 'rejected') + '">' + (d.status === 'credited' ? 'added' : 'too small') + '</span></td></tr>')
-      .concat(GW.wd.map(w => '<tr><td>' + dtf(w.at) + '</td><td>Withdrawal' + (w.network === 'nile' ? ' <em class="proto">TEST</em>' : '') + '<br><small class="muted">' + esc(w.address.slice(0, 8)) + '…' + esc(w.address.slice(-6)) + '</small></td><td>' + txLink(w.network, w.txid) + (w.reason ? '<small class="muted">' + esc(w.reason) + '</small>' : '') + '</td><td class="r">' + usdt(w.amount) + '<br><small class="muted">fee ' + usdt(w.fee) + '</small></td><td><span class="dst ' + (w.status === 'paid' ? 'approved' : w.status) + '">' + WD_ST[w.status] + '</span></td></tr>'));
+    const rows = GW.dep.map(d => '<tr><td>' + dtf(d.at) + '</td><td>Deposit' + (isTest(d.network) ? ' <em class="proto">TEST</em>' : '') + T(d) + '</td><td>' + txLink(d.network, d.txid, d.asset) + '</td><td class="r">' + usdt(d.amount).replace('USDT', gwTok(d.asset)) + (d.credit != null ? '<br><small class="muted">' + money(+d.credit, d.cur) + (+d.bonus ? ' + bonus ' + money0(+d.bonus) : '') + '</small>' : '') + '</td><td><span class="dst ' + (d.status === 'credited' ? 'approved' : 'rejected') + '">' + (d.status === 'credited' ? 'added' : 'too small') + '</span></td></tr>')
+      .concat(GW.wd.map(w => '<tr><td>' + dtf(w.at) + '</td><td>Withdrawal' + (isTest(w.network) ? ' <em class="proto">TEST</em>' : '') + T(w) + '<br><small class="muted">' + esc(w.address.slice(0, 8)) + '…' + esc(w.address.slice(-6)) + '</small></td><td>' + txLink(w.network, w.txid, w.asset) + (w.reason ? '<small class="muted">' + esc(w.reason) + '</small>' : '') + '</td><td class="r">' + usdt(w.amount).replace('USDT', gwTok(w.asset)) + '<br><small class="muted">fee ' + (+w.fee) + '</small></td><td><span class="dst ' + (w.status === 'paid' ? 'approved' : w.status) + '">' + WD_ST[w.status] + '</span></td></tr>'));
     return '<table class="actbl"><thead><tr><th>Date</th><th>Type</th><th>Transaction</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>' + rows.join('') + '</tbody></table>';
   }
-  return '<div class="grp">USDT (TRC-20)</div>' + GW.dep.map(d => '<div class="li"><span>Deposit <small class="muted">' + new Date(d.at).toLocaleString('en-GB') + ' · ' + txLink(d.network, d.txid) + '</small></span><b>' + usdt(d.amount) + ' <small class="dst ' + (d.status === 'credited' ? 'approved' : 'rejected') + '">' + (d.status === 'credited' ? 'added' : 'too small') + '</small></b></div>').join('') +
-    GW.wd.map(w => '<div class="li"><span>Withdrawal <small class="muted">' + new Date(w.at).toLocaleString('en-GB') + ' · to ' + esc(w.address.slice(0, 6)) + '…' + esc(w.address.slice(-4)) + (w.txid ? ' · ' + txLink(w.network, w.txid) : '') + (w.reason ? ' · ' + esc(w.reason) : '') + '</small></span><b>' + usdt(w.amount) + ' <small class="dst ' + (w.status === 'paid' ? 'approved' : w.status) + '">' + WD_ST[w.status] + '</small></b></div>').join('');
+  return '<div class="grp">Crypto</div>' + GW.dep.map(d => '<div class="li"><span>Deposit · ' + gwLabel(d.asset) + ' <small class="muted">' + new Date(d.at).toLocaleString('en-GB') + ' · ' + txLink(d.network, d.txid, d.asset) + '</small></span><b>' + usdt(d.amount).replace('USDT', gwTok(d.asset)) + ' <small class="dst ' + (d.status === 'credited' ? 'approved' : 'rejected') + '">' + (d.status === 'credited' ? 'added' : 'too small') + '</small></b></div>').join('') +
+    GW.wd.map(w => '<div class="li"><span>Withdrawal · ' + gwLabel(w.asset) + ' <small class="muted">' + new Date(w.at).toLocaleString('en-GB') + ' · to ' + esc(w.address.slice(0, 6)) + '…' + esc(w.address.slice(-4)) + (w.txid ? ' · ' + txLink(w.network, w.txid, w.asset) : '') + (w.reason ? ' · ' + esc(w.reason) : '') + '</small></span><b>' + usdt(w.amount).replace('USDT', gwTok(w.asset)) + ' <small class="dst ' + (w.status === 'paid' ? 'approved' : w.status) + '">' + WD_ST[w.status] + '</small></b></div>').join('');
 }
+let gwWdA = null;
+const wdAssets = () => GW.assets.filter(a => a.wd);
 function wdFormHtml() {
-  const lc = liveCur(), fx = (CUR[lc] || CUR.USD).fx, maxU = Math.max(0, Math.floor((liveBal() / fx - GW.fee) * 100) / 100), pend = GW.wd.find(w => w.status === 'pending'), test = GW.net === 'nile';
+  const as = wdAssets(); if (!gwWdA || !as.find(a => a.code === gwWdA)) gwWdA = (as[0] || {}).code;
+  const a = gwA(gwWdA) || { wd_fee: GW.fee, chain: 'tron', code: 'usdt_trc20' }, fee = +a.wd_fee, ch = GW_CH[a.chain];
+  const lc = liveCur(), fx = lcFx(), maxU = Math.max(0, Math.floor((liveBal() / fx - fee) * 100) / 100), pend = GW.wd.find(w => w.status === 'pending'), test = isTest(GW.net);
   if (GW.kyc !== 'approved') return '<div class="kyc-st ' + (GW.kyc === 'pending' ? 'wait' : 'bad') + '"><b>' + (GW.kyc === 'pending' ? 'Identity check in progress' : 'Verify your identity first') + '</b><span>' + (GW.kyc === 'pending' ? 'You can withdraw as soon as our team approves your documents.' : 'Withdrawals need a verified identity. It takes a few minutes to send your document.') + '</span></div>' + (GW.kyc === 'pending' ? '' : '<button class="btnp" id="wdKyc">Verify identity</button>');
-  if (pend) return '<div class="kyc-st wait"><b>Withdrawal #' + pend.id + ' is waiting</b><span>' + usdt(pend.amount) + ' to ' + esc(pend.address) + '. Our team sends it, usually within 24 hours. You can request the next one after it is paid.</span></div>';
-  return (test ? '<div class="depdemo">TEST NETWORK — payouts are test USDT on the TRON Nile testnet.</div>' : '') +
-    '<div class="li"><span>Live balance</span><b>' + money(liveBal(), lc) + '</b></div><div class="li"><span>You can withdraw up to</span><b>' + usdt(maxU) + '</b></div>' +
-    '<label class="ofld"><span>Your USDT address (TRON · TRC-20)</span><input id="wdAd" maxlength="34" autocomplete="off" spellcheck="false" placeholder="T…"></label>' +
-    '<label class="ofld"><span>Amount (USDT)</span><input id="wdAm" inputmode="decimal" placeholder="Min. ' + GW.min_wd + '"></label>' +
-    '<div class="li"><span>Network fee</span><b>' + usdt(GW.fee) + '</b></div><div class="li"><span>Taken from Live balance</span><b id="wdTot">—</b></div>' +
-    '<p class="mnote">Check the address carefully. A payment sent to a wrong address cannot be returned. Close your open Live trades first.</p>' +
+  if (pend) return '<div class="kyc-st wait"><b>Withdrawal #' + pend.id + ' is waiting</b><span>' + usdt(pend.amount).replace('USDT', gwTok(pend.asset)) + ' · ' + gwLabel(pend.asset).replace(/^\S+ /, '') + ' to ' + esc(pend.address) + '. Our team sends it, usually within 24 hours. You can request the next one after it is paid.</span></div>';
+  return (test ? '<div class="depdemo">TEST NETWORK — payouts are test coins on ' + ch[1] + '.</div>' : '') +
+    '<div class="gwnets">' + as.map(x => '<button data-wa="' + x.code + '"' + (x.code === gwWdA ? ' class="on"' : '') + '>' + gwLabel(x.code) + '</button>').join('') + '</div>' +
+    '<div class="li"><span>Live balance</span><b>' + money(liveBal(), lc) + '</b></div><div class="li"><span>You can withdraw up to</span><b>' + usdt(maxU, a) + '</b></div>' +
+    '<label class="ofld"><span>Your ' + tok(a) + ' address (' + ch[0] + ')</span><input id="wdAd" maxlength="' + (a.chain === 'tron' ? 34 : 42) + '" autocomplete="off" spellcheck="false" placeholder="' + ch[2] + '…"></label>' +
+    '<label class="ofld"><span>Amount (' + tok(a) + ')</span><input id="wdAm" inputmode="decimal" placeholder="Min. ' + GW.min_wd + '"></label>' +
+    '<div class="li"><span>Network fee</span><b>' + usdt(fee, a) + '</b></div><div class="li"><span>Taken from Live balance</span><b id="wdTot">—</b></div>' +
+    '<p class="mnote">Check the address and network carefully. A payment sent to a wrong address cannot be returned. Close your open Live trades first.</p>' +
     '<button class="btnp" id="wdGo">Request withdrawal</button><div class="kyc-err" id="wdE"></div>';
 }
 function wdFormBind(redraw) {
   if ($('#wdKyc')) $('#wdKyc').onclick = () => { if (isDesk()) closeAccount(); openKyc(); };
+  document.querySelectorAll('[data-wa]').forEach(b => b.onclick = () => { gwWdA = b.dataset.wa; redraw(); });
   if (!$('#wdGo')) return;
-  const lc = liveCur(), fx = (CUR[lc] || CUR.USD).fx;
-  $('#wdAm').oninput = () => { const v = parseAmt($('#wdAm').value); $('#wdTot').textContent = v > 0 ? money((v + GW.fee) * fx, lc) : '—'; };
+  const a = gwA(gwWdA), fee = +a.wd_fee, lc = liveCur(), fx = lcFx();
+  $('#wdAm').oninput = () => { const v = parseAmt($('#wdAm').value); $('#wdTot').textContent = v > 0 ? money((v + fee) * fx, lc) : '—'; };
   $('#wdGo').onclick = async () => {
     const ad = $('#wdAd').value.trim(), am = Math.round(parseAmt($('#wdAm').value) * 100) / 100, E = $('#wdE'); E.textContent = '';
-    if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ad)) return E.textContent = 'Enter a TRON (TRC-20) address: 34 characters starting with T.';
-    if (!(am >= GW.min_wd)) return E.textContent = 'Minimum withdrawal is ' + GW.min_wd + ' USDT.';
-    if (!confirm('Send ' + usdt(am) + ' to\n' + ad + '\n\nNetwork fee ' + usdt(GW.fee) + '. Is the address correct?')) return;
+    if (a.chain === 'tron' ? !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ad) : !/^0x[0-9a-fA-F]{40}$/.test(ad)) return E.textContent = a.chain === 'tron' ? 'Enter a TRON (TRC-20) address: 34 characters starting with T.' : 'Enter a ' + GW_CH[a.chain][0] + ' address: 42 characters starting with 0x.';
+    if (!(am >= GW.min_wd)) return E.textContent = 'Minimum withdrawal is ' + GW.min_wd + ' ' + tok(a) + '.';
+    if (!confirm('Send ' + usdt(am, a) + ' on ' + GW_CH[a.chain][0] + ' to\n' + ad + '\n\nNetwork fee ' + usdt(fee, a) + '. Is the address correct?')) return;
     $('#wdGo').disabled = true; $('#wdGo').textContent = 'Sending…';
-    const r = await BXS.fn('bx-gw', { a: 'withdraw', tok: session.token, address: ad, amount: am });
+    const r = await BXS.fn('bx-gw', { a: 'withdraw', tok: session.token, asset: a.code, address: ad, amount: am });
     $('#wdGo').disabled = false; $('#wdGo').textContent = 'Request withdrawal';
     if (!r.ok) { if (r.code === 'kyc') GW.kyc = 'none'; return E.textContent = r.net ? 'Check your internet and try again.' : r.error; }
-    note('Withdrawal requested', usdt(am) + ' to ' + ad.slice(0, 6) + '…' + ad.slice(-4)); toast('Withdrawal requested', usdt(am) + ' · our team will send it soon', 'win');
+    note('Withdrawal requested', usdt(am, a) + ' to ' + ad.slice(0, 6) + '…' + ad.slice(-4)); toast('Withdrawal requested', usdt(am, a) + ' · our team will send it soon', 'win');
     await srvSync(); await gwCheck(); redraw();
   };
 }
 function openWdSheet() {
-  openSheet('Withdrawal · USDT (TRC-20)', wdFormHtml() + gwHistHtml(), 'more'); wdFormBind(openWdSheet);
+  openSheet('Withdrawal · Crypto', wdFormHtml() + gwHistHtml(), 'more'); wdFormBind(openWdSheet);
 }
 function acWithdrawalGw(b) {
-  b.innerHTML = '<div class="acgrid g2">' + acCard('Withdraw USDT (TRC-20)', wdFormHtml()) + acCard('How it works', '<ol class="depsteps"><li>Withdrawals are paid in <b>USDT</b> on the <b>TRON (TRC-20)</b> network to your own wallet.</li><li>Your identity must be verified.</li><li>The amount plus a ' + usdt(GW.fee) + ' network fee is taken from your Live balance right away.</li><li>Our team sends it, usually within 24 hours. If it is rejected, the money comes back to your Live balance.</li></ol>') + '</div>' +
-    acCard('USDT history', GW.wd.length || GW.dep.length ? gwHistHtml(true) : '<p class="acempty">No withdrawals</p>');
+  b.innerHTML = '<div class="acgrid g2">' + acCard('Withdraw crypto', wdFormHtml()) + acCard('How it works', '<ol class="depsteps"><li>Withdrawals are paid in <b>USDT or USDC</b> to your own wallet on the network you choose: ' + wdAssets().map(a => gwLabel(a.code)).join(', ') + '.</li><li>Your identity must be verified.</li><li>The amount plus the network fee is taken from your Live balance right away.</li><li>Our team sends it, usually within 24 hours. If it is rejected, the money comes back to your Live balance.</li></ol>') + '</div>' +
+    acCard('Crypto history', GW.wd.length || GW.dep.length ? gwHistHtml(true) : '<p class="acempty">No withdrawals</p>');
   wdFormBind(() => { if (acOpen() && acTab === 'withdrawal') acWithdrawalGw(b); });
 }
 
@@ -2091,7 +2165,7 @@ async function acPayments(b) {
     const rows = depList.map(d => '<tr><td>' + dtf(d.created_at) + '</td><td>#' + d.id + '</td><td>' + DEP_N[d.method] + '</td><td>' + ((d.acct || 'demo') === 'live' ? 'Live' : 'Demo') + '</td><td class="r">' + money(+d.amount, d.cur) + '</td><td><span class="dst ' + d.status + '">' + d.status + '</span></td></tr>').join('');
     const ref = st.refills.map(r => '<tr><td>' + dtf(r.t) + '</td><td>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + '</td><td class="r">' + money(r.amt, r.cur) + '</td></tr>').join('');
     b.innerHTML = '<div class="acrow"><button class="btnp sm" id="acDep">+ Deposit</button></div>' +
-      (GW.dep.length || GW.wd.length ? acCard('USDT (TRC-20)', gwHistHtml(true)) : '') +
+      (GW.dep.length || GW.wd.length ? acCard('Crypto', gwHistHtml(true)) : '') +
       acCard('Deposits', '<table class="actbl"><thead><tr><th>Date</th><th>ID</th><th>Method</th><th>Account</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="acempty">No deposits yet</td></tr>') + '</tbody></table>') +
       acCard('Demo refills', '<table class="actbl"><thead><tr><th>Date</th><th>Type</th><th class="r">Amount</th></tr></thead><tbody>' + (ref || '<tr><td colspan="3" class="acempty">No refills</td></tr>') + '</tbody></table>');
     $('#acDep').onclick = () => { closeAccount(); openDeposit(); };

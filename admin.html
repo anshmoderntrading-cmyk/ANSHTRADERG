@@ -101,8 +101,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/otc.js?v=202612180518"></script>
-<script src="assets/vendor/qrcode.js?v=202612180518"></script>
+<script src="assets/otc.js?v=202612180601"></script>
+<script src="assets/vendor/qrcode.js?v=202612180601"></script>
 <script>
 (function () {
 'use strict';
@@ -592,7 +592,11 @@ async function kycOpen(k) {
 }
 
 // ---------- own USDT (TRC-20) gateway ----------
-const TXU = { nile: 'https://nile.tronscan.org/#/transaction/', mainnet: 'https://tronscan.org/#/transaction/' }, ADU = { nile: 'https://nile.tronscan.org/#/address/', mainnet: 'https://tronscan.org/#/address/' };
+const TXU = { nile: 'https://nile.tronscan.org/#/transaction/', mainnet: 'https://tronscan.org/#/transaction/', 'bsc-test': 'https://testnet.bscscan.com/tx/', 'bsc-main': 'https://bscscan.com/tx/', 'eth-test': 'https://sepolia.etherscan.io/tx/', 'eth-main': 'https://etherscan.io/tx/' }, ADU = { nile: 'https://nile.tronscan.org/#/address/', mainnet: 'https://tronscan.org/#/address/', 'bsc-test': 'https://testnet.bscscan.com/address/', 'bsc-main': 'https://bscscan.com/address/', 'eth-test': 'https://sepolia.etherscan.io/address/', 'eth-main': 'https://etherscan.io/address/' };
+const GWL = { usdt_trc20: 'USDT (TRC-20)', usdt_bep20: 'USDT (BEP-20)', usdc_bep20: 'USDC (BEP-20)', usdt_erc20: 'USDT (ERC-20)', usdc_erc20: 'USDC (ERC-20)' };
+const gwKey = (net, asset) => { const c = (asset || 'usdt_trc20').split('_')[1]; if (/-/.test(net) || c === 'trc20') return net; return (c === 'bep20' ? 'bsc' : 'eth') + '-' + (net === 'mainnet' ? 'main' : 'test'); };
+const gwAmt = (v, asset) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' ' + (/^usdc/.test(asset || '') ? 'USDC' : 'USDT') + ' <small style="color:var(--muted)">' + (GWL[asset] || 'USDT (TRC-20)').replace(/^\S+ /, '') + '</small>';
+const isT = n => n === 'nile' || /-test$/.test(n);
 const usd6 = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' USDT';
 let gwF = 'pending';
 async function wdBadge() { const r = await call('bx_admin_gw', { u: cred && cred.u, p: cred && cred.p }); const b = document.getElementById('wdN'); if (!b || !r || !r.ok) return; b.textContent = r.counts.pending; b.hidden = !r.counts.pending; }
@@ -603,26 +607,27 @@ async function loadGw() {
   const c = r.cfg, owner = me && me.role === 'owner', canPay = me && ['owner', 'manager'].includes(me.role), test = c.network === 'nile';
   const wds = r.withdrawals.filter(w => gwF === 'all' || w.status === gwF);
   const card = 'background:var(--card);border-radius:12px;padding:14px;margin-bottom:14px;display:grid;gap:10px';
-  box.innerHTML = '<div class="note">Bintex keeps <b>only the public key (xpub)</b> on the server. It makes a personal deposit address for every member and reads the TRON blockchain every 20 seconds: confirmed USDT that arrives is added to the member\'s Live balance by itself. The server can <b>never send money</b>: withdrawals are sent by staff from the company wallet, then marked paid here with the transaction hash, which the server checks on the blockchain. The secret recovery phrase of the wallet must never be put on any website or server.</div>' +
+  box.innerHTML = '<div class="note">Bintex keeps <b>only the public key (xpub)</b> on the server. It makes a personal deposit address for every member and reads the TRON, BNB Smart Chain and Ethereum blockchains every 20 seconds: confirmed USDT/USDC that arrives is added to the member\'s Live balance by itself. The server can <b>never send money</b>: withdrawals are sent by staff from the company wallet, then marked paid here with the transaction hash, which the server checks on the blockchain. The secret recovery phrase of the wallet must never be put on any website or server.</div>' +
     '<div style="' + card + '"><b>Gateway ' + (c.enabled ? '<span class="pill on">ON</span>' : '<span class="pill off">OFF</span>') + ' · ' + (test ? 'TRON Nile <span style="color:var(--orange)">TESTNET</span>' : '<span style="color:#FF8A80">TRON MAINNET — real money</span>') + '</b>' +
-      '<div style="color:var(--muted);font-size:13px">' + c.addresses + ' member addresses · last scan ' + (c.last_scan ? ago(c.last_scan) : 'never') + (c.last_error ? ' · <b style="color:#FF8A80">error: ' + esc(c.last_error) + '</b>' : ' · no errors') + '</div>' +
-      (owner ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><label>Network<select id="gNet"><option value="nile"' + (test ? ' selected' : '') + '>Nile testnet</option><option value="mainnet"' + (test ? '' : ' selected') + '>Mainnet (real USDT)</option></select></label><label>Min. deposit (USDT)<input id="gMd" inputmode="decimal" value="' + c.min_dep + '"></label><label>Min. withdrawal (USDT)<input id="gMw" inputmode="decimal" value="' + c.min_wd + '"></label><label>Withdrawal fee (USDT)<input id="gFee" inputmode="decimal" value="' + c.wd_fee + '"></label></div>' +
-        '<label>Wallet public key (xpub, account m/44\'/195\'/0\')<textarea id="gX" rows="2" style="' + pIn + ';font:12px ui-monospace,monospace;resize:vertical" spellcheck="false">' + esc(c.xpub || '') + '</textarea></label>' +
+      '<div style="color:var(--muted);font-size:13px">TRON: ' + c.addresses + ' member addresses · last scan ' + (c.last_scan ? ago(c.last_scan) : 'never') + (c.last_error ? ' · <b style="color:#FF8A80">error: ' + esc(c.last_error) + '</b>' : ' · no errors') + '</div>' +
+      (owner ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px"><label>Network<select id="gNet"><option value="nile"' + (test ? ' selected' : '') + '>Nile testnet</option><option value="mainnet"' + (test ? '' : ' selected') + '>Mainnet (real USDT)</option></select></label><label>Min. withdrawal (all networks, USD)<input id="gMw" inputmode="decimal" value="' + c.min_wd + '"></label></div>' +
+        '<label>TRON wallet public key (xpub, account m/44\'/195\'/0\')<textarea id="gX" rows="2" style="' + pIn + ';font:12px ui-monospace,monospace;resize:vertical" spellcheck="false">' + esc(c.xpub || '') + '</textarea></label>' +
         '<label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="gOn" style="width:20px;height:20px"' + (c.enabled ? ' checked' : '') + '> Gateway on (members can deposit and request withdrawals)</label>' +
         '<div style="display:flex;gap:8px;align-items:center"><button class="btn" id="gSave">Save</button><span class="msg" id="gMsg"></span></div>' +
         '<div style="color:var(--muted);font-size:12px">Changing the key or the network gives every member a new deposit address. Switch to Mainnet only when your licence, company bank and lawyer are final, and use the xpub of a wallet whose recovery phrase you keep offline. Money that arrives sits on the member addresses of that wallet; to move it to the company wallet, use the Bintex owner wallet tool on your own computer (it needs a little TRX for network fees). Normal wallet apps do not show these member addresses.</div>'
       : '<div style="color:var(--muted);font-size:13px">Min. deposit ' + c.min_dep + ' USDT · min. withdrawal ' + c.min_wd + ' USDT · fee ' + c.wd_fee + ' USDT. Only the owner can change these.</div>') + '</div>' +
+    evmCard(c, r.assets || [], owner, card) +
     '<h3 style="margin:6px 0">Withdrawals</h3><div class="bar" id="gwF">' + ['pending', 'paid', 'rejected', 'all'].map(f => '<button class="btn ' + (f === gwF ? '' : 'g') + ' sm" data-f="' + f + '">' + (f === 'pending' ? 'Waiting' : f[0].toUpperCase() + f.slice(1)) + (r.counts[f] != null ? ' (' + r.counts[f] + ')' : '') + '</button>').join('') + '</div>' +
-    (wds.length ? wds.map(w => '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>' + usd6(w.amount) + '</b> <small style="color:var(--muted)">#' + w.id + ' · member #' + w.user_id + ' · ' + esc(w.email || '') + ' · KYC ' + esc(w.kyc_status || '') + (w.network === 'nile' ? ' · <span style="color:var(--orange)">testnet</span>' : '') + '</small>' +
-      '<div style="font-family:monospace;font-size:13px;word-break:break-all;margin-top:4px">' + esc(w.address) + ' <button class="btn g sm" data-cp="' + esc(w.address) + '">Copy</button> <a href="' + ADU[w.network] + esc(w.address) + '" target="_blank" rel="noopener" style="font-family:inherit;font-size:12px">explorer</a></div>' +
-      '<div style="color:var(--muted);font-size:12px">fee ' + usd6(w.fee) + ' · taken from balance ' + mon(w.debit, w.cur) + ' · ' + dt(w.created_at) + (w.decided_by ? ' · by ' + esc(w.decided_by) : '') + (w.txid ? ' · <a href="' + TXU[w.network] + esc(w.txid) + '" target="_blank" rel="noopener">transaction</a>' : '') + (w.reason ? ' · reason: ' + esc(w.reason) : '') + '</div></div>' +
+    (wds.length ? wds.map(w => '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>' + gwAmt(w.amount, w.asset) + '</b> <small style="color:var(--muted)">#' + w.id + ' · member #' + w.user_id + ' · ' + esc(w.email || '') + ' · KYC ' + esc(w.kyc_status || '') + (isT(w.network) ? ' · <span style="color:var(--orange)">testnet</span>' : '') + '</small>' +
+      '<div style="font-family:monospace;font-size:13px;word-break:break-all;margin-top:4px">' + esc(w.address) + ' <button class="btn g sm" data-cp="' + esc(w.address) + '">Copy</button> <a href="' + ADU[gwKey(w.network, w.asset)] + esc(w.address) + '" target="_blank" rel="noopener" style="font-family:inherit;font-size:12px">explorer</a></div>' +
+      '<div style="color:var(--muted);font-size:12px">fee ' + Number(w.fee) + ' · taken from balance ' + mon(w.debit, w.cur) + ' · ' + dt(w.created_at) + (w.decided_by ? ' · by ' + esc(w.decided_by) : '') + (w.txid ? ' · <a href="' + TXU[gwKey(w.network, w.asset)] + esc(w.txid) + '" target="_blank" rel="noopener">transaction</a>' : '') + (w.reason ? ' · reason: ' + esc(w.reason) : '') + '</div></div>' +
       '<div style="text-align:right"><span class="pill ' + (w.status === 'paid' ? 'on' : w.status === 'rejected' ? 'off' : '') + '">' + (w.status === 'pending' ? 'WAITING' : w.status.toUpperCase()) + '</span>' + (w.status === 'pending' && canPay ? '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm" data-pay="' + w.id + '">Mark paid</button><button class="btn r sm" data-rj="' + w.id + '">Reject</button></div>' : '') + '</div></div></div>').join('') : '<div class="note">Nothing here.</div>') +
-    '<h3 style="margin:16px 0 6px">Deposits (latest 100)</h3>' + (r.deposits.length ? '<div class="card" style="overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--muted);text-align:left"><th>Date</th><th>Member</th><th>Amount</th><th>Added</th><th>Status</th><th>Tx</th></tr>' + r.deposits.map(d => '<tr style="border-top:1px solid var(--line)"><td>' + dt(d.created_at) + '</td><td>#' + d.user_id + ' ' + esc(d.email || '') + '</td><td>' + usd6(d.amount) + (d.network === 'nile' ? ' <small style="color:var(--orange)">test</small>' : '') + '</td><td>' + (d.credit != null ? mon(d.credit, d.cur) : '—') + '</td><td>' + (d.status === 'credited' ? 'added' : 'too small') + '</td><td><a href="' + (TXU[d.network] || TXU.nile) + esc(d.txid) + '" target="_blank" rel="noopener">' + esc(d.txid.slice(0, 10)) + '…</a></td></tr>').join('') + '</table></div>' : '<div class="note">No crypto deposits yet.</div>');
+    '<h3 style="margin:16px 0 6px">Deposits (latest 100)</h3>' + (r.deposits.length ? '<div class="card" style="overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--muted);text-align:left"><th>Date</th><th>Member</th><th>Amount</th><th>Added</th><th>Status</th><th>Tx</th></tr>' + r.deposits.map(d => '<tr style="border-top:1px solid var(--line)"><td>' + dt(d.created_at) + '</td><td>#' + d.user_id + ' ' + esc(d.email || '') + '</td><td>' + gwAmt(d.amount, d.asset) + (isT(d.network) ? ' <small style="color:var(--orange)">test</small>' : '') + '</td><td>' + (d.credit != null ? mon(d.credit, d.cur) + (+d.bonus ? ' <small style="color:#1FA971">+ bonus ' + mon(d.bonus, d.cur) + '</small>' : '') : '—') + '</td><td>' + (d.status === 'credited' ? 'added' : 'too small') + '</td><td><a href="' + (TXU[gwKey(d.network, d.asset)] || TXU.nile) + esc(d.txid) + '" target="_blank" rel="noopener">' + esc(d.txid.slice(0, 10)) + '…</a></td></tr>').join('') + '</table></div>' : '<div class="note">No crypto deposits yet.</div>');
   box.querySelectorAll('#gwF [data-f]').forEach(b => b.onclick = () => { gwF = b.dataset.f; loadGw(); });
   box.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => { navigator.clipboard.writeText(b.dataset.cp).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); }).catch(() => {}); });
   box.querySelectorAll('[data-pay]').forEach(b => b.onclick = async () => {
     const w = r.withdrawals.find(x => x.id === +b.dataset.pay);
-    const tx = prompt('Send exactly ' + usd6(w.amount) + ' (USDT TRC-20' + (w.network === 'nile' ? ', TESTNET' : '') + ') from the company wallet to\n' + w.address + '\n\nThen paste the transaction hash here. Bintex checks it on the blockchain.'); if (!tx) return;
+    const tx = prompt('Send exactly ' + Number(w.amount) + ' ' + (GWL[w.asset] || 'USDT (TRC-20)') + (isT(w.network) ? ' on the TESTNET' : '') + ' from the company wallet to\n' + w.address + '\n\nThen paste the transaction hash here. Bintex checks it on the blockchain.'); if (!tx) return;
     b.disabled = true; b.textContent = 'Checking…';
     const x = await O.fn('bx-gw', { a: 'admin_paid', u: cred.u, p: cred.p, wid: w.id, txid: tx.trim() }).catch(() => ({ ok: false, error: 'Network error' }));
     if (x.code === 'auth') return call('bx_admin_me', cred);
@@ -638,10 +643,40 @@ async function loadGw() {
     const net = document.getElementById('gNet').value, xp = document.getElementById('gX').value.trim(), on = document.getElementById('gOn').checked, msg = document.getElementById('gMsg');
     if (net === 'mainnet' && c.network !== 'mainnet' && !confirm('Switch to MAINNET? Members will then send and receive REAL USDT. Do this only when your licence and company are final.')) return;
     if ((xp !== (c.xpub || '') || net !== c.network) && c.addresses && !confirm('Every member will get a new deposit address. Old addresses stay in the history. Continue?')) return;
-    const x = await call('bx_admin_gw_save', { u: cred.u, p: cred.p, network: net, xpub: xp, enabled: on, min_dep: +document.getElementById('gMd').value, min_wd: +document.getElementById('gMw').value, wd_fee: +document.getElementById('gFee').value });
+    const x = await call('bx_admin_gw_save', { u: cred.u, p: cred.p, network: net, xpub: xp, enabled: on, min_dep: c.min_dep, min_wd: +document.getElementById('gMw').value, wd_fee: c.wd_fee });
     if (!x.ok) return msg.textContent = x.error; loadGw();
   };
 }
+
+function evmCard(c, assets, owner, card) {
+  const test = c.network === 'nile', ev = c.evm || {}, chs = { tron: 'TRON', bsc: 'BNB Smart Chain', eth: 'Ethereum' };
+  const st = k => ev[k] ? 'block ' + ev[k] + (ev[k + '_at'] ? ' · ' + ago(ev[k + '_at']) : '') + (ev[k + '_err'] ? ' · <b style="color:#FF8A80">error: ' + esc(ev[k + '_err']) + '</b>' : '') : 'not scanned yet';
+  const rows = assets.map(a => { const ct = test ? a.contract_test : a.contract_main;
+    return '<tr style="border-top:1px solid var(--line)"><td><b>' + esc(a.label) + '</b><br><small style="color:var(--muted)">' + chs[a.chain] + (ct ? '' : ' · <span style="color:var(--orange)">no ' + (test ? 'testnet' : 'mainnet') + ' token</span>') + '</small></td>' +
+      (owner ? '<td><input type="checkbox" data-ae="' + a.code + '"' + (a.enabled ? ' checked' : '') + '></td><td><input type="checkbox" data-aw="' + a.code + '"' + (a.wd_enabled ? ' checked' : '') + '></td><td><input data-am="' + a.code + '" value="' + a.min_dep + '" style="' + pIn + ';width:80px"></td><td><input data-af="' + a.code + '" value="' + a.wd_fee + '" style="' + pIn + ';width:80px"></td>'
+        : '<td>' + (a.enabled ? 'on' : 'off') + '</td><td>' + (a.wd_enabled ? 'on' : 'off') + '</td><td>' + a.min_dep + '</td><td>' + a.wd_fee + '</td>') + '</tr>'; }).join('');
+  return '<div style="' + card + '"><b>Networks · BNB Smart Chain and Ethereum ' + (c.evm_xpub ? '<span class="pill on">KEY SET</span>' : '<span class="pill off">NO KEY</span>') + '</b>' +
+    '<div style="color:var(--muted);font-size:13px">' + (c.evm_addresses || 0) + ' member addresses (one 0x address per member works on both chains) · BNB Smart Chain: ' + st('bsc') + ' · Ethereum: ' + st('eth') + '</div>' +
+    '<div style="overflow:auto"><table style="width:100%;font-size:13px;border-collapse:collapse"><tr style="color:var(--muted);text-align:left"><th>Network</th><th>Deposits</th><th>Withdrawals</th><th>Min. deposit</th><th>Withdrawal fee</th></tr>' + rows + '</table></div>' +
+    (owner ? '<label>EVM wallet public key (xpub, account m/44\'/60\'/0\')<textarea id="gEX" rows="2" style="' + pIn + ';font:12px ui-monospace,monospace;resize:vertical" spellcheck="false">' + esc(c.evm_xpub || '') + '</textarea></label>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="gESave">Save networks</button><button class="btn g" id="gChk">Check networks</button><span class="msg" id="gEMsg"></span></div>' +
+      '<div style="color:var(--muted);font-size:12px">Ethereum network fees are high, so keep its minimum deposit and withdrawal fee higher. These networks follow the TRON setting above: Nile testnet = BSC testnet and Sepolia; Mainnet = real BNB Smart Chain and Ethereum. Moving money off member addresses needs a little BNB or ETH for fees in the owner wallet tool.</div>' : '') + '</div>';
+}
+document.addEventListener('click', async e => {
+  if (e.target.id === 'gChk') {
+    const m = document.getElementById('gEMsg'); m.textContent = 'Checking…';
+    const x = await O.fn('bx-gw', { a: 'admin_check', u: cred.u, p: cred.p }).catch(() => ({ ok: false, error: 'Network error' }));
+    m.innerHTML = x.ok ? x.out.filter(o => !o.skip).map(o => esc(GWL[o.code]) + ': ' + (o.ok ? '<span style="color:#1FA971">OK</span>' : '<span style="color:#FF8A80">' + esc(o.error || ('decimals ' + o.dec + ', expected ' + o.want)) + '</span>')).join(' · ') || 'Nothing to check' : esc(x.error || 'Error');
+  }
+  if (e.target.id === 'gESave') {
+    const m = document.getElementById('gEMsg'), xp = document.getElementById('gEX').value.trim(), q = s => [...document.querySelectorAll(s)];
+    const assets = q('[data-am]').map(i => { const k = i.dataset.am; return { code: k, enabled: document.querySelector('[data-ae="' + k + '"]').checked, wd: document.querySelector('[data-aw="' + k + '"]').checked, min_dep: +i.value, wd_fee: +document.querySelector('[data-af="' + k + '"]').value }; });
+    const r0 = await call('bx_admin_gw', { u: cred.u, p: cred.p });
+    if (r0.ok && xp !== (r0.cfg.evm_xpub || '') && r0.cfg.evm_addresses && !confirm('Every member will get a new BNB Smart Chain / Ethereum deposit address. Continue?')) return;
+    const x = await call('bx_admin_gw_evm_save', { u: cred.u, p: cred.p, evm_xpub: xp, assets });
+    if (!x.ok) return m.textContent = x.error; loadGw();
+  }
+});
 
 // ---------- security: 2FA, password, admins and roles, action log ----------
 const ROLES = { owner: 'Owner — everything, incl. admins and countries', manager: 'Manager — markets, members, deposits, funds, promos, notices, rules; sees the log', support: 'Support — members, deposits, notifications', viewer: 'Viewer — can only look' };
