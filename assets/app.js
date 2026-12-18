@@ -1610,6 +1610,7 @@ function renderDrop() {
   $('#ddDep').onclick = go(openDeposit); $('#ddWd').onclick = go(() => $('#wdrBtn').onclick()); 
   $('#ddOut').onclick = go(logout);
   $('#eyeBtn').onclick = e => { e.stopPropagation(); st.hideBal = !st.hideBal; save(); updBal(); };
+  { const em = d.querySelector('.dx-who b'); if (em) requestAnimationFrame(() => { let f = parseFloat(getComputedStyle(em).fontSize); while (em.scrollWidth > em.clientWidth + 1 && f > 10.5) { f -= .5; em.style.fontSize = f + 'px'; } }); }
   if ($('#lvBtn')) $('#lvBtn').onclick = e => { e.stopPropagation(); closeAll(); openLevels(); };
   $('#curBtn').onclick = e => { e.stopPropagation(); closeAll(); openCurrency(); };
   if ($('#refillBtn')) $('#refillBtn').onclick = e => { e.stopPropagation(); refill(); };

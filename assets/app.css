@@ -1831,3 +1831,12 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .sheet:not(.wide).setp .st-tone .st-rad{display:none}
   .sheet:not(.wide).setp .st-tt b{font-size:12.5px;white-space:nowrap}
 }
+/* phone: email on its own full line (never split), ID + Change under it */
+@media (max-width:899px){
+  .dx-top{display:grid!important;grid-template-columns:auto 1fr auto auto;grid-template-areas:"av em em em" "av id eye out";column-gap:10px;row-gap:2px;align-items:center}
+  .dx-top>.dx-lv{grid-area:av}
+  .dx-top>.dx-who{display:contents}
+  .dx-who b{grid-area:em;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal!important;font-size:14px;line-height:1.3}
+  .dx-who small{grid-area:id;margin-top:0}
+  .dx-top>#eyeBtn{grid-area:eye}.dx-top>#ddOut{grid-area:out}
+}
