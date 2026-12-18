@@ -457,7 +457,7 @@ chart = LC.createChart(chartEl, {
   timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13, maxBarSpacing: 22, minBarSpacing: 2, shiftVisibleRangeOnNewBar: st.autoScroll !== false },
   crosshair: { mode: 0 },
 });
-let series = null, markers = null, base = [], indObjs = [], loadSeq = 0;
+let series = null, markers = null, base = [], indObjs = [], loadSeq = 0, pz = 1;
 // phones: price numbers sit on top of the chart (no separate price column), like other trading apps
 let compact = null, xHair = null;
 function setCompact() {
@@ -482,13 +482,14 @@ function makeSeries() {
   let hold = null;
   const steady = orig => { const r = orig(); if (!r || !r.priceRange) { hold = null; return r; } const { minValue: lo, maxValue: hi } = r.priceRange; const sp = Math.max(hi - lo, Math.abs(hi) * 1e-6);
     if (!hold || lo < hold.lo || hi > hold.hi || sp < (hold.hi - hold.lo) * .55) hold = { lo: lo - sp * .06, hi: hi + sp * .06 };
-    return Object.assign({}, r, { priceRange: { minValue: hold.lo, maxValue: hold.hi } }); };
+    const c = (hold.lo + hold.hi) / 2, h = (hold.hi - hold.lo) / 2 * pz;
+    return Object.assign({}, r, { priceRange: { minValue: c - h, maxValue: c + h } }); };
   const common = { priceFormat: pf, priceLineColor: '#1E88F5', priceLineStyle: 2, lastValueVisible: !compact, autoscaleInfoProvider: steady };
   if (st.type === 'area') series = chart.addSeries(LC.AreaSeries, Object.assign({ lineColor: '#1E88F5', topColor: 'rgba(30,136,245,.32)', bottomColor: 'rgba(30,136,245,0)', lineWidth: 2 }, common), 0);
   else if (st.type === 'bars') series = chart.addSeries(LC.BarSeries, Object.assign({ upColor: up, downColor: dn, thinBars: false }, common), 0);
   else series = chart.addSeries(LC.CandlestickSeries, Object.assign({ upColor: up, downColor: dn, borderVisible: false, wickUpColor: up, wickDownColor: dn }, common), 0);
   series.setData(seriesData());
-  try { chart.priceScale('right').setAutoScale(true); } catch (e) {}
+  pz = 1; try { chart.priceScale('right').setAutoScale(true); } catch (e) {}
   markers = LC.createSeriesMarkers ? LC.createSeriesMarkers(series, []) : null;
   refreshMarkers();
 }
@@ -721,7 +722,7 @@ const liveBtn = document.createElement('button'); liveBtn.className = 'golive'; 
 liveBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 liveBtn.onclick = () => { resetPrice(); fitRecent(); liveBtn.hidden = true; };
 chartEl.parentNode.appendChild(liveBtn);
-function goLive(W) { const xl = lx(base.length - 1); const off = xl == null || xl > W - 4 || xl < W * .35 || !isAuto(); if (liveBtn.hidden === off) liveBtn.hidden = !off; }
+function goLive(W) { const xl = lx(base.length - 1); const off = xl == null || xl > W - 4 || xl < W * .35 || !isAuto() || pz !== 1; if (liveBtn.hidden === off) liveBtn.hidden = !off; }
 let tradeFx = null;
 function drawOv() {
   const dpr = sizeOv(); const ctx = octx;
@@ -807,49 +808,25 @@ let ovHot = 0; // while the chart is being moved, redraw labels every frame so t
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => { ovHot = performance.now() + 250; });
 (function loop(ts) { if (ts < ovHot || ts - rafT > (st.perf ? 200 : 33)) { rafT = ts; try { drawOv(); } catch (e) {} } requestAnimationFrame(loop); })(0);
 
-// vertical drag of the price axis (phones have no price column to grab) + double-tap to reset
+// price-axis stretch: drag the price numbers on the right up/down (phones have no price column to grab)
 const pScale = () => chart.priceScale('right');
 const isAuto = () => { try { return pScale().options().autoScale !== false; } catch (e) { return true; } };
-function resetPrice() { try { pScale().setAutoScale(true); } catch (e) { chart.applyOptions({ rightPriceScale: { autoScale: true } }); } }
+function setPz(v) { pz = Math.max(.25, Math.min(12, v)); if (series) series.applyOptions({ priceLineVisible: series.options().priceLineVisible }); }
+function resetPrice() { setPz(1); try { pScale().setAutoScale(true); } catch (e) {} }
 {
-  const pts = new Map(); let vg = null, lastTap = 0, tapXY = null;
-  const busy = () => drag || placing || ov.classList.contains('placing');
-  chartEl.addEventListener('pointerdown', e => {
-    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); vg = null;
-    if (pts.size === 1 && !busy()) vg = { id: e.pointerId, x: e.clientX, y: e.clientY, auto: isAuto(), on: false };
-  }, true);
-  chartEl.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (!vg || vg.id !== e.pointerId || pts.size > 1 || busy() || !series) { if (pts.size > 1) vg = null; return; }
-    if (e.pointerType === 'mouse' && !(e.buttons & 1)) return;
-    const dx = e.clientX - vg.x, dy = e.clientY - vg.y;
-    if (!vg.on) {
-      if (!vg.auto || Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(dx) * .7) return; // LWC moves price itself once auto-scale is off
-      let r = null; try { r = pScale().getVisibleRange(); } catch (er) {}
-      if (!r) return;
-      const y1 = series.priceToCoordinate(r.from), y2 = series.priceToCoordinate(r.to);
-      if (y1 == null || y2 == null || y1 === y2) return;
-      vg.on = true; vg.r = r; vg.pp = (r.to - r.from) / (y1 - y2); vg.y = e.clientY;
-      try { pScale().setAutoScale(false); } catch (er) { chart.applyOptions({ rightPriceScale: { autoScale: false } }); }
-      liveBtn.hidden = false;
-    }
-    const sh = (e.clientY - vg.y) * vg.pp;
-    try { pScale().setVisibleRange({ from: vg.r.from + sh, to: vg.r.to + sh }); } catch (er) {}
-    ovHot = performance.now() + 250;
-  }, true);
-  const up = e => {
-    const p0 = pts.get(e.pointerId); pts.delete(e.pointerId);
-    if (vg && vg.id === e.pointerId) {
-      const moved = p0 && vg && (Math.abs(p0.x - vg.x) > 8 || Math.abs(p0.y - vg.y) > 8);
-      if (!moved && !vg.on && !busy()) { // double tap -> auto price scale again
-        const now = performance.now();
-        if (now - lastTap < 320 && tapXY && Math.abs(tapXY.x - vg.x) < 30 && Math.abs(tapXY.y - vg.y) < 30) { resetPrice(); lastTap = 0; }
-        else { lastTap = now; tapXY = { x: vg.x, y: vg.y }; }
-      }
-    }
-    vg = null;
-  };
-  chartEl.addEventListener('pointerup', up, true); chartEl.addEventListener('pointercancel', up, true);
+  let g = null, lastTap = 0;
+  const inStrip = e => { if (!compact) return false; const r = chartEl.getBoundingClientRect(); return e.clientX > r.right - 78 && e.clientY < r.bottom - 28; };
+  const stop = e => { e.stopPropagation(); if (e.cancelable && e.type !== 'pointerdown' && e.type !== 'mousedown') e.preventDefault(); };
+  const pt = e => e.touches && e.touches[0] ? e.touches[0] : e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e;
+  const down = e => { const q = pt(e); if (g) return stop(e); if ((e.touches && e.touches.length > 1) || !inStrip(q) || drag || placing) return;
+    g = { y: q.clientY, y0: q.clientY, z: pz, moved: false }; stop(e); };
+  const move = e => { if (!g) return; stop(e); const q = pt(e); if (Math.abs(q.clientY - g.y0) > 4) g.moved = true; setPz(g.z * Math.exp((q.clientY - g.y0) / 160)); liveBtn.hidden = pz === 1; };
+  const up = e => { if (!g) return; stop(e);
+    if (!g.moved) { const n = performance.now(); if (n - lastTap < 320) { resetPrice(); lastTap = 0; } else lastTap = n; }
+    g = null; };
+  ['touchstart', 'pointerdown', 'mousedown'].forEach(t => chartEl.addEventListener(t, down, { capture: true, passive: false }));
+  ['touchmove', 'pointermove', 'mousemove'].forEach(t => chartEl.addEventListener(t, move, { capture: true, passive: false }));
+  ['touchend', 'touchcancel', 'pointerup', 'pointercancel', 'mouseup'].forEach(t => chartEl.addEventListener(t, up, { capture: true, passive: false }));
 }
 
 // drawing interaction
