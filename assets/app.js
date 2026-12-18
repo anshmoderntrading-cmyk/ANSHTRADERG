@@ -2595,9 +2595,19 @@ function acAnalytics(b) {
     '<div class="acgrid g2">' + acCard('Top instruments', donut) + acCard('Buy vs Sell', dirRow('Buy ▲', ups, '#19B35A') + dirRow('Sell ▼', dns, '#E5483B') + '<p class="acnote">Share of your trades in each direction, and how many of them closed in profit.</p>') + '</div>';
 }
 async function openTop() {
-  openSheet('Leaderboard', SKR(6), 'more');
+  const seq = openTop.seq = (openTop.seq || 0) + 1;
+  openSheet('Leaderboard', SKR(6), 'more'); $('#sheet').dataset.k = 'top';
+  const live = () => seq === openTop.seq && !$('#sheet').hidden && $('#sheet').dataset.k === 'top';
+  if (openTop.last) drawTop(openTop.last); // last result at once, fresh one follows
   const r = await BXS.rpc('bx_top', { tok: session.token });
-  if (!$('.lb-load')) return;
+  if (!live()) return;
+  if (r.ok) openTop.last = r; else if (openTop.last) return;
+  const op = $('#sheetBody .lb-det:not([hidden])'), keep = op && op.dataset.d, sc = $('#sheetBody').scrollTop;
+  drawTop(r);
+  if (keep) { const el = $('#sheetBody .lb-row[data-r="' + keep + '"]'); if (el) el.click(); }
+  $('#sheetBody').scrollTop = sc;
+}
+function drawTop(r) {
   if (!r.ok) { $('#sheetBody').innerHTML = '<p class="empty">' + esc(r.error || 'Could not load the leaderboard') + '</p>'; return; }
   const usd = v => (v < 0 ? '−' : '') + '$' + Math.abs(+v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const sgn = v => (+v > 0 ? '+' : '') + usd(v);
@@ -2840,5 +2850,5 @@ if (!st.tour) setTimeout(() => startTour(0), 1200);
   }, { passive: true });
   b.addEventListener('click', e => { if (sw) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 })();
-if (location.protocol === 'file:' || location.hostname === '127.0.0.1') window.__bxt = { kycRead, openKyc, popRes, showResult, st, last: () => base[base.length - 1], get pair() { return st.pair; } }; // local testing only
+if (location.protocol === 'file:' || location.hostname === '127.0.0.1') window.__bxt = { kycRead, openKyc, openTop, popRes, showResult, st, last: () => base[base.length - 1], get pair() { return st.pair; } }; // local testing only
 })();
