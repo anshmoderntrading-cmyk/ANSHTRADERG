@@ -64,9 +64,10 @@ async function scanEvm(c: any, chain: string) {
   const mode = c.network === "mainnet" ? "main" : "test", tag = mode === "main" ? "evm-main" : "evm-test";
   const assets = (c.assets || []).filter((a: any) => a.chain === chain && a.contract); if (!assets.length || !c.evm_xpub) return { chain, skipped: "off" };
   const byC: Record<string, any> = {}; for (const a of assets) byC[a.contract.toLowerCase()] = a;
-  const last = Number((c.evm_last || {})[chain] || 0);
+  let last = Number((c.evm_last || {})[chain] || 0);
   try {
     const head = parseInt(await erpc(chain, mode, "eth_blockNumber", []), 16) - EVM[chain].conf;
+    if (last > head + 50) last = 0; // cursor from the other network (testnet <-> mainnet): start again near the head
     const ours: Record<string, string> = await rpc("bx_gw_evm_addrs_srv", { network: tag }); const keys = Object.keys(ours);
     if (!keys.length || !last) { await rpc("bx_gw_evm_mark_srv", { chain, blk: keys.length ? head - 100 : head, err: null }); if (!keys.length) return { chain, n: 0 }; }
     let from = (last || head - 100) + 1, credited = 0, seen = 0; const stop = Math.min(head, from + 2999);
