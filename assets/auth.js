@@ -52,7 +52,9 @@
 
   const note = document.getElementById('note');
   // country check: show the message before anyone types
-  window.BXS && window.BXS.rpc('bx_geo_me', {}).then(g => { if (g && g.ok && g.blocked) { note.innerHTML = g.cc === 'T1' ? 'Bintex cannot be used over Tor.' : 'Bintex is not available in your country' + (g.cc ? ' (' + g.cc + ')' : '') + '.'; note.classList.add('on'); document.querySelectorAll('form button[type=submit], form .btn, form input').forEach(x => x.disabled = true); } });
+  const ccEl = document.getElementById('ccPick');
+  const CC = ccEl && window.BXCC ? BXCC.mount(ccEl, { label: 'Country', title: 'Country of residence', auto: true }) : null;
+  window.BXS && window.BXS.rpc('bx_geo_me', {}).then(g => { if (CC) CC.detect(g && g.ok ? g.cc : ''); if (g && g.ok && g.blocked) { note.innerHTML = g.cc === 'T1' ? 'Bintex cannot be used over Tor.' : 'Bintex is not available in your country' + (g.cc ? ' (' + g.cc + ')' : '') + '.'; note.classList.add('on'); document.querySelectorAll('form button[type=submit], form .btn, form input').forEach(x => x.disabled = true); } });
   const showNote = () => { note.innerHTML = T[lang].notConnected; note.classList.add('on'); };
   document.querySelectorAll('.social button').forEach(b => b.addEventListener('click', e => { e.preventDefault(); showNote(); }));
 
@@ -81,7 +83,7 @@
     if (btn) btn.disabled = true;
     try {
       let r;
-      if (reg) r = await S.rpc('bx_signup', { email, pass, device: dev, promo: (document.getElementById('promo') || {}).value || '' });
+      if (reg) r = await S.rpc('bx_signup', { email, pass, device: dev, promo: (document.getElementById('promo') || {}).value || '', country: CC ? CC.get() || null : null });
       else {
         r = await S.rpc('bx_login', { email, pass, device: dev });
         // account made before accounts moved to the server: move it up once, with the same password

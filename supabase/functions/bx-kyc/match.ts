@@ -110,8 +110,8 @@ export function check(c: Claim, front: string, back: string): Report {
 
   // address: information only (driving licences often show it)
   let address: boolean | null = null;
-  if (c.address && c.address.line1) {
-    const aw = plain(`${c.address.line1} ${c.address.city || ""}`).split(/[^A-Z0-9]+/).filter(w => w.length >= 3);
+  if (c.address && c.address.full) {
+    const aw = plain(c.address.full).split(/[^A-Z0-9]+/).filter(w => w.length >= 3);
     address = aw.length > 0 && aw.filter(w => T.includes(w)).length / aw.length >= 0.6;
   }
   if (chars < 40) why.push("too little text could be read from the photos");

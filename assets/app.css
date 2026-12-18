@@ -2037,3 +2037,7 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 [data-theme=dark] .pairbtn{background:linear-gradient(180deg,#132048,#0F1A3D)}
 
 .kyc-sub{margin:14px 0 2px;font-weight:700;font-size:13px;color:var(--text)}.kyc-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+#kyCP.ccp{margin:18px 0 6px}#kyCP .ccp-btn{background:none;border:1.5px solid var(--line);border-radius:6px;padding:16px;min-height:0;font-size:18px;color:var(--text)}
+#kyCP .ccp-btn:hover{border-color:var(--blue,#1E6BFF)}#kyCP .ccp-lb{top:-11px;left:10px;padding:0 6px;background:var(--surf);color:var(--muted);font-size:15px;line-height:20px}
+[data-theme=light] #kyCP .ccp-lb{background:#fff}#kyCP .ccp-fl{width:24px;height:24px}

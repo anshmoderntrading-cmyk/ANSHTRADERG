@@ -42,8 +42,8 @@ Deno.serve(async (req) => {
       const c = await rpc("bx_kyc_check_srv", { tok: b.tok, full_name: b.full_name, dob: b.dob || null, country: b.country, doc_type: b.doc_type, doc_no: b.doc_no });
       if (!c.ok) return json(c);
       const A = b.address && typeof b.address === "object" ? b.address : {}, cut = (x: unknown, n: number) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
-      const address = { line1: cut(A.line1, 120), line2: cut(A.line2, 120), city: cut(A.city, 60), region: cut(A.region, 60), postal: cut(A.postal, 12) };
-      if (address.line1.length < 5 || address.city.length < 2 || !/^[A-Za-z0-9 -]{3,12}$/.test(address.postal)) return json({ ok: false, error: "Enter your full home address" });
+      const address = { full: cut(A.full || [A.line1, A.line2, A.city, A.region, A.postal].filter(Boolean).join(", "), 300) };
+      if (address.full.length < 10) return json({ ok: false, error: "Enter your full home address" });
       const keep = (x: unknown) => String(x ?? "").slice(0, 3000), ocrF = keep(b.ocr?.front).trim(), ocrB = keep(b.ocr?.back).trim();
       const rep = check({ name: c.name, dob: String(b.dob), docNo: String(b.doc_no || ""), docType: b.doc_type, country: c.country, address }, keep(b.ocr?.front), keep(b.ocr?.back));
       if (rep.aadhaar) return json({ ok: false, error: "Aadhaar cards are not accepted. Use a passport, national ID card or driving licence." });

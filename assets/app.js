@@ -2027,22 +2027,19 @@ async function openKyc() {
   const up = (k, t, d) => '<label class="kyc-up" data-k="' + k + '"><input type="file" accept="image/jpeg,image/png" capture="environment" hidden><span class="kyc-ph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><b>' + t + '</b><small>' + d + '</small></label>';
   openSheet('Identity verification',
     (r.status === 'rejected' ? '<div class="kyc-st bad"><b>Not accepted</b><p>' + esc(r.reason || 'Please send clearer documents.') + '</p><small>Fix the problem and send again.</small></div>' : '') +
-    '<p class="mnote">Needed before withdrawals. Your documents are stored in a private folder that only Bintex staff can open, and are used only to check your identity.</p>' +
     '<label class="ofld"><span>Full legal name (as on the document)</span><input id="kyN" maxlength="80" autocomplete="name" value="' + esc(nameV) + '"></label>' +
     '<label class="ofld"><span>Date of birth</span><input id="kyD" type="date" max="' + maxDob + '" value="' + esc(dobV) + '"></label>' +
-    '<label class="ofld"><span>Country that issued the document</span><select id="kyC"><option value="">Choose…</option>' + KYC_CC.map(([c, n]) => '<option value="' + c + '"' + (r.doc && r.doc.country === c ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>' +
-    '<p class="kyc-sub">Home address</p>' +
-    '<label class="ofld"><span>Address line 1</span><input id="kyA1" maxlength="120" autocomplete="address-line1" value="' + esc(ad.line1 || '') + '"></label>' +
-    '<label class="ofld"><span>Address line 2 (optional)</span><input id="kyA2" maxlength="120" autocomplete="address-line2" value="' + esc(ad.line2 || '') + '"></label>' +
-    '<div class="kyc-2"><label class="ofld"><span>City</span><input id="kyCi" maxlength="60" autocomplete="address-level2" value="' + esc(ad.city || '') + '"></label>' +
-    '<label class="ofld"><span>Postal code</span><input id="kyPc" maxlength="12" autocomplete="postal-code" value="' + esc(ad.postal || '') + '"></label></div>' +
-    '<label class="ofld"><span>State / region (optional)</span><input id="kyRg" maxlength="60" autocomplete="address-level1" value="' + esc(ad.region || '') + '"></label>' +
+    '<div id="kyCP"></div>' +
+    '<label class="ofld"><span>Full home address</span><textarea id="kyAd" rows="3" maxlength="300" autocomplete="street-address" placeholder="House, street, city, postal code">' + esc(ad.full || [ad.line1, ad.line2, ad.city, ad.region, ad.postal].filter(Boolean).join(', ')) + '</textarea></label>' +
     '<div class="kyc-types">' + Object.entries(docN).map(([k, n], i) => '<button type="button" data-dt="' + k + '"' + (i === 0 ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
     '<label class="ofld"><span>Document number</span><input id="kyNo" maxlength="24" autocomplete="off" autocapitalize="characters"></label>' +
     '<div class="kyc-ups">' + up('front', 'Front side', 'All 4 corners visible') + up('back', 'Back side', 'All 4 corners visible') + up('selfie', 'Selfie with document', 'Your face and the document') + '</div>' +
     '<p class="mnote">Clear colour photos, no glare or blur, nothing covered. Screenshots and edited photos are rejected.</p>' +
     '<button class="btnp" id="kyGo">Send for verification</button><p class="kyc-err" id="kyE"></p>', 'more');
   const root = $('#sheet'), pics = {}; let dt = 'passport';
+  const lightUi = document.documentElement.dataset.theme === 'light' || document.body.dataset.theme === 'light';
+  const CP = window.BXCC ? BXCC.mount(root.querySelector('#kyCP'), { label: 'Country that issued the document', title: 'Country that issued the document', placeholder: 'Choose country', value: (r.doc && r.doc.country) || '', light: lightUi }) : null;
+  if (CP) CP.el = root.querySelector('#kyCP');
   const showBack = () => { root.querySelector('[data-k="back"]').hidden = dt === 'passport'; };
   root.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { dt = b.dataset.dt; root.querySelectorAll('[data-dt]').forEach(x => x.classList.toggle('on', x === b)); showBack(); });
   showBack();
@@ -2055,21 +2052,20 @@ async function openKyc() {
     if (!v('#kyN') || !/\s/.test(v('#kyN'))) return e.textContent = 'Enter your first and last name as on the document';
     if (!v('#kyD')) return e.textContent = 'Enter your date of birth';
     if (v('#kyD') > maxDob) return e.textContent = 'You must be at least 18 years old';
-    if (!v('#kyC')) return e.textContent = 'Choose the country that issued the document';
+    const kyC = CP ? CP.get() : '';
+    if (!kyC) return e.textContent = 'Choose the country that issued the document';
     if (v('#kyNo').replace(/[^A-Za-z0-9]/g, '').length < 5) return e.textContent = 'Enter the document number';
     if (!pics.front) return e.textContent = 'Add the front photo';
     if (dt !== 'passport' && !pics.back) return e.textContent = 'Add the back photo';
     if (!pics.selfie) return e.textContent = 'Add the selfie with the document';
-    const address = { line1: v('#kyA1'), line2: v('#kyA2'), city: v('#kyCi'), region: v('#kyRg'), postal: v('#kyPc') };
-    if (address.line1.length < 5) return e.textContent = 'Enter your street address';
-    if (address.city.length < 2) return e.textContent = 'Enter your city';
-    if (!/^[A-Za-z0-9 -]{3,12}$/.test(address.postal)) return e.textContent = 'Enter your postal code';
+    const address = { full: v('#kyAd').replace(/\s+/g, ' ') };
+    if (address.full.length < 10) return e.textContent = 'Enter your full home address';
     st.kycAddr = address; save();
     btn.disabled = true; e.textContent = '';
     btn.textContent = 'Reading document…';
     const ocr = await kycRead([pics.front, dt === 'passport' ? null : pics.back], p => { btn.textContent = 'Reading document… ' + p + '%'; });
     btn.textContent = 'Sending…';
-    const x = await BXS.fn('bx-kyc', { a: 'submit', tok: session.token, full_name: v('#kyN'), dob: v('#kyD'), country: v('#kyC'), doc_type: dt, doc_no: v('#kyNo'), address, ocr, front: pics.front, back: dt === 'passport' ? null : pics.back, selfie: pics.selfie });
+    const x = await BXS.fn('bx-kyc', { a: 'submit', tok: session.token, full_name: v('#kyN'), dob: v('#kyD'), country: kyC, doc_type: dt, doc_no: v('#kyNo'), address, ocr, front: pics.front, back: dt === 'passport' ? null : pics.back, selfie: pics.selfie });
     btn.disabled = false; btn.textContent = 'Send for verification';
     if (!x.ok) { if (x.code === 'gone') checkMe(); return e.textContent = x.error || 'Could not send. Try again.'; }
     const nm = v('#kyN').split(/\s+/); st.profile = Object.assign(st.profile || {}, { first: nm[0], last: nm.slice(1).join(' '), dob: v('#kyD') }); st.kyc = x.status === 'approved' ? 'approved' : 'pending'; st.verify = Object.assign(st.verify || {}, { id: st.kyc === 'approved' }); save();
