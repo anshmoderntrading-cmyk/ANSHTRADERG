@@ -1703,3 +1703,14 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 .lb-tdl{font-size:10.5px;color:var(--muted)}
 .lb-bar.neg i{background:#E5483B;box-shadow:none}
 .pf-today{display:flex;align-items:center;justify-content:space-between;gap:10px}.pf-today b{font-size:20px;font-weight:800}.pf-today b.up{color:#1FA971}.pf-today b.dn{color:#E5483B}.pf-today small{display:block;color:var(--muted);font-size:12px}
+/* deposit: crypto-only header */
+.pmhead{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;margin-bottom:12px;background:linear-gradient(135deg,#1E7BFF,#3D5AFE);color:#fff;font-size:14px;font-weight:700;box-shadow:0 6px 16px -6px rgba(30,123,255,.7)}
+/* phone: time picker a little more compact */
+@media (max-width:899px){
+  .timepop{width:min(264px,calc(100vw - 24px));padding:13px}
+  .timepop .seg{margin-bottom:11px}.timepop .seg button{height:35px;font-size:13.5px}
+  .timepop .tgrid{gap:8px}.timepop .tgrid button{height:40px;font-size:14.5px}
+  .timepop .manb,.timepop .okb{height:40px;font-size:14.5px;margin-top:8px}
+}
+.dx-demo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1E88F5,#5AB4FF);color:#fff;font-weight:800;font-size:15px;flex:0 0 auto}
+.dx-grid.dx-two{grid-template-columns:1fr 1fr!important;gap:8px}.dx-grid.dx-two button{flex-direction:row;justify-content:center;gap:8px;padding:11px 0;font-size:13px}

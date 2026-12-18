@@ -150,11 +150,15 @@ function switchAcct(to) {
   srvSync();
 }
 function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-k').textContent = l ? 'LIVE' : 'DEMO'; updLvIco(); }
-function updLvIco() { try { const k = lvOf(), el = $('#acctBtn .acc-ico'); if (el.dataset.k == k) return; el.dataset.k = k; el.classList.add('lv'); el.innerHTML = lvIco(k, 24); el.title = 'Level ' + (k + 1) + ' · ' + LV[k].n; } catch (e) {} }
+function updLvIco() { try { const el = $('#acctBtn .acc-ico'); if (!isLive()) { if (el.dataset.k === 'd') return; el.dataset.k = 'd'; el.classList.remove('lv'); el.textContent = 'D'; el.removeAttribute('title'); return; } const k = lvOf(); if (el.dataset.k == k) return; el.dataset.k = k; el.classList.add('lv'); el.innerHTML = lvIco(k, 24); el.title = 'Level ' + (k + 1) + ' · ' + LV[k].n; } catch (e) {} }
 if (!TFS.find(t => t[0] === st.tf)) st.tf = 60;
 if (!st.notes.length) st.notes.push({ t: Date.now(), title: 'Welcome to Bintex', body: 'Your practice account is ready with ' + CUR[st.cur].sym + CUR[st.cur].start.toLocaleString(CUR[st.cur].loc) + '. Switch to Live and make a deposit when you are ready to trade.' });
 let dirty = true;
-const save = () => { dirty = true; return LS.set(KEY, st); };
+let saveT = 0;
+const saveNow = () => { clearTimeout(saveT); saveT = 0; return LS.set(KEY, st); };
+const save = now => { dirty = true; if (now) return saveNow(); if (!saveT) saveT = setTimeout(saveNow, 400); return true; };
+addEventListener('pagehide', () => { if (saveT) saveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && saveT) saveNow(); });
 
 // ---------- account on the Bintex server: sync + suspension check ----------
 const BXS = window.BXS;
@@ -203,7 +207,22 @@ async function srvSync() {
   save(); updBal(); renderTrades(); try { refreshMarkers(); } catch (e) {}
   return true;
 }
-function announce(t) {
+// trades that close within a moment of each other are shown as ONE result with the total P/L
+let annQ = [], annT = 0;
+function announce(t) { annQ.push(t); clearTimeout(annT); annT = setTimeout(flushAnn, 350); }
+function flushAnn() {
+  const q = annQ; annQ = []; if (!q.length) return;
+  if (q.length === 1) return announce1(q[0]);
+  const pl = x => x.status === 'win' ? +x.profit : x.status === 'loss' ? -x.amt : 0;
+  const tot = Math.round(q.reduce((a, x) => a + pl(x), 0) * 100) / 100, cur = q[0].cur, w = q.filter(x => x.status === 'win').length, l = q.filter(x => x.status === 'loss').length;
+  const title = q.length + ' trades closed · ' + (tot > 0 ? 'Profit +' + money(tot, cur) : tot < 0 ? 'Loss ' + money(tot, cur) : 'Break-even ' + money(0, cur));
+  const sub = w + ' won · ' + l + ' lost' + (q.length - w - l ? ' · ' + (q.length - w - l) + ' refunded' : '');
+  if (st.tnotes && !st.hideRes) toast(title, sub, tot > 0 ? 'win' : tot < 0 ? 'loss' : '', 1);
+  note(title, sub);
+  beep(tot > 0 ? 'win' : tot < 0 ? 'loss' : 'tie');
+  showResultSum(q, tot);
+}
+function announce1(t) {
   const p = P[t.pair] || { name: t.pair.replace('_OTC', ' (OTC)'), dp: 5 };
   const title = t.refund ? 'Refund' : t.status === 'win' ? 'Profit +' + money(t.profit, t.cur) : t.status === 'loss' ? 'Loss ' + money(-t.amt, t.cur) : 'Refund — same price';
   if (st.tnotes && !st.hideRes) toast(p.name + ': ' + title, '', t.status === 'win' ? 'win' : t.status === 'loss' ? 'loss' : '', 1);
@@ -273,7 +292,7 @@ const LV = [
 const lvMin = k => LV[k].min * (CUR[st.cur].start / 10000);
 const lvOf = () => { let k = 0; LV.forEach((l, i) => { if (st.balance >= lvMin(i)) k = i; }); return k; };
 const lvIco = (k, sz) => '<span class="lvi" style="--c:' + LV[k].c + ';--s:' + (sz || 30) + 'px"><svg viewBox="0 0 24 24" fill="currentColor"' + (LV[k].i === 'gem' ? ' stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"' : '') + '>' + LV_IC[LV[k].i] + '</svg></span>';
-const payFor = (p, dur) => Math.min(98, (dur >= 300 ? p.pay5 : p.pay) + LV[lvOf()].b);
+const payFor = (p, dur) => Math.min(98, (dur >= 300 ? p.pay5 : p.pay) + (isLive() ? LV[lvOf()].b : 0));
 function openLevels() {
   const k = lvOf(), nx = LV[k + 1], c = CUR[st.cur];
   const rng = i => money0(lvMin(i)) + (LV[i + 1] ? ' – ' + money0(lvMin(i + 1)) : '+');
@@ -586,18 +605,31 @@ async function loadPair() {
 }
 let perfT = 0;
 // live candle glides to each new price instead of jumping
-function showBar(k, v) { smooth.shown = v; series.update(st.type === 'area' || st.type === 'line' ? { time: k.time + TZ, value: v } : Object.assign(shiftT(k), { close: v, high: Math.max(k.high, v), low: Math.min(k.low, v) })); }
+function showBar(k, v, exact) {
+  smooth.shown = v;
+  if (st.type === 'area' || st.type === 'line') return series.update({ time: k.time + TZ, value: v });
+  if (exact || smooth.hk !== k) { smooth.hk = k; smooth.hi = exact ? k.high : Math.max(k.open, v); smooth.lo = exact ? k.low : Math.min(k.open, v); }
+  smooth.hi = Math.min(k.high, Math.max(smooth.hi, v)); smooth.lo = Math.max(k.low, Math.min(smooth.lo, v));
+  series.update(Object.assign(shiftT(k), { close: v, high: Math.max(smooth.hi, v), low: Math.min(smooth.lo, v) }));
+}
 function smoothTo(k) {
   const same = smooth.pair === st.pair && smooth.shown != null && smooth.k && (smooth.k === k || smooth.k.time === k.time);
-  const from = same ? Math.min(k.high, Math.max(k.low, smooth.shown)) : k.close; smooth.pair = st.pair;
-  Object.assign(smooth, { k, from, to: k.close, t0: performance.now() });
-  if (!smooth.raf) smooth.raf = requestAnimationFrame(stepSmooth);
+  if (!same) { smooth.pair = st.pair; smooth.k = k; smooth.v = 0; showBar(k, k.close, 1); return; }
+  smooth.k = k; smooth.to = k.close;
+  if (!smooth.raf) { smooth.t0 = performance.now(); smooth.raf = requestAnimationFrame(stepSmooth); }
 }
+// spring towards the latest price: no restart on each tick, so the body moves in one continuous motion
 function stepSmooth(ts) {
   smooth.raf = 0; const k = smooth.k; if (!k || !series || k !== base[base.length - 1]) return;
-  const p = Math.min(1, (ts - smooth.t0) / 280), e = 1 - Math.pow(1 - p, 3);
-  showBar(k, smooth.from + (smooth.to - smooth.from) * e);
-  if (p < 1) smooth.raf = requestAnimationFrame(stepSmooth);
+  const dt = Math.min(64, Math.max(1, ts - smooth.t0)) / 1000; smooth.t0 = ts;
+  const w = 14, x = smooth.shown - k.close; let v = smooth.v || 0;
+  v += (-w * w * x - 2 * w * v) * dt; let nx = x + v * dt;
+  if (Math.sign(nx) !== Math.sign(x) && x !== 0) { nx = 0; v = 0; } // never overshoot past the real price
+  smooth.v = v;
+  const eps = Math.abs(k.close) * 1e-7 + 1e-12;
+  if (Math.abs(nx) < eps && Math.abs(v) < eps * 20) { smooth.v = 0; showBar(k, k.close); return; }
+  showBar(k, k.close + nx);
+  smooth.raf = requestAnimationFrame(stepSmooth);
 }
 listeners.add((id, price, ms) => {
   if (id !== st.pair || !series) return; let newBar = false;
@@ -609,7 +641,7 @@ listeners.add((id, price, ms) => {
   const nowU = Date.now(); if (st.perf && !newBar && nowU - perfT < 500) return; perfT = nowU;
   if (base.length > 3000) base.splice(0, base.length - 2500);
   if (st.type === 'heikin') series.setData(seriesData());
-  else { const k = base[base.length - 1]; if (newBar || st.perf || st.type === 'area' || st.type === 'line') { smooth.k = null; showBar(k, k.close); } else smoothTo(k); }
+  else { const k = base[base.length - 1]; if (newBar || st.perf || st.type === 'area' || st.type === 'line') { if (newBar && base.length > 1 && st.type !== 'area' && st.type !== 'line') series.update(shiftT(base[base.length - 2])); smooth.k = k; smooth.v = 0; showBar(k, k.close, 1); } else smoothTo(k); }
   updInd();
   // following new candles is done by shiftVisibleRangeOnNewBar (only while the latest candle is on screen)
 });
@@ -644,8 +676,12 @@ const xOf = t => { const l = t2l(t); return l == null ? null : lx(l); };
 const yOf = p => series ? series.priceToCoordinate(p) : null;
 let placing = null, selDraw = null; const drawPx = new Map();
 const draws = () => (st.draws[st.pair] = st.draws[st.pair] || []);
+let ovBox = null;
+try { new ResizeObserver(() => { ovBox = null; }).observe(chartEl); } catch (e) {}
+addEventListener('resize', () => { ovBox = null; });
 function sizeOv() {
-  const r = chartEl.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (!ovBox || !ovBox.width) { const b = chartEl.getBoundingClientRect(); ovBox = { width: b.width, height: b.height }; }
+  const r = ovBox, dpr = window.devicePixelRatio || 1;
   ov.style.width = r.width + 'px'; ov.style.height = r.height + 'px';
   if (ov.width !== Math.round(r.width * dpr) || ov.height !== Math.round(r.height * dpr)) { ov.width = Math.round(r.width * dpr); ov.height = Math.round(r.height * dpr); }
   return dpr;
@@ -711,9 +747,11 @@ function drawOv() {
     ctx.save(); ctx.strokeStyle = 'rgba(' + rgb + ',.7)'; ctx.lineWidth = 1; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(0, ly0 + .5); ctx.lineTo(W, ly0 + .5); ctx.stroke(); ctx.restore(); ctx.restore();
   }
   if (tradeFx && tradeFx.pair === st.pair) { const k = 1 - (now - tradeFx.t0) / 450; if (k > 0) { ctx.fillStyle = 'rgba(' + (tradeFx.dir === 'up' ? '25,179,90' : '229,72,59') + ',' + (.1 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H0); } else if (now - tradeFx.t0 > 1000) tradeFx = null; }
-  const usedB = [];
+  const usedB = [], grp = new Map();
   opn.slice().reverse().forEach(t => {
     const x1 = xOf(t.openT / 1000), x2 = xOf(t.closeT / 1000), y = yOf(t.open); if (x1 == null || x2 == null || y == null) return;
+    const key = t.dir + '|' + Math.round(t.closeT / 1000) + '|' + Math.round(y / 6);
+    let g = grp.get(key); if (!g) { g = { t, x1, y, amt: 0, n: 0 }; grp.set(key, g); } g.amt += t.amt; g.n++; if (x1 > g.x1) { g.x1 = x1; g.t = t; }
     const m = M[t.pair]; const win = m.price != null && m.price !== t.open && ((m.price > t.open) === (t.dir === 'up'));
     const up = t.dir === 'up', col = up ? '#19B35A' : '#E5483B';
     ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
@@ -722,10 +760,15 @@ function drawOv() {
     // entry dot exactly at entry time and price
     ctx.fillStyle = dark ? '#0f1a3a' : '#fff'; ctx.beginPath(); ctx.arc(x1, y, 5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y, 3.5, 0, Math.PI * 2); ctx.fill();
-    let by = y; for (let i = 0; i < 6 && usedB.some(u => Math.abs(u[0] - (x1 - 8)) < 90 && Math.abs(u[1] - by) < 22); i++) by += up ? -22 : 22;
-    usedB.push([x1 - 8, by]);
-    ctx.globalAlpha = win ? 1 : .72;
-    chip(ctx, (up ? '↗ ' : '↘ ') + money0(t.amt) + (st.shortLbl ? '' : '  ' + ms_((t.closeT - now) / 1000)), x1 - 8, by, col, '#fff', 'right');
+  });
+  // labels: one per group, at most 4 on screen (newest first), never stacked on top of each other
+  [...grp.values()].sort((a, b) => b.t.openT - a.t.openT).slice(0, 4).forEach(g => {
+    const t = g.t, up = t.dir === 'up', col = up ? '#19B35A' : '#E5483B', m = M[t.pair];
+    const win = m.price != null && m.price !== t.open && ((m.price > t.open) === up);
+    let by = g.y; for (let i = 0; i < 4 && usedB.some(u => Math.abs(u[0] - (g.x1 - 8)) < 110 && Math.abs(u[1] - by) < 22); i++) by += up ? -22 : 22;
+    usedB.push([g.x1 - 8, by]);
+    ctx.globalAlpha = win ? 1 : .78;
+    chip(ctx, (up ? '↗ ' : '↘ ') + money0(g.amt) + (g.n > 1 ? ' ×' + g.n : '') + (st.shortLbl ? '' : '  ' + ms_((t.closeT - now) / 1000)), g.x1 - 8, by, col, '#fff', 'right');
     ctx.globalAlpha = 1;
   });
   // result of trades that just closed
@@ -734,7 +777,7 @@ function drawOv() {
     if (r.pair !== st.pair) return;
     const x = xOf(r.t / 1000), y = yOf(r.p); if (x == null || y == null) return;
     const left = r.until - now; ctx.globalAlpha = Math.min(1, left / 300);
-    chip(ctx, (r.profit > 0 ? '+' : '') + money(r.profit), x - 8, Math.max(12, y - 16), r.profit > 0 ? '#19B35A' : r.profit < 0 ? '#E5483B' : '#6B7490', '#fff', 'right');
+    chip(ctx, (r.profit > 0 ? '+' : '') + money(r.profit) + (r.n > 1 ? '  (' + r.n + ' trades)' : ''), x - 8, Math.max(12, y - 16), r.profit > 0 ? '#19B35A' : r.profit < 0 ? '#E5483B' : '#6B7490', '#fff', 'right');
     ctx.globalAlpha = 1;
   });
   ctx.restore();
@@ -903,6 +946,18 @@ function showResult(t) {
   card.innerHTML = ico(p, 16) + '<b>' + esc(p.name.replace(/ \(OTC\)$/, '')) + '</b><span class="rp">' + (profit > 0 ? '+' : '') + money(profit) + '</span>';
   card.hidden = false; card.onclick = () => card.hidden = true;
   clearTimeout(resT); resT = setTimeout(() => card.hidden = true, 2500);
+}
+
+function showResultSum(q, tot) {
+  if (st.hideRes) return;
+  const until = Date.now() + 3000, byPair = {};
+  q.forEach(x => { const pf = x.status === 'win' ? +x.profit : x.status === 'loss' ? -x.amt : 0; const b = byPair[x.pair] = byPair[x.pair] || { pair: x.pair, t: 0, p: x.close, profit: 0, n: 0 }; b.profit += pf; b.n++; if (x.closeT > b.t) { b.t = x.closeT; b.p = x.close; } });
+  Object.values(byPair).forEach(b => resFx.push(Object.assign(b, { profit: Math.round(b.profit * 100) / 100, until })));
+  const pairs = Object.keys(byPair), one = pairs.length === 1 ? (P[pairs[0]] || null) : null, card = $('#resCard');
+  card.className = 'rescard mini ' + (tot > 0 ? 'up' : tot < 0 ? 'dn' : 'eq');
+  card.innerHTML = (one ? ico(one, 16) + '<b>' + esc(one.name.replace(/ \(OTC\)$/, '')) + ' · ' + q.length + ' trades</b>' : '<b>' + q.length + ' trades · total</b>') + '<span class="rp">' + (tot > 0 ? '+' : '') + money(tot) + '</span>';
+  card.hidden = false; card.onclick = () => card.hidden = true;
+  clearTimeout(resT); resT = setTimeout(() => card.hidden = true, 3000);
 }
 
 // ---------- desktop: pair tabs, chart tools, zoom, time −/+, pressure bar ----------
@@ -1543,19 +1598,19 @@ function renderDrop() {
   const MI = (id, t, p) => '<button id="' + id + '">' + SV(p) + '<span>' + t + '</span></button>';
   const L = isLive(), lb = L ? st.balance : +st.other.balance || 0, lc = L ? st.cur : st.other.cur, db = L ? +st.other.balance || 0 : st.balance, dc = L ? st.other.cur : st.cur, hb = v => st.hideBal ? '••••••' : v;
   d.innerHTML = '<div class="dx" style="--c:' + LV[lk].c + '">' +
-    '<div class="dx-top"><button class="dx-lv" id="lvBtn" title="Levels">' + lvIco(lk, 26) + '</button><div class="dx-who"><b>' + esc(session.email) + '</b><small>ID ' + esc(me.id) + ' · ' + st.cur + ' <button class="dx-cur" id="curBtn">Change</button></small></div><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button><button class="ib dx-outi" id="ddOut" title="Log out" aria-label="Log out">' + SV('<path d="M10 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/>') + '</button></div>' +
-    '<div class="dx-lvl" title="' + (nx ? money0(Math.max(0, lvMin(lk + 1) - st.balance)) + ' more to ' + nx.n + ' (+' + nx.b + '%)' : 'Top level reached') + '"><div><span>Level ' + (lk + 1) + ' · ' + LV[lk].n + '</span><em>' + (LV[lk].b ? '+' + LV[lk].b + '% profit' : 'Base profit') + '</em></div><div class="dd-lvp"><i style="width:' + prog.toFixed(1) + '%"></i></div></div>' +
+    '<div class="dx-top">' + (L ? '<button class="dx-lv" id="lvBtn" title="Levels">' + lvIco(lk, 26) + '</button>' : '<span class="dx-lv dx-demo">D</span>') + '<div class="dx-who"><b>' + esc(session.email) + '</b><small>ID ' + esc(me.id) + ' · ' + st.cur + ' <button class="dx-cur" id="curBtn">Change</button></small></div><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button><button class="ib dx-outi" id="ddOut" title="Log out" aria-label="Log out">' + SV('<path d="M10 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/>') + '</button></div>' +
+    (L ? '<div class="dx-lvl" title="' + (nx ? money0(Math.max(0, lvMin(lk + 1) - st.balance)) + ' more to ' + nx.n + ' (+' + nx.b + '%)' : 'Top level reached') + '"><div><span>Level ' + (lk + 1) + ' · ' + LV[lk].n + '</span><em>' + (LV[lk].b ? '+' + LV[lk].b + '% profit' : 'Base profit') + '</em></div><div class="dd-lvp"><i style="width:' + prog.toFixed(1) + '%"></i></div></div>' : '') +
     '<div class="dx-accs">' +
       '<div class="dx-acc live' + (L ? ' on' : '') + '" id="liveAcc"><span>Live</span><b>' + hb(money(lb, lc)) + '</b><small>Real account</small></div>' +
       '<div class="dx-acc demo' + (L ? '' : ' on') + '" id="demoAcc"><span>Demo' + (L ? '' : '<i class="dx-tools"><button class="ib" id="editBal" aria-label="Edit demo balance">' + ICON.edit + '</button><button class="ib" id="refillBtn" aria-label="Refill demo balance">' + ICON.refresh + '</button></i>') + '</span><b>' + hb(money(db, dc)) + '</b><small>Practice</small></div>' +
     '</div>' +
     '<div class="dx-limit"><span>' + (st.limit ? 'Daily loss limit ' + money0(st.limit) + ' · used ' + money0(Math.max(0, todayLoss())) : 'Daily loss limit not set') + '</span><button class="lnk2" id="limitBtn">' + (st.limit ? 'Change' : 'Set limit') + '</button></div>' +
-    '<nav class="dx-grid">' + MI('ddDep', 'Deposit', '<path d="M12 5v14M5 12h14"/>') + MI('ddWd', 'Withdraw', '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 13v5a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-5"/>') + MI('ddPay', 'Payments', '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/>') + MI('ddTr', 'Trades', '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/>') + MI('ddMe', 'Account', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>') + '</nav></div>';
+    '<nav class="dx-grid dx-two">' + MI('ddDep', 'Deposit', '<path d="M12 5v14M5 12h14"/>') + MI('ddWd', 'Withdraw', '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 13v5a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-5"/>') + '</nav></div>';
   const go = f => e => { e.stopPropagation(); closeAll(); f(); };
-  $('#ddDep').onclick = go(openDeposit); $('#ddWd').onclick = go(() => $('#wdrBtn').onclick()); $('#ddPay').onclick = go(() => openAccount('payments'));
-  $('#ddTr').onclick = go(() => openAccount('trades')); $('#ddMe').onclick = go(() => openAccount('account')); $('#ddOut').onclick = go(logout);
+  $('#ddDep').onclick = go(openDeposit); $('#ddWd').onclick = go(() => $('#wdrBtn').onclick()); 
+  $('#ddOut').onclick = go(logout);
   $('#eyeBtn').onclick = e => { e.stopPropagation(); st.hideBal = !st.hideBal; save(); updBal(); };
-  $('#lvBtn').onclick = e => { e.stopPropagation(); closeAll(); openLevels(); };
+  if ($('#lvBtn')) $('#lvBtn').onclick = e => { e.stopPropagation(); closeAll(); openLevels(); };
   $('#curBtn').onclick = e => { e.stopPropagation(); closeAll(); openCurrency(); };
   if ($('#refillBtn')) $('#refillBtn').onclick = e => { e.stopPropagation(); refill(); };
   if ($('#editBal')) $('#editBal').onclick = e => { e.stopPropagation(); closeAll(); editBalance(); };
@@ -1637,9 +1692,9 @@ const PMN = { 'TRC-20': '#E5483B', 'BEP-20': '#E8A13A', 'ERC-20': '#7B8CFF' };
 const PMB = { 'TRC-20': 'trx', 'BEP-20': 'bnb', 'ERC-20': 'eth' };
 const pmIco = (k, net) => '<i class="pmx"><svg viewBox="0 0 32 32" aria-hidden="true">' + PMG[k] + '</svg>' + (net && (window.BXCOIN || {})[PMB[net]] ? '<span class="pbad">' + window.BXCOIN[PMB[net]] + '</span>' : '') + '</i>';
 const PMS = [
-  ['Binance Pay', pmIco('bnb'), 10, 'pop epay crypto'], ['UPI', pmIco('upi'), 9, 'pop epay'], ['PhonePe', pmIco('pe'), 10, 'pop epay'], ['Paytm', pmIco('ptm'), 10, 'pop epay'],
-  ['USDT (BEP-20)', pmIco('usdt', 'BEP-20'), 10, 'pop crypto', 'BEP-20'], ['USDT (TRC-20)', pmIco('usdt', 'TRC-20'), 10, 'pop crypto', 'TRC-20'], ['UPI (Intent)', pmIco('upi2'), 9, 'pop epay'],
-  ['USDT (ERC-20)', pmIco('usdt', 'ERC-20'), 20, 'crypto', 'ERC-20'], ['USDC (BEP-20)', pmIco('usdc', 'BEP-20'), 10, 'crypto', 'BEP-20'], ['USDC (ERC-20)', pmIco('usdc', 'ERC-20'), 20, 'crypto', 'ERC-20']];
+  ['USDT (BEP-20)', pmIco('usdt', 'BEP-20'), 10, 'crypto', 'BEP-20'], ['USDT (TRC-20)', pmIco('usdt', 'TRC-20'), 10, 'crypto', 'TRC-20'],
+  ['USDT (ERC-20)', pmIco('usdt', 'ERC-20'), 20, 'crypto', 'ERC-20'], ['USDC (BEP-20)', pmIco('usdc', 'BEP-20'), 10, 'crypto', 'BEP-20'], ['USDC (ERC-20)', pmIco('usdc', 'ERC-20'), 20, 'crypto', 'ERC-20'],
+  ['Binance Pay', pmIco('bnb'), 10, 'crypto']];
 // licensed gateways the owner set up in the admin panel (only those for the member's country are returned)
 let PAYM = null;
 async function payMethods() { if (!session) return []; const r = await BXS.rpc('bx_pay_methods', { tok: session.token }).catch(() => null); PAYM = r && r.ok ? r.list : []; return PAYM; }
@@ -1653,7 +1708,7 @@ function openPayAmount(code, keep) {
     '<div class="gwchips">' + chips.map(v => '<button data-v="' + v + '">' + v.toLocaleString('en-US') + '</button>').join('') + '</div>' +
     '<button class="btnp" id="gwGo">Continue to payment</button><div class="kyc-err" id="gwE"></div>' +
     '<p class="mnote">You finish the payment on ' + esc(m.name) + '’s secure page. Your balance is updated automatically when they confirm it.</p>', 'more');
-  $('#gwChg').onclick = () => openDepList('pop');
+  $('#gwChg').onclick = () => openDepList('crypto');
   $('#sheetBody').querySelectorAll('.gwchips [data-v]').forEach(b => b.onclick = () => { $('#gwAm').value = b.dataset.v; });
   $('#gwGo').onclick = async () => {
     const v = parseAmt($('#gwAm').value) || 0, e = $('#gwE'); e.textContent = '';
@@ -1665,10 +1720,11 @@ function openPayAmount(code, keep) {
   };
 }
 function openDepList(tab) {
+  tab = 'crypto'; // crypto-only deposits
   if (!GW.loaded) { gwCheck().then(() => { if (!$('#sheet').hidden && /^Deposit/.test($('#sheetTitle').textContent)) openDepList(tab); }); }
   const minB = C().start >= 100000 ? 1000 : 10, live = x => GW.on && GW_ROW[x[0]] && gwA(GW_ROW[x[0]]);
-  if (PAYM === null) payMethods().then(() => { if (!$('#sheet').hidden && /^Deposit/.test($('#sheetTitle').textContent) && $('.pmtabs')) openDepList(tab); });
-  const pays = tab !== 'crypto' ? (PAYM || []) : [];
+  if (PAYM === null) payMethods().then(() => { if (!$('#sheet').hidden && /^Deposit/.test($('#sheetTitle').textContent) && $('.pmhead')) openDepList(tab); });
+  const pays = [];
   let rows = PMS.filter(x => x[3].split(' ').includes(tab)).sort((a, b) => !!live(b) - !!live(a));
   const last = st.lastPm && PMS.find(x => x[0] === st.lastPm && live(x)); if (last && tab === 'pop') rows = [last].concat(rows.filter(x => x !== last));
   const chip = n => n ? '<u class="pnet" style="--c:' + PMN[n] + '">' + n + '</u>' : '';
@@ -1676,10 +1732,10 @@ function openDepList(tab) {
     return a ? '<button data-gw="' + GW_ROW[x[0]] + '" class="pmr on' + (isLast ? ' last' : '') + '">' + x[1] + '<span><b>' + x[0].replace(/ \(.*/, '') + chip(x[4]) + '</b><small>' + (isLast ? '<i class="plast">Last used</i>' : 'Min. ' + a.min_dep + ' ' + tok(a) + ' · instant after confirmation') + '</small></span>' + (isLast ? '<em class="prep">Repeat</em>' : '<em class="pok">' + (isTest(GW.net) ? 'Testnet' : 'Available') + '</em><svg class="pchev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>') + '</button>'
       : '<button data-pm="' + x[0] + '" class="pmr">' + x[1] + '<span><b>' + x[0].replace(/ \((?!Intent).*/, '') + chip(x[4]) + '</b><small>Min. ' + money0(minB * x[2] / 10) + '</small></span><em class="psoon">Soon</em></button>'; };
   openSheet('Deposit',
-    '<div class="pmtabs">' + Object.keys(PM_T).map(k => '<button data-pt="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + PM_I[k] + PM_T[k] + '</button>').join('') + '</div>' +
+    '<div class="pmhead">' + PM_I.crypto + '<b>Crypto methods</b></div>' +
     (GW.on ? '' : '<div class="pmsoon">' + PM_I.info + '<span>Deposits are paused for maintenance. Please try again later.</span></div>') +
     (GW.on && isTest(GW.net) ? '<div class="pmsoon gwon">' + PM_I.info + '<span>Crypto deposits run on <b>test networks</b> right now (test coins only).</span></div>' : '') +
-    '<div class="grp">' + (tab === 'pop' ? 'POPULAR' : PM_T[tab].toUpperCase()) + ' · ' + (rows.length + pays.length) + '</div><div class="pml2">' + pays.map(m => '<button data-pay="' + esc(m.code) + '" class="pmr on">' + pmIco(m.logo) + '<span><b>' + esc(m.name) + '</b><small>Min. ' + (+m.min).toLocaleString('en-US') + ' ' + esc(m.cur) + ' · instant</small></span><em class="pok">Available</em><svg class="pchev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>').join('') + rows.map(row).join('') + '</div>' +
+    '<div class="grp">CRYPTO · ' + rows.length + '</div><div class="pml2">' + pays.map(m => '<button data-pay="' + esc(m.code) + '" class="pmr on">' + pmIco(m.logo) + '<span><b>' + esc(m.name) + '</b><small>Min. ' + (+m.min).toLocaleString('en-US') + ' ' + esc(m.cur) + ' · instant</small></span><em class="pok">Available</em><svg class="pchev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>').join('') + rows.map(row).join('') + '</div>' +
     '<p class="risk-note">Bintex never asks you to send money to a personal account or by private message.</p>', 'more');
   $('#sheetBody').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => openDepList(b.dataset.pt));
   $('#sheetBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => toast(b.dataset.pm + ' — coming soon', 'Use one of the available crypto methods for now', ''));
@@ -1708,7 +1764,7 @@ async function promoBox() {
 function openDeposit(step, m, amt) {
   const pre = C().start >= 100000 ? [10000, 25000, 50000, 100000] : [100, 250, 500, 1000];
   const ban = '<div class="depdemo">This payment method is not available yet. Use a crypto method from the deposit list.</div>';
-  if (!step) return openDepList('pop');
+  if (!step) return openDepList('crypto');
   const M = DEP_M.find(x => x.k === m);
   if (step === 2) {
     openSheet('Deposit · ' + M.n, ban + '<div class="grp">AMOUNT</div><div class="depa">' + pre.map(v => '<button data-da="' + v + '"' + (v === amt ? ' class="on"' : '') + '>' + money0(v) + '</button>').join('') + '</div>' +
@@ -1937,7 +1993,7 @@ function openProfile(into) {
     '<button class="pfdel" id="delAcc">Delete account</button></div></div></div>';
   if (into) into.innerHTML = html; else openSheet('Profile', html, 'profile');
   const root = into || $('#sheet');
-  root.querySelector('#avIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); const r = new FileReader(); r.onload = () => { img.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 160; const x = cv.getContext('2d'); const s0 = Math.min(img.width, img.height); x.drawImage(img, (img.width - s0) / 2, (img.height - s0) / 2, s0, s0, 0, 0, 160, 160); st.profile = Object.assign(pr, { avatar: cv.toDataURL('image/jpeg', .8) }); if (!save()) toast('Photo too large to save', '', 'loss'); else toast('Photo updated', '', 'win'); openProfile(into); }; img.src = r.result; }; r.readAsDataURL(f); };
+  root.querySelector('#avIn').onchange = e => { const f = e.target.files[0]; if (!f) return; const img = new Image(); const r = new FileReader(); r.onload = () => { img.onload = () => { const cv = document.createElement('canvas'); cv.width = cv.height = 160; const x = cv.getContext('2d'); const s0 = Math.min(img.width, img.height); x.drawImage(img, (img.width - s0) / 2, (img.height - s0) / 2, s0, s0, 0, 0, 160, 160); st.profile = Object.assign(pr, { avatar: cv.toDataURL('image/jpeg', .8) }); if (!save(1)) toast('Photo too large to save', '', 'loss'); else toast('Photo updated', '', 'win'); openProfile(into); }; img.src = r.result; }; r.readAsDataURL(f); };
   const nk = root.querySelector('#pfNick');
   const saveNick = () => { const v = nk.value.trim().slice(0, 24); if (!v || v === me.nick) return; me.nick = v; const u = LS.get('bintex_users', {}); if (u[session.email]) { u[session.email].nick = v; LS.set('bintex_users', u); } save(); toast('Display name saved', '', 'win'); };
   nk.onchange = saveNick; nk.onkeydown = e => { if (e.key === 'Enter') nk.blur(); };
@@ -2003,16 +2059,18 @@ function openMore() {
     dep: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 6a3 3 0 0 1 3-3h10v3H7a.5.5 0 0 0 0 1h13a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a4 4 0 0 1-4-4V7.5z"/><circle cx="17.5" cy="14" r="1.7" fill="#fff"/></svg>',
     wd: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M3 13v5a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-5"/></svg>',
     pay: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="4" width="20" height="16" rx="3"/><rect x="2" y="8" width="20" height="2.5" fill="#fff"/><rect x="5" y="14" width="6" height="2" rx="1" fill="#fff"/><rect x="14" y="14" width="4" height="2" rx="1" fill="#fff"/></svg>',
-    trades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/></svg>' };
+    trades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/></svg>',
+    acc: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></svg>' };
   const row = (id, label, sub, ic) => '<button class="mx" id="' + id + '"><span class="mxi">' + I[ic] + '</span><span class="mxt"><b>' + label + '</b><small>' + sub + '</small></span><svg class="mxc" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>';
   const nN = notices.filter(n => ntT(n) > st.readAt).length;
   openSheet('More <button class="mbell" id="mBell" aria-label="Notifications"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg>' + (nN ? '<i>' + nN + '</i>' : '') + '</button>',
-    '<div class="mxl">' + row('mAnalytics', 'Analytics', 'Win rate, profit and charts', 'analytics') + row('mTop', 'TOP', 'Best traders today', 'top') + row('mSignals', 'Signals', 'Ideas for the current pair', 'signals') + row('mWallet', 'Deposit &amp; withdrawal', 'Balance, payments and history', 'pay') + '</div>' +
+    '<div class="mxl">' + row('mAnalytics', 'Analytics', 'Win rate, profit and charts', 'analytics') + row('mTop', 'TOP', 'Best traders today', 'top') + row('mSignals', 'Signals', 'Ideas for the current pair', 'signals') + row('mWallet', 'Deposit &amp; withdrawal', 'Balance, payments and history', 'pay') + row('mPayH', 'Payment history', 'Deposits and withdrawals', 'dep') + row('mTrH', 'Trade history', 'All your closed trades', 'trades') + row('mAcc', 'Account', 'Profile, verification and security', 'acc') + '</div>' +
     '<div class="mxf"><button id="mSet">Settings</button><button id="mOut">Log out</button></div>' +
     '<button class="mxjoin" id="mJoin"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.6-.8L3 20.5l1.6-4.6A8 8 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg>Join us</button>', 'more');
   $('#mBell').onclick = openBell;
   $('#mAnalytics').onclick = () => openAccount('analytics'); $('#mTop').onclick = openTop; $('#mSignals').onclick = openSignals;
   $('#mWallet').onclick = () => isDesk() ? openAccount('payments') : openPayments();
+  $('#mPayH').onclick = () => openAccount('payments'); $('#mTrH').onclick = () => openAccount('trades'); $('#mAcc').onclick = () => openAccount('account');
   $('#mSet').onclick = openSettings; $('#mOut').onclick = logout; $('#mJoin').onclick = openJoin;
 }
 let socialLinks = null;
