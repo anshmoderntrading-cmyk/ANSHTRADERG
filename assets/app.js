@@ -828,29 +828,29 @@ const FILLED = ['rect', 'tri', 'gann', 'pr', 'dr', 'dpr', 'fibr', 'pch', 'djc', 
 let drag = null;
 const cw = chartEl.parentNode;
 const selD = () => draws().find(d => d.id === selDraw);
-function drawAt(x, y) {
-  let best = null, bd = 9;
+function drawAt(x, y, tol) {
+  let best = null, bd = tol || 9;
   draws().forEach(d => { const g = drawPx.get(d.id); if (!g) return; let dd = BXD.hit(g.segs, x, y);
     if (dd >= bd && FILLED.includes(d.k)) { const xs = g.px.map(p => p.x), ys = g.px.map(p => p.y); if (x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys)) dd = bd - .5; }
     if (dd < bd) { bd = dd; best = d; } });
   return best;
 }
-function handleAt(d, x, y) { const g = d && drawPx.get(d.id); return g ? g.px.findIndex(p => Math.hypot(p.x - x, p.y - y) < 10) : -1; }
+function handleAt(d, x, y, tol) { const g = d && drawPx.get(d.id); return g ? g.px.findIndex(p => Math.hypot(p.x - x, p.y - y) < (tol || 10)) : -1; }
 const relXY = e => { const r = chartEl.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 cw.addEventListener('pointerdown', e => {
   if (placing || e.button > 0 || e.target.closest('button,.dbar,.hint,.toolpanel,.rescard,.tpanel,.dpal')) return;
-  const [x, y] = relXY(e); const sel = selD();
-  const hi = handleAt(sel, x, y), d = hi >= 0 ? sel : drawAt(x, y);
+  const [x, y] = relXY(e); const sel = selD(), touch = e.pointerType !== 'mouse';
+  const hi = handleAt(sel, x, y, touch ? 24 : 10), d = hi >= 0 ? sel : drawAt(x, y, touch ? 20 : 9);
   if (!d) { if (selDraw) { selDraw = null; } return; }
   e.stopPropagation(); e.preventDefault(); selDraw = d.id;
   const p0 = ptFromEvent(e); if (d.lock || !p0) return;
   drag = { d, hi, p0, orig: d.pts.map(p => Object.assign({}, p)), moved: false };
   try { cw.setPointerCapture(e.pointerId); } catch (er) {}
 }, true);
-['mousedown', 'touchstart'].forEach(ev => cw.addEventListener(ev, e => { if (drag) e.stopPropagation(); }, { capture: true, passive: true }));
+['mousedown', 'touchstart', 'touchmove'].forEach(ev => cw.addEventListener(ev, e => { if (drag) { e.stopPropagation(); if (e.cancelable && ev !== 'mousedown') e.preventDefault(); } }, { capture: true, passive: false }));
 cw.addEventListener('pointermove', e => {
   if (drag) {
-    e.stopPropagation(); const pt = ptFromEvent(e); if (!pt) return;
+    e.stopPropagation(); if (e.cancelable) e.preventDefault(); const pt = ptFromEvent(e); if (!pt) return;
     const dt = pt.t - drag.p0.t, dp = pt.p - drag.p0.p; drag.moved = true;
     drag.d.pts = drag.orig.map((q, i) => drag.hi < 0 || drag.hi === i ? { t: q.t + dt, p: q.p + dp } : q);
     return;
@@ -2088,23 +2088,124 @@ async function openJoin() {
   set();
   try { const r = await BXS.get('bx_site?k=in.(tg,ig)&select=k,v'); socialLinks = {}; r.forEach(x => socialLinks[x.k] = x.v); set(); } catch (e) { set(); }
 }
-function openTradesPage() { openSheet('Trades', '<div class="grp">PENDING (' + st.pending.length + ')</div>' + (st.pending.length ? tradesHtml('pending') : '<p class="empty sm">No pending orders</p>') + '<div class="grp">TRADES</div>' + tradesHtml('trades'), 'more'); curView = 'more-trades'; }
 function openMarket() {
   const rows = () => PAIRS.slice().sort((a, b) => Math.abs(M[b.id].chg || 0) - Math.abs(M[a.id].chg || 0)).map(p => { const m = M[p.id]; return '<div class="prow" data-mk="' + p.id + '" role="button" tabindex="0">' + ico(p, 28) + '<span class="nm"><b>' + esc(p.name) + '</b><small>' + (isOtc(p) ? (otcOpen(p) ? 'OTC · simulated' : 'OTC · closed') : (p.src === 'binance' ? 'Binance' : 'Kraken') + ' · live') + '</small></span><span class="px"><b>' + fmtP(m.price, p.dp) + '</b><small class="' + ((m.chg || 0) >= 0 ? 'up' : 'dn') + '">' + (m.chg == null ? '' : (m.chg >= 0 ? '+' : '') + m.chg.toFixed(2) + '% 24h') + '</small></span></div>'; }).join('');
   openSheet('Market', '<p class="mnote">Live prices, biggest moves first. Tap to open the chart.</p><div id="mkl">' + rows() + '</div>', 'more');
   $('#mkl').onclick = e => { const r = e.target.closest('[data-mk]'); if (r) { st.pair = r.dataset.mk; save(); closeSheet(); loadPair(); } };
   clearInterval(openMarket.t); openMarket.t = setInterval(() => { if ($('#sheet').hidden || !$('#mkl')) return clearInterval(openMarket.t); $('#mkl').innerHTML = rows(); }, 2000);
 }
+// ---------- analytics + trade history (mobile sheets) ----------
+const AN = { acct: null, per: 'week', tper: 'all', f: 'all' };
+const tradesOf = a => (a === st.acct ? st.trades : (st.other && st.other.trades) || []).filter(Boolean);
+const curOf = a => a === st.acct ? st.cur : (st.other.cur || st.cur);
+const plOf = t => t.status === 'win' ? +t.profit || 0 : t.status === 'loss' ? -(+t.amt || 0) : 0;
+const PERS = [['today', 'Today'], ['yday', 'Yesterday'], ['week', '7 days'], ['month', '30 days'], ['all', 'All time']];
+function perRange(k) {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), now = Date.now();
+  if (k === 'today') return [t0, now, 'h']; if (k === 'yday') return [t0 - 864e5, t0, 'h'];
+  if (k === 'week') return [t0 - 6 * 864e5, now, 'd']; if (k === 'month') return [t0 - 29 * 864e5, now, 'd'];
+  return [0, now, 'd'];
+}
+function acctSeg(id, a) { return '<div class="anseg" id="' + id + '"><button data-a="live" class="' + (a === 'live' ? 'on' : '') + '"><i class="dotl"></i>Live</button><button data-a="demo" class="' + (a === 'demo' ? 'on' : '') + '"><i class="dotd"></i>Demo</button></div>'; }
+function perChips(id, k) { return '<div class="anchips" id="' + id + '">' + PERS.map(([v, l]) => '<button data-p="' + v + '" class="' + (v === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>'; }
+// cumulative P/L line with a tap/hover readout
+function plLine(pts, cur) {
+  const W = 320, H = 150, pl = 8, pr = 8, pt = 14, pb = 22;
+  if (!pts.length) return '';
+  const ys = pts.map(p => p.v), mn = Math.min(0, ...ys), mx = Math.max(0, ...ys), rg = mx - mn || 1;
+  const X = i => pl + (pts.length < 2 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (pts.length - 1)), Y = v => pt + (mx - v) / rg * (H - pt - pb);
+  const last = ys[ys.length - 1], col = last >= 0 ? '#19B35A' : '#E5483B';
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
+  const area = d + ' L' + X(pts.length - 1).toFixed(1) + ' ' + Y(0).toFixed(1) + ' L' + X(0).toFixed(1) + ' ' + Y(0).toFixed(1) + ' Z';
+  const lab = [0, Math.floor((pts.length - 1) / 2), pts.length - 1].filter((v, i, a) => a.indexOf(v) === i);
+  return '<div class="anchart" data-pts="' + esc(JSON.stringify(pts.map(p => [p.l, Math.round(p.v * 100) / 100]))) + '" data-cur="' + cur + '"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+    '<defs><linearGradient id="anG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + col + '" stop-opacity=".28"/><stop offset="1" stop-color="' + col + '" stop-opacity="0"/></linearGradient></defs>' +
+    '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" class="an0"/>' +
+    '<path d="' + area + '" fill="url(#anG)"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+    '<line class="anx" x1="0" x2="0" y1="' + pt + '" y2="' + (H - pb) + '" style="display:none"/></svg>' +
+    '<div class="anxl">' + lab.map(i => '<span style="left:' + (X(i) / W * 100).toFixed(1) + '%">' + esc(pts[i].l) + '</span>').join('') + '</div><div class="antip" hidden></div></div>';
+}
+function bindChart(root) {
+  root.querySelectorAll('.anchart').forEach(c => {
+    const pts = JSON.parse(c.dataset.pts), cur = c.dataset.cur, svg = c.querySelector('svg'), ln = c.querySelector('.anx'), tip = c.querySelector('.antip');
+    const show = e => { const r = svg.getBoundingClientRect(); const fx = (e.clientX - r.left) / r.width; const i = Math.max(0, Math.min(pts.length - 1, Math.round((fx * 320 - 8) / (304 / Math.max(1, pts.length - 1)))));
+      const x = pts.length < 2 ? 160 : 8 + i * 304 / (pts.length - 1); ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.style.display = '';
+      tip.hidden = false; tip.innerHTML = '<small>' + esc(pts[i][0]) + '</small><b class="' + (pts[i][1] >= 0 ? 'up' : 'dn') + '">' + (pts[i][1] > 0 ? '+' : '') + money(pts[i][1], cur) + '</b>'; tip.style.left = Math.min(78, Math.max(4, x / 320 * 100 - 10)) + '%'; };
+    const hide = () => { ln.style.display = 'none'; tip.hidden = true; };
+    c.addEventListener('pointermove', show); c.addEventListener('pointerdown', show); c.addEventListener('pointerleave', hide);
+  });
+}
+function donut(rows, cur) {
+  const tot = rows.reduce((a, r) => a + r.n, 0) || 1, R = 15.9155; let off = 0;
+  const seg = rows.map((r, i) => { const f = r.n / tot * 100, gap = rows.length > 1 ? .9 : 0; const s = '<circle r="' + R + '" cx="21" cy="21" fill="none" stroke="' + r.c + '" stroke-width="5.4" stroke-dasharray="' + Math.max(0, f - gap).toFixed(2) + ' ' + (100 - Math.max(0, f - gap)).toFixed(2) + '" stroke-dashoffset="' + (25 - off).toFixed(2) + '"/>'; off += f; return s; }).join('');
+  return '<div class="andon"><svg viewBox="0 0 42 42">' + seg + '<text x="21" y="20.5" text-anchor="middle" class="dn1">' + tot + '</text><text x="21" y="26" text-anchor="middle" class="dn2">trades</text></svg><div class="anleg">' +
+    rows.map(r => '<div><i style="background:' + r.c + '"></i><span>' + esc(r.name) + '</span><em>' + Math.round(r.n / tot * 100) + '%</em><b class="' + (r.pl >= 0 ? 'up' : 'dn') + '">' + (r.pl > 0 ? '+' : '') + money(r.pl, cur) + '</b></div>').join('') + '</div></div>';
+}
 function openAnalytics() {
-  const s = stats();
-  const days = []; for (let i = 6; i >= 0; i--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i); const e = d.getTime() + 864e5; days.push({ l: d.toLocaleDateString('en-GB', { weekday: 'short' }), v: s.done.filter(t => t.closeT >= d.getTime() && t.closeT < e).reduce((x, t) => x + (t.profit || 0), 0) }); }
-  const mx = Math.max(1, ...days.map(d => Math.abs(d.v)));
-  const bars = '<svg viewBox="0 0 280 120" class="pl"><line x1="0" y1="60" x2="280" y2="60" stroke="currentColor" opacity=".2"/>' + days.map((d, i) => { const h = Math.abs(d.v) / mx * 52; const x = 12 + i * 38; return '<rect x="' + x + '" y="' + (d.v >= 0 ? 60 - h : 60) + '" width="24" height="' + Math.max(1, h) + '" rx="3" fill="' + (d.v >= 0 ? '#19B35A' : '#E5483B') + '"/><text x="' + (x + 12) + '" y="116" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">' + d.l + '</text>'; }).join('') + '</svg>';
-  const top = Object.entries(s.byPair).sort((a, b) => b[1].n - a[1].n).slice(0, 5);
-  openSheet('Analytics', '<div class="stats"><div><b>' + s.done.length + '</b><span>Trades</span></div><div><b>' + s.rate + '%</b><span>Win rate</span></div><div><b class="' + (s.pl >= 0 ? 'up' : 'dn') + '">' + money(s.pl) + '</b><span>Profit</span></div></div>' +
-    '<div class="stats"><div><b>' + s.wins + '</b><span>Wins</span></div><div><b>' + s.losses + '</b><span>Losses</span></div><div><b>' + s.best + '</b><span>Best streak</span></div></div>' +
-    '<div class="grp">PROFIT, LAST 7 DAYS</div><div class="card">' + bars + '</div>' +
-    '<div class="grp">MOST TRADED</div>' + (top.length ? top.map(([id, v]) => '<div class="li">' + ico(P[id] || PAIRS[0], 22) + '<span>' + esc((P[id] || {}).name || id) + ' · ' + v.n + '</span><b class="' + (v.pl >= 0 ? 'up' : 'dn') + '">' + money(v.pl) + '</b></div>').join('') : '<p class="empty sm">No trades yet</p>'), 'more');
+  const a = AN.acct = AN.acct || st.acct, cur = curOf(a), [from, to, unit] = perRange(AN.per);
+  const done = tradesOf(a).filter(t => t.status && t.status !== 'open' && t.closeT >= from && t.closeT < to + 1).sort((x, y) => x.closeT - y.closeT);
+  const n = done.length, wins = done.filter(t => t.status === 'win').length, losses = done.filter(t => t.status === 'loss').length;
+  const net = done.reduce((s, t) => s + plOf(t), 0), turn = done.reduce((s, t) => s + (+t.amt || 0), 0);
+  const amts = done.map(t => +t.amt || 0), best = done.reduce((m, t) => Math.max(m, plOf(t)), 0), worst = done.reduce((m, t) => Math.min(m, plOf(t)), 0);
+  let sk = 0, bs = 0; done.forEach(t => { if (t.status === 'win') { sk++; bs = Math.max(bs, sk); } else if (t.status === 'loss') sk = 0; });
+  const rate = n ? Math.round(wins / n * 100) : 0;
+  // buckets for the line
+  const pts = []; let acc = 0;
+  if (n) {
+    const start = AN.per === 'all' ? new Date(done[0].closeT).setHours(0, 0, 0, 0) : from, step = unit === 'h' ? 36e5 : 864e5;
+    let cnt = Math.max(1, Math.ceil((to - start) / step)); const grp = Math.max(1, Math.ceil(cnt / 60)); cnt = Math.ceil(cnt / grp);
+    let j = 0;
+    for (let i = 0; i < cnt; i++) { const e = start + (i + 1) * step * grp; while (j < n && done[j].closeT < e) acc += plOf(done[j++]);
+      const dt = new Date(start + i * step * grp); pts.push({ l: unit === 'h' ? String(dt.getHours()).padStart(2, '0') + ':00' : dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), v: acc }); }
+  }
+  const byP = {}; done.forEach(t => { const b = byP[t.pair] = byP[t.pair] || { n: 0, pl: 0 }; b.n++; b.pl += plOf(t); });
+  const ranked = Object.entries(byP).sort((x, y) => y[1].n - x[1].n);
+  const rows = ranked.slice(0, 5).map(([id, v], i) => ({ name: ((P[id] || {}).name || id.replace('_OTC', ' (OTC)')), n: v.n, pl: v.pl, c: SERIES[i] }));
+  if (ranked.length > 5) { const rest = ranked.slice(5); rows.push({ name: 'Other', n: rest.reduce((s, r) => s + r[1].n, 0), pl: rest.reduce((s, r) => s + r[1].pl, 0), c: OTHER }); }
+  const kv = (l, v, cls) => '<div class="ankv"><span>' + l + '</span><b class="' + (cls || '') + '">' + v + '</b></div>';
+  const ring = '<svg viewBox="0 0 44 44" class="anring"><circle cx="22" cy="22" r="18" class="rb"/><circle cx="22" cy="22" r="18" class="rf" stroke-dasharray="' + (rate / 100 * 113.1).toFixed(1) + ' 113.1" transform="rotate(-90 22 22)"/></svg>';
+  openSheet('Analytics',
+    '<div class="antop">' + acctSeg('anA', a) + '</div>' + perChips('anP', AN.per) +
+    '<div class="anhero ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '"><div class="anh1"><small>Net result · ' + (a === 'live' ? 'Live' : 'Demo') + '</small><b>' + (net > 0 ? '+' : '') + money(net, cur) + '</b><span>' + n + ' trades · turnover ' + money(turn, cur) + '</span></div>' +
+    '<div class="anh2">' + ring + '<div><b>' + rate + '%</b><small>win rate</small></div></div></div>' +
+    '<div class="anwl"><div class="w"><b>' + wins + '</b><span>Profitable</span></div><div class="l"><b>' + losses + '</b><span>Lost</span></div><div><b>' + (n - wins - losses) + '</b><span>Refund</span></div><div><b>' + bs + '</b><span>Best streak</span></div></div>' +
+    '<div class="ancard"><h5>Result over time</h5>' + (n ? plLine(pts, cur) : '<p class="anempty">No closed trades in this period</p>') + '</div>' +
+    '<div class="ancard"><h5>Trade details</h5>' + kv('Average result per trade', n ? (net / n > 0 ? '+' : '') + money(net / n, cur) : '—', net >= 0 ? 'up' : 'dn') + kv('Average investment', n ? money(turn / n, cur) : '—') + kv('Smallest trade', n ? money(Math.min(...amts), cur) : '—') + kv('Largest trade', n ? money(Math.max(...amts), cur) : '—') + kv('Best trade', n ? '+' + money(best, cur) : '—', 'up') + kv('Worst trade', n ? money(worst, cur) : '—', worst < 0 ? 'dn' : '') + '</div>' +
+    '<div class="ancard"><h5>Instruments you traded</h5>' + (rows.length ? donut(rows, cur) : '<p class="anempty">No trades yet</p>') + '</div>', 'more');
+  const B = $('#sheetBody');
+  B.querySelector('#anA').onclick = e => { const x = e.target.closest('[data-a]'); if (x) { AN.acct = x.dataset.a; openAnalytics(); } };
+  B.querySelector('#anP').onclick = e => { const x = e.target.closest('[data-p]'); if (x) { AN.per = x.dataset.p; openAnalytics(); } };
+  bindChart(B);
+}
+function openTradesPage() {
+  const a = AN.acct = AN.acct || st.acct, cur = curOf(a), [from, to] = perRange(AN.tper);
+  const all = tradesOf(a), open = all.filter(t => t.status === 'open');
+  const closed = all.filter(t => t.status && t.status !== 'open' && t.closeT >= from && t.closeT < to + 1);
+  const list = AN.f === 'open' ? open : AN.f === 'win' ? closed.filter(t => t.status === 'win') : AN.f === 'loss' ? closed.filter(t => t.status === 'loss') : open.concat(closed);
+  const net = closed.reduce((s, t) => s + plOf(t), 0), wins = closed.filter(t => t.status === 'win').length;
+  const F = [['all', 'All'], ['open', 'Open · ' + open.length], ['win', 'Profit'], ['loss', 'Loss']];
+  const dfull = t => new Date(t).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  let day = '', html = '';
+  list.slice(0, 200).forEach(t => {
+    const p = P[t.pair] || { name: t.pair.replace('_OTC', ' (OTC)'), dp: 5, ico: ['#888', '?'] }, c = t.cur || cur, o = t.status === 'open';
+    const d = new Date(o ? t.openT : t.closeT).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+    const dk = o ? 'run' : d; if (dk !== day) { day = dk; html += '<div class="thday">' + (o ? 'Running now' : d) + '</div>'; }
+    const v = plOf(t), res = o ? '<em class="thrun">' + ms_(Math.max(0, (t.closeT - Date.now()) / 1000)) + '</em>' : '<b class="' + (v > 0 ? 'up' : v < 0 ? 'dn' : '') + '">' + (v > 0 ? '+' : '') + money(v, c) + '</b>';
+    html += '<details class="thc ' + (o ? 'run' : t.status) + '"><summary>' + ico(p, 26) + '<span class="thn"><b>' + esc(p.name.replace(/ \(OTC\)$/, '')) + (/_OTC$/.test(t.pair) ? '<i class="potc">OTC</i>' : '') + '</b><small><i class="thd ' + (t.dir === 'up' ? 'up' : 'dn') + '">' + (t.dir === 'up' ? '▲ Buy' : '▼ Sell') + '</i> ' + money(t.amt, c) + ' · ' + hms((t.closeT - t.openT) / 1000) + '</small></span><span class="thr">' + res + '<small>' + (t.pay ? t.pay + '%' : '') + '</small></span></summary>' +
+      '<div class="thx"><div><span>Open price</span><b>' + fmtP(t.open, p.dp) + '</b><small>' + dfull(t.openT) + '</small></div><div><span>Close price</span><b>' + (t.close != null ? fmtP(t.close, p.dp) : '—') + '</b><small>' + dfull(t.closeT) + '</small></div>' +
+      '<div><span>Investment</span><b>' + money(t.amt, c) + '</b></div><div><span>Payout</span><b>' + (t.pay ? t.pay + '%' : '—') + '</b></div>' + (t.sid ? '<div class="w"><span>Trade ID</span><b class="mono">#' + esc(t.sid) + '</b></div>' : '') + '</div></details>';
+  });
+  openSheet('Trades',
+    '<div class="antop">' + acctSeg('thA', a) + '</div>' + perChips('thP', AN.tper) +
+    '<div class="thsum"><div><small>Closed</small><b>' + closed.length + '</b></div><div><small>Profitable</small><b>' + wins + '</b></div><div><small>Net result</small><b class="' + (net > 0 ? 'up' : net < 0 ? 'dn' : '') + '">' + (net > 0 ? '+' : '') + money(net, cur) + '</b></div></div>' +
+    '<div class="thf" id="thF">' + F.map(([k, l]) => '<button data-f="' + k + '" class="' + (k === AN.f ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    (a === st.acct && st.pending.length ? '<div class="thday">Pending orders · ' + st.pending.length + '</div>' + tradesHtml('pending') : '') +
+    (html || '<div class="anempty big"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4h4M12 8v4.5l3 2"/></svg><b>No trades here</b><span>Try another period or account.</span></div>'), 'more');
+  curView = 'more-trades';
+  const B = $('#sheetBody');
+  B.querySelector('#thA').onclick = e => { const x = e.target.closest('[data-a]'); if (x) { AN.acct = x.dataset.a; openTradesPage(); } };
+  B.querySelector('#thP').onclick = e => { const x = e.target.closest('[data-p]'); if (x) { AN.tper = x.dataset.p; openTradesPage(); } };
+  B.querySelector('#thF').onclick = e => { const x = e.target.closest('[data-f]'); if (x) { AN.f = x.dataset.f; openTradesPage(); } };
 }
 
 // ---------- own USDT (TRC-20) gateway: each member gets a personal deposit address; withdrawals are paid by staff ----------

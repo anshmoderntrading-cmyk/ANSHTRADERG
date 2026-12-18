@@ -7,7 +7,12 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.content.ContentValues;
+import android.os.Build;
+import android.provider.MediaStore;
 import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -21,6 +26,9 @@ public class MainActivity extends Activity {
     private static final String START = "https://" + HOST + "/login.html";
     private WebView web;
     private ProgressBar bar;
+    private static final int PICK = 41;
+    private ValueCallback<Uri[]> pickCb;
+    private Uri camUri;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -66,7 +74,54 @@ public class MainActivity extends Activity {
             }
         });
 
+        // photo upload (profile picture, chart background, identity documents)
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (pickCb != null) pickCb.onReceiveValue(null);
+                pickCb = cb; camUri = null;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("image/*");
+                pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[] { "image/jpeg", "image/png", "image/webp" });
+                Intent chooser = Intent.createChooser(pick, "Choose photo");
+                if (Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        ContentValues cv = new ContentValues();
+                        cv.put(MediaStore.Images.Media.DISPLAY_NAME, "bintex_" + System.currentTimeMillis() + ".jpg");
+                        cv.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                        camUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+                        if (camUri != null) {
+                            Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                            cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+                            cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                            chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[] { cam });
+                        }
+                    } catch (Exception ignored) { camUri = null; }
+                }
+                try { startActivityForResult(chooser, PICK); }
+                catch (Exception e) { pickCb = null; cb.onReceiveValue(null); return false; }
+                return true;
+            }
+        });
+
         if (state != null) web.restoreState(state); else web.loadUrl(START);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK || pickCb == null) return;
+        Uri[] out = null;
+        if (res == RESULT_OK) {
+            if (data != null && data.getData() != null) out = new Uri[] { data.getData() };
+            else if (data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0) out = new Uri[] { data.getClipData().getItemAt(0).getUri() };
+            else if (camUri != null) out = new Uri[] { camUri };
+        } else if (camUri != null) {
+            try { getContentResolver().delete(camUri, null, null); } catch (Exception ignored) { }
+        }
+        pickCb.onReceiveValue(out);
+        pickCb = null;
     }
 
     @Override
