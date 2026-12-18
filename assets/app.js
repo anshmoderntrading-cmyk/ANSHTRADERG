@@ -738,14 +738,19 @@ const drawPrim = {
   detached() { drawPrim.req = null; },
   updateAllViews() {},
   paneViews() { return [drawPrim.view]; },
-  view: { zOrder: () => 'top', renderer: () => ({ draw(target) { target.useMediaCoordinateSpace(({ context, mediaSize }) => { try { paintDrawings(context, mediaSize.width, mediaSize.height); } catch (e) {} }); } }) },
+  view: { zOrder: () => 'top', renderer: () => ({ draw(target) { target.useMediaCoordinateSpace(({ context, mediaSize }) => { try { paintDrawings(context, mediaSize.width, mediaSize.height); } catch (e) {} try { context.save(); paintOv(context, mediaSize.width, mediaSize.height); } catch (e) {} finally { context.restore(); } try { } catch (e) {} }); } }) },
 };
 let tradeFx = null;
+// the trade overlay is painted inside the chart (drawPrim) so entries, lines and labels move in the same frame as the candles
+let ovClear = false;
 function drawOv() {
-  const dpr = sizeOv(); const ctx = octx;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, ov.width, ov.height);
-  if (!series || !base.length) return;
+  if (drawPrim.req) { if (!ovClear) { const dpr = sizeOv(); octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, ov.width, ov.height); ovClear = true; } drawPrim.req(); return; }
+  const dpr = sizeOv(); octx.setTransform(dpr, 0, 0, dpr, 0, 0); octx.clearRect(0, 0, ov.width, ov.height); ovClear = false;
   let W, H0; try { W = chart.timeScale().width(); H0 = chart.paneSize(0).height; } catch (e) { return; }
+  paintOv(octx, W, H0);
+}
+function paintOv(ctx, W, H0) {
+  if (!series || !base.length) return;
   const dark = st.theme === 'dark', muted = dark ? 'rgba(160,175,220,.75)' : 'rgba(120,128,150,.8)';
   const p = P[st.pair], fP = v => fmtP(v, p.dp), now = Date.now();
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H0); ctx.clip();
@@ -758,7 +763,7 @@ function drawOv() {
   const env = { W, H: H0, tf: st.tf, fmtP: fP, fmtT: t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), placing: false };
   const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });
   // drawings are painted inside the chart itself (drawPrim) so they move in the same frame as the candles; only ask for a repaint when they change
-  { let sig = ''; try { sig = JSON.stringify([draws(), selDraw, placing && [placing.k, placing.pts, placing.hover]]); } catch (e) {} if (sig !== drawSig) { drawSig = sig; if (drawPrim.req) drawPrim.req(); } }
+  // (drawings and this overlay are repainted by the 33 ms loop through drawPrim.req)
   // open trades on this pair: light zone on the winning side of the latest entry, flash on entry, exact entry badge
   const opn = st.trades.filter(t => t.status === 'open' && t.pair === st.pair);
   const lt = opn[0], ly0 = lt ? yOf(lt.open) : null;
@@ -2802,5 +2807,5 @@ if (!st.tour) setTimeout(() => startTour(0), 1200);
   }, { passive: true });
   b.addEventListener('click', e => { if (sw) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 })();
-if (location.protocol === 'file:') window.__bxt = { popRes, showResult, last: () => base[base.length - 1], get pair() { return st.pair; } }; // local testing only
+if (location.protocol === 'file:') window.__bxt = { popRes, showResult, st, last: () => base[base.length - 1], get pair() { return st.pair; } }; // local testing only
 })();
