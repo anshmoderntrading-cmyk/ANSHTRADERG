@@ -101,8 +101,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/otc.js?v=202612180714"></script>
-<script src="assets/vendor/qrcode.js?v=202612180714"></script>
+<script src="assets/otc.js?v=202612180830"></script>
+<script src="assets/vendor/qrcode.js?v=202612180830"></script>
 <script>
 (function () {
 'use strict';
@@ -183,7 +183,7 @@ function card(p) {
 let view = 'otc', memT = 0;
 function dash() {
   app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><small style="color:var(--muted)">' + esc(me ? me.name + ' · ' + me.role : '') + (me && !me.totp ? ' · <b style="color:var(--orange)">2FA off</b>' : '') + '</small><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="kyc">KYC <i id="kycN" class="bdg" hidden></i></button><button data-v="gw">Crypto <i id="wdN" class="bdg" hidden></i></button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="kyc">KYC <i id="kycN" class="bdg" hidden></i></button><button data-v="gw">Crypto <i id="wdN" class="bdg" hidden></i></button><button data-v="pay">Gateways</button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
   document.getElementById('out').onclick = async () => { const c = cred; sessionStorage.removeItem(CRED); cred = null; me = null; clearInterval(memT); if (c) O.rpc('bx_admin_logout', c).catch(() => {}); start(); };
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
   showView(); depBadge(); setInterval(depBadge, 30000); kycBadge(); setInterval(kycBadge, 60000); wdBadge(); setInterval(wdBadge, 60000);
@@ -191,7 +191,7 @@ function dash() {
 function showView() {
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   clearInterval(tickT); clearInterval(memT);
-  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else if (view === 'kyc') kycView(); else if (view === 'gw') gwView(); else rulesView();
+  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else if (view === 'kyc') kycView(); else if (view === 'gw') gwView(); else if (view === 'pay') payView(); else rulesView();
 }
 function otcView() {
   document.getElementById('body').innerHTML = '<div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
@@ -607,6 +607,72 @@ const isT = n => n === 'nile' || /-test$/.test(n);
 const usd6 = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' USDT';
 let gwF = 'pending';
 async function wdBadge() { const r = await call('bx_admin_gw', { u: cred && cred.u, p: cred && cred.p }); const b = document.getElementById('wdN'); if (!b || !r || !r.ok) return; b.textContent = r.counts.pending; b.hidden = !r.counts.pending; }
+// ---------- payment gateways (licensed providers, set up without code) ----------
+let payD = null, payEd = null;
+const PAYLOGO = { card: 'Card', bank: 'Bank', wallet: 'Wallet', qr: 'QR' };
+const PAYSIGN = [['none', 'No signature'], ['md5_sorted', 'MD5 of sorted params + suffix'], ['sha256_sorted', 'SHA-256 of sorted params + suffix'], ['hmac_sha256_sorted', 'HMAC-SHA256 of sorted params'], ['hmac_sha256_body', 'HMAC-SHA256 of raw body (header)'], ['hmac_sha512_body', 'HMAC-SHA512 of raw body (header)']];
+const payBlank = () => ({ code: '', name: '', logo: 'card', enabled: false, countries: [], cur: 'USD', min_amt: 10, max_amt: 10000, sort: 100, cfg: { create_url: 'https://', http_method: 'POST', body_format: 'json', headers: { Authorization: 'Bearer {{secret:api_key}}' }, body: { order_id: '{{order_id}}', amount: '{{amount}}', currency: '{{currency}}', notify_url: '{{notify_url}}', return_url: '{{return_url}}' }, sign: { mode: 'none' }, resp: { pay_url: 'data.pay_url', ext_id: 'data.id', ok_path: '', ok_value: '', err_path: 'message' }, webhook: { order_path: 'order_id', status_path: 'status', status_ok: 'success,paid', status_fail: 'failed,cancelled,expired', amount_path: 'amount', amount_div: 1, ext_path: 'id', reply: 'success', sign: { mode: 'hmac_sha256_body', header: 'X-Signature', secret: 'webhook_secret' } } }, secret_names: [] });
+function payView() { document.getElementById('body').innerHTML = '<div id="payB">Loading…</div>'; payLoad(); }
+async function payLoad() {
+  const r = await call('bx_admin_pay', { u: cred.u, p: cred.p }), box = document.getElementById('payB'); if (!box) return;
+  if (!r.ok) return box.textContent = r.error; payD = r;
+  const owner = r.owner, OST = { new: 'starting', pending: 'waiting', paid: 'paid', failed: 'failed', expired: 'expired' };
+  box.innerHTML = '<div class="note">Connect a <b>licensed payment provider</b> for the countries you serve: fill in its API details from the provider\'s documentation, save the keys, then turn it on. Members only see a gateway if their country is in its list. <b>India cannot be added</b>: real-money trading deposits from Indian residents are not permitted (RBI/FEMA). Only the owner can change gateways and keys.</div>' +
+    '<div style="' + secCard + '"><div style="display:flex;justify-content:space-between;align-items:center"><b>Gateways</b>' + (owner ? '<button class="btn sm" id="pyNew">+ Add gateway</button>' : '') + '</div>' +
+    (r.list.length ? r.list.map(g => '<div class="li2"><span><b>' + esc(g.name) + '</b> · ' + esc(g.code) + ' <span class="pill' + (g.enabled ? ' on2' : '') + '">' + (g.enabled ? 'ON' : 'OFF') + '</span></span><small>' + esc(g.cur) + ' ' + g.min_amt + '–' + g.max_amt + ' · ' + (g.countries.length ? esc(g.countries.join(', ')) : 'no countries') + (owner ? ' · <a href="#" data-ped="' + esc(g.code) + '">Edit</a>' : '') + '</small></div>').join('') : '<p class="muted">No gateways yet.</p>') + '</div>' +
+    '<div id="pyEd"></div>' +
+    '<div style="' + secCard + '"><b>Latest gateway payments</b>' + (r.orders.length ? '<div class="mtab">' + r.orders.map(o => '<div class="li2"><span>G' + o.id + ' · ' + mon(o.amount, o.cur) + ' · ' + esc(o.provider) + ' · ' + esc(o.email) + '</span><small class="' + (o.status === 'paid' ? 'up' : o.status === 'failed' ? 'dn' : '') + '">' + OST[o.status] + (o.ext_id ? ' · ' + esc(o.ext_id) : '') + (o.note ? ' · ' + esc(o.note) : '') + ' · ' + dt(o.created_at) + '</small></div>').join('') + '</div>' : '<p class="muted">None yet.</p>') + '</div>';
+  const nb = document.getElementById('pyNew'); if (nb) nb.onclick = () => payEdit(payBlank());
+  box.querySelectorAll('[data-ped]').forEach(a => a.onclick = e => { e.preventDefault(); payEdit(JSON.parse(JSON.stringify(r.list.find(g => g.code === a.dataset.ped)))); });
+  if (payEd) { const g = r.list.find(x => x.code === payEd); if (g) payEdit(JSON.parse(JSON.stringify(g))); }
+}
+function payEdit(g) {
+  const c = g.cfg || {}, w = c.webhook || {}, rs = c.resp || {}, sg = c.sign || {}, ws = w.sign || {}, isNew = !g.code;
+  const f = (id, l, v, ph) => '<label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">' + l + '<input id="' + id + '" value="' + esc(v == null ? '' : String(v)) + '" placeholder="' + esc(ph || '') + '" style="' + pIn + '"></label>';
+  const ta = (id, l, v) => '<label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">' + l + '<textarea id="' + id + '" rows="5" style="' + pIn + ';font-family:monospace;font-size:12.5px">' + esc(JSON.stringify(v || {}, null, 2)) + '</textarea></label>';
+  const sel = (id, l, opts, v) => '<label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">' + l + '<select id="' + id + '" style="' + pIn + '">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>';
+  const g2 = x => '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' + x + '</div>';
+  const hook = 'https://zwnqdyvwyqixmyhejxdo.supabase.co/functions/v1/bx-pay?a=hook&p=' + (g.code || 'CODE');
+  document.getElementById('pyEd').innerHTML = '<div style="' + secCard + ';border:1px solid var(--blue)"><b>' + (isNew ? 'New gateway' : 'Edit ' + esc(g.name)) + '</b>' +
+    g2(f('pyName', 'Name members see', g.name, 'e.g. Card / bank') + f('pyCode', 'Code (small letters, fixed)', g.code, 'mypay') + sel('pyLogo', 'Icon', Object.entries(PAYLOGO), g.logo) + sel('pyOn', 'Status', [['0', 'Off'], ['1', 'On']], g.enabled ? '1' : '0')) +
+    g2(f('pyCur', 'Currency', g.cur, 'USD') + f('pyMin', 'Minimum', g.min_amt) + f('pyMax', 'Maximum', g.max_amt) + f('pySort', 'Order in list', g.sort)) +
+    f('pyCc', 'Countries (2-letter codes, comma separated)', (g.countries || []).join(', '), 'AE, BD, NG') +
+    '<b style="margin-top:6px">1. Create payment request</b>' +
+    g2(f('pyUrl', 'API URL (create payment)', c.create_url) + sel('pyMeth', 'Method', [['POST', 'POST'], ['GET', 'GET']], c.http_method || 'POST') + sel('pyFmt', 'Body format', [['json', 'JSON'], ['form', 'Form (x-www-form-urlencoded)']], c.body_format || 'json')) +
+    g2(ta('pyHdr', 'Headers (JSON)', c.headers) + ta('pyBody', 'Body (JSON template)', c.body)) +
+    g2(sel('pySm', 'Request signature', PAYSIGN, sg.mode || 'none') + f('pySf', 'Signature field / header', sg.field || sg.header || '', 'sign') + f('pySk', 'Key name used for signing', sg.secret || '', 'key') + f('pySx', 'Suffix (sorted modes)', sg.suffix == null ? '' : sg.suffix, '&key={{secret:key}}')) +
+    '<b style="margin-top:6px">2. Reading the answer</b>' +
+    g2(f('pyRu', 'Path to pay link', rs.pay_url, 'data.pay_url') + f('pyRi', 'Path to gateway payment ID', rs.ext_id, 'data.id') + f('pyRo', 'Success check path (optional)', rs.ok_path, 'code') + f('pyRv', 'Success check value', rs.ok_value, '0') + f('pyRe', 'Path to error message', rs.err_path, 'message')) +
+    '<b style="margin-top:6px">3. Callback (webhook)</b><div class="muted" style="font-size:12.5px">Give this URL to the provider as the notify / webhook URL: <code style="user-select:all;word-break:break-all">' + esc(hook) + '</code></div>' +
+    g2(f('pyWo', 'Path to our order ID', w.order_path, 'order_id') + f('pyWs', 'Path to status', w.status_path, 'status') + f('pyWk', 'Success values', w.status_ok, 'success,paid') + f('pyWf', 'Failed values', w.status_fail, 'failed,cancelled') + f('pyWa', 'Path to amount', w.amount_path, 'amount') + f('pyWd', 'Amount divider (100 if in cents/paise)', w.amount_div || 1) + f('pyWe', 'Path to gateway payment ID', w.ext_path, 'id') + f('pyWr', 'Reply text', w.reply, 'success')) +
+    g2(sel('pyWm', 'Callback signature check', PAYSIGN.filter(x => x[0] !== 'none'), ws.mode || 'hmac_sha256_body') + f('pyWsf', 'Signature field / header', ws.field || ws.header || '', 'X-Signature') + f('pyWsk', 'Key name used for checking', ws.secret || '', 'webhook_secret') + f('pyWsx', 'Suffix (sorted modes)', ws.suffix == null ? '' : ws.suffix, '&key={{secret:key}}')) +
+    '<div style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="pyUp" style="width:auto;margin:0"' + (sg.upper || ws.upper ? ' checked' : '') + '><span>Signatures in CAPITAL letters</span></div>' +
+    '<div class="muted" style="font-size:12px;line-height:1.5">Template words: {{order_id}} {{amount}} (100.00) {{amount_minor}} (10000) {{amount_num}} {{currency}} {{notify_url}} {{return_url}} {{user_id}} {{email}} {{ts}} {{ts_ms}} {{nonce}} and keys as {{secret:NAME}}. Paths use dots, e.g. data.pay_url.</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pySave">Save gateway</button>' + (isNew ? '' : '<button class="btn g" id="pyPrev">Preview request</button><button class="btn r" id="pyDel">Remove</button>') + '<button class="btn g" id="pyX">Close</button></div><div class="msg" id="pyMsg"></div><pre id="pyOut" style="white-space:pre-wrap;word-break:break-all;font-size:12px;display:none;background:var(--card2);padding:10px;border-radius:8px"></pre>' +
+    (isNew ? '' : '<b style="margin-top:6px">4. Keys (stored on the server, never shown again)</b><div>' + (g.secret_names.length ? g.secret_names.map(n => '<span class="pill" style="margin:0 6px 6px 0;display:inline-block">' + esc(n) + ' ✓ <a href="#" data-pkd="' + esc(n) + '" style="color:var(--red)">remove</a></span>').join('') : '<span class="muted">No keys saved yet.</span>') + '</div>' +
+      g2(f('pyKn', 'Key name', '', 'api_key') + '<label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">Value<input id="pyKv" type="password" autocomplete="off" style="' + pIn + '"></label>' + '<div style="display:flex;align-items:end"><button class="btn sm" id="pyKs">Save key</button></div>')) + '</div>';
+  const $v = id => document.getElementById(id).value.trim(), msg = (t, ok) => { const m = document.getElementById('pyMsg'); m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); };
+  const pj = (id, l) => { try { return JSON.parse($v(id) || '{}'); } catch (e) { throw new Error(l + ' is not valid JSON'); } };
+  const sig = (m, fld, key, sx) => { const o = { mode: m }; if (m.endsWith('_body')) o.header = fld || 'X-Signature'; else if (m !== 'none') o.field = fld || 'sign'; if (key) o.secret = key; if (sx) o.suffix = sx; if (document.getElementById('pyUp').checked) o.upper = true; return o; };
+  document.getElementById('pyX').onclick = () => { payEd = null; document.getElementById('pyEd').innerHTML = ''; };
+  document.getElementById('pySave').onclick = async () => {
+    let prov; try {
+      prov = { code: $v('pyCode').toLowerCase(), name: $v('pyName'), logo: $v('pyLogo'), enabled: $v('pyOn') === '1', cur: $v('pyCur'), min_amt: +$v('pyMin'), max_amt: +$v('pyMax'), sort: +$v('pySort') || 100,
+        countries: $v('pyCc').split(/[\s,]+/).filter(Boolean),
+        cfg: { create_url: $v('pyUrl'), http_method: $v('pyMeth'), body_format: $v('pyFmt'), headers: pj('pyHdr', 'Headers'), body: pj('pyBody', 'Body'), sign: sig($v('pySm'), $v('pySf'), $v('pySk'), $v('pySx')),
+          resp: { pay_url: $v('pyRu'), ext_id: $v('pyRi'), ok_path: $v('pyRo'), ok_value: $v('pyRv'), err_path: $v('pyRe') },
+          webhook: { order_path: $v('pyWo'), status_path: $v('pyWs'), status_ok: $v('pyWk'), status_fail: $v('pyWf'), amount_path: $v('pyWa'), amount_div: +$v('pyWd') || 1, ext_path: $v('pyWe'), reply: $v('pyWr'), sign: sig($v('pyWm'), $v('pyWsf'), $v('pyWsk'), $v('pyWsx')) } } };
+    } catch (e) { return msg(e.message); }
+    if (prov.enabled && !confirm('Turn ON ' + prov.name + ' for ' + prov.countries.join(', ') + '? Members in these countries will see it in Deposit.')) return;
+    const x = await call('bx_admin_pay_save', { u: cred.u, p: cred.p, prov }); if (!x.ok) return msg(x.error);
+    payEd = prov.code; msg('Saved.', true); payLoad();
+  };
+  if (isNew) return;
+  document.getElementById('pyPrev').onclick = async () => { const x = await O.fn('bx-pay', { a: 'preview', u: cred.u, p: cred.p, code: g.code }).catch(() => ({ ok: false, error: 'Network error' })); const o = document.getElementById('pyOut'); o.style.display = 'block'; o.textContent = x.ok ? 'Request that will be sent for a ' + g.min_amt + ' ' + g.cur + ' payment (keys hidden):\n\n' + x.request : x.error; };
+  document.getElementById('pyDel').onclick = async () => { if (!confirm('Remove ' + g.name + '?')) return; const x = await call('bx_admin_pay_del', { u: cred.u, p: cred.p, prov: g.code }); if (!x.ok) return msg(x.error); payEd = null; document.getElementById('pyEd').innerHTML = ''; payLoad(); };
+  document.getElementById('pyKs').onclick = async () => { const n = $v('pyKn').toLowerCase(), v = document.getElementById('pyKv').value; if (!n || !v) return msg('Enter the key name and value'); const x = await call('bx_admin_pay_secret', { u: cred.u, p: cred.p, prov: g.code, name: n, value: v }); if (!x.ok) return msg(x.error); payEd = g.code; payLoad(); };
+  document.querySelectorAll('[data-pkd]').forEach(a => a.onclick = async e => { e.preventDefault(); if (!confirm('Remove key ' + a.dataset.pkd + '?')) return; const x = await call('bx_admin_pay_secret', { u: cred.u, p: cred.p, prov: g.code, name: a.dataset.pkd, value: '' }); if (!x.ok) return msg(x.error); payEd = g.code; payLoad(); });
+}
 function gwView() { document.getElementById('body').innerHTML = '<style>#gwB a{color:#7CB3FF}</style><div id="gwB">Loading…</div>'; loadGw(); }
 async function loadGw() {
   const r = await call('bx_admin_gw', { u: cred.u, p: cred.p }), box = document.getElementById('gwB'); if (!box) return;

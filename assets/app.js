@@ -238,6 +238,7 @@ async function sendConfirm() {
   if (!r.ok) return toast('Email not sent', r.error, 'loss');
   st.vSent = Date.now(); save(); toast('Check your inbox', 'We sent a confirmation link to ' + session.email + '. Open it, then come back here.', 'win'); refreshProf();
 }
+if (/[?&]pay=G\d+/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => { toast('Payment sent', 'Your deposit shows in Payments. It is added as soon as the provider confirms it.', 'win'); if (typeof openPayments === 'function') (isDesk() ? openAccount('payments') : openPayments()); }, 2500); }
 if (/[?&]verified=1|access_token=|error_description=/.test(location.search + location.hash)) { const bad = /error_description=([^&]+)/.exec(location.hash); history.replaceState(null, '', location.pathname); setTimeout(() => bad ? toast('Link expired', 'Send a new confirmation email from your profile.', 'loss') : emailCheck(), 1500); }
 setInterval(() => syncUp(), 15000);
 setInterval(checkMe, 60000);
@@ -1628,6 +1629,10 @@ const PMG = {
   ptm: '<text x="16" y="20" text-anchor="middle" font-size="11" font-weight="900" letter-spacing="-.4" ' + PMF + '><tspan fill="#002E6E">pay</tspan><tspan fill="#00BAF2">tm</tspan></text>',
 };
 PMG.upi2 = PMG.upi;
+PMG.card = '<rect x="4" y="8" width="24" height="16" rx="3" fill="#2D5BFF"/><rect x="4" y="12" width="24" height="3" fill="#1A2A6C"/><rect x="7" y="18" width="7" height="2.4" rx="1" fill="#fff"/>';
+PMG.bank = '<path d="M16 5l11 5.5v2H5v-2z" fill="#1A2A6C"/><path d="M7 14h3v8H7zM14.5 14h3v8h-3zM22 14h3v8h-3z" fill="#2D5BFF"/><rect x="5" y="23.5" width="22" height="3" rx="1" fill="#1A2A6C"/>';
+PMG.wallet = '<rect x="4" y="8" width="24" height="17" rx="4" fill="#1FA971"/><rect x="18" y="13.5" width="10" height="6" rx="2" fill="#0E6B47"/><circle cx="21.5" cy="16.5" r="1.4" fill="#fff"/>';
+PMG.qr = '<g fill="#1A2A6C"><path d="M5 5h9v9H5zm2 2v5h5V7zM18 5h9v9h-9zm2 2v5h5V7zM5 18h9v9H5zm2 2v5h5v-5z"/><path d="M9 9h1v1H9zM22 9h1v1h-1zM9 22h1v1H9zM18 18h3v3h-3zM24 18h3v3h-3zM21 21h3v3h-3zM18 24h3v3h-3zM24 24h3v3h-3z"/></g>';
 const PMN = { 'TRC-20': '#E5483B', 'BEP-20': '#E8A13A', 'ERC-20': '#7B8CFF' };
 const PMB = { 'TRC-20': 'trx', 'BEP-20': 'bnb', 'ERC-20': 'eth' };
 const pmIco = (k, net) => '<i class="pmx"><svg viewBox="0 0 32 32" aria-hidden="true">' + PMG[k] + '</svg>' + (net && (window.BXCOIN || {})[PMB[net]] ? '<span class="pbad">' + window.BXCOIN[PMB[net]] + '</span>' : '') + '</i>';
@@ -1635,9 +1640,35 @@ const PMS = [
   ['Binance Pay', pmIco('bnb'), 10, 'pop epay crypto'], ['UPI', pmIco('upi'), 9, 'pop epay'], ['PhonePe', pmIco('pe'), 10, 'pop epay'], ['Paytm', pmIco('ptm'), 10, 'pop epay'],
   ['USDT (BEP-20)', pmIco('usdt', 'BEP-20'), 10, 'pop crypto', 'BEP-20'], ['USDT (TRC-20)', pmIco('usdt', 'TRC-20'), 10, 'pop crypto', 'TRC-20'], ['UPI (Intent)', pmIco('upi2'), 9, 'pop epay'],
   ['USDT (ERC-20)', pmIco('usdt', 'ERC-20'), 20, 'crypto', 'ERC-20'], ['USDC (BEP-20)', pmIco('usdc', 'BEP-20'), 10, 'crypto', 'BEP-20'], ['USDC (ERC-20)', pmIco('usdc', 'ERC-20'), 20, 'crypto', 'ERC-20']];
+// licensed gateways the owner set up in the admin panel (only those for the member's country are returned)
+let PAYM = null;
+async function payMethods() { if (!session) return []; const r = await BXS.rpc('bx_pay_methods', { tok: session.token }).catch(() => null); PAYM = r && r.ok ? r.list : []; return PAYM; }
+function openPayAmount(code, keep) {
+  const m = (PAYM || []).find(x => x.code === code); if (!m) return openDeposit();
+  const chips = [m.min, m.min * 2, m.min * 5, m.min * 10].filter(v => v <= m.max).map(v => Math.round(v));
+  const sym = (CUR[m.cur] || {}).sym || m.cur + ' ';
+  openSheet('Deposit', '<div class="gwsel">' + pmIco(m.logo) + '<span><b>' + esc(m.name) + '</b><small>Secure payment page</small></span><button id="gwChg">Change</button>' +
+    '<div class="gwmm"><span>Amount</span><b>' + (+m.min).toLocaleString('en-US') + ' – ' + (+m.max).toLocaleString('en-US') + ' ' + esc(m.cur) + '</b><span>Goes to</span><b>Live account</b></div></div>' +
+    '<label class="ofld gwamt"><span>Deposit amount (' + esc(m.cur) + ')</span><input id="gwAm" inputmode="decimal" value="' + (keep || '') + '" placeholder="' + m.min + '"><i>' + esc(sym) + '</i></label>' +
+    '<div class="gwchips">' + chips.map(v => '<button data-v="' + v + '">' + v.toLocaleString('en-US') + '</button>').join('') + '</div>' +
+    '<button class="btnp" id="gwGo">Continue to payment</button><div class="kyc-err" id="gwE"></div>' +
+    '<p class="mnote">You finish the payment on ' + esc(m.name) + '’s secure page. Your balance is updated automatically when they confirm it.</p>', 'more');
+  $('#gwChg').onclick = () => openDepList('pop');
+  $('#sheetBody').querySelectorAll('.gwchips [data-v]').forEach(b => b.onclick = () => { $('#gwAm').value = b.dataset.v; });
+  $('#gwGo').onclick = async () => {
+    const v = parseAmt($('#gwAm').value) || 0, e = $('#gwE'); e.textContent = '';
+    if (v < m.min || v > m.max) { e.textContent = 'Enter an amount between ' + m.min + ' and ' + m.max + ' ' + m.cur; return; }
+    const b = $('#gwGo'); b.disabled = true; b.textContent = 'Opening secure payment…';
+    const r = await BXS.fn('bx-pay', { a: 'create', tok: session.token, provider: code, amount: v }).catch(() => ({ ok: false, error: 'Network error, please try again' }));
+    if (!r.ok) { b.disabled = false; b.textContent = 'Continue to payment'; e.textContent = r.error || 'Please try again'; return; }
+    location.href = r.pay_url;
+  };
+}
 function openDepList(tab) {
   if (!GW.loaded) { gwCheck().then(() => { if (!$('#sheet').hidden && /^Deposit/.test($('#sheetTitle').textContent)) openDepList(tab); }); }
   const minB = C().start >= 100000 ? 1000 : 10, live = x => GW.on && GW_ROW[x[0]] && gwA(GW_ROW[x[0]]);
+  if (PAYM === null) payMethods().then(() => { if (!$('#sheet').hidden && /^Deposit/.test($('#sheetTitle').textContent) && $('.pmtabs')) openDepList(tab); });
+  const pays = tab !== 'crypto' ? (PAYM || []) : [];
   let rows = PMS.filter(x => x[3].split(' ').includes(tab)).sort((a, b) => !!live(b) - !!live(a));
   const last = st.lastPm && PMS.find(x => x[0] === st.lastPm && live(x)); if (last && tab === 'pop') rows = [last].concat(rows.filter(x => x !== last));
   const chip = n => n ? '<u class="pnet" style="--c:' + PMN[n] + '">' + n + '</u>' : '';
@@ -1648,10 +1679,11 @@ function openDepList(tab) {
     '<div class="pmtabs">' + Object.keys(PM_T).map(k => '<button data-pt="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + PM_I[k] + PM_T[k] + '</button>').join('') + '</div>' +
     (GW.on ? '' : '<div class="pmsoon">' + PM_I.info + '<span>Deposits are paused for maintenance. Please try again later.</span></div>') +
     (GW.on && isTest(GW.net) ? '<div class="pmsoon gwon">' + PM_I.info + '<span>Crypto deposits run on <b>test networks</b> right now (test coins only).</span></div>' : '') +
-    '<div class="grp">' + (tab === 'pop' ? 'POPULAR' : PM_T[tab].toUpperCase()) + ' · ' + rows.length + '</div><div class="pml2">' + rows.map(row).join('') + '</div>' +
+    '<div class="grp">' + (tab === 'pop' ? 'POPULAR' : PM_T[tab].toUpperCase()) + ' · ' + (rows.length + pays.length) + '</div><div class="pml2">' + pays.map(m => '<button data-pay="' + esc(m.code) + '" class="pmr on">' + pmIco(m.logo) + '<span><b>' + esc(m.name) + '</b><small>Min. ' + (+m.min).toLocaleString('en-US') + ' ' + esc(m.cur) + ' · instant</small></span><em class="pok">Available</em><svg class="pchev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>').join('') + rows.map(row).join('') + '</div>' +
     '<p class="risk-note">Bintex never asks you to send money to a personal account or by private message.</p>', 'more');
   $('#sheetBody').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => openDepList(b.dataset.pt));
   $('#sheetBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => toast(b.dataset.pm + ' — coming soon', 'Use one of the available crypto methods for now', ''));
+  $('#sheetBody').querySelectorAll('[data-pay]').forEach(b => b.onclick = () => openPayAmount(b.dataset.pay));
   $('#sheetBody').querySelectorAll('[data-gw]').forEach(b => b.onclick = () => { st.lastPm = PMS.find(x => GW_ROW[x[0]] === b.dataset.gw)[0]; save(); openGwAmount(b.dataset.gw); });
 }
 // promo / deposit-bonus codes (created by admin)
@@ -1738,11 +1770,11 @@ function payHtml() {
     if (p.coin != null) det.push('<span>' + (dep ? 'Received' : 'Amount') + '</span><b>' + (+p.coin).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' ' + gwTok(p.method) + '</b>');
     if (+p.bonus) det.push('<span>Bonus</span><b class="up">+' + money0(+p.bonus) + '</b>');
     if (p.txid) det.push('<span>Transaction</span><b>' + (GW_ROW[gwLabel(p.method)] ? txLink(p.network, p.txid, p.method) : esc(p.txid)) + '</b>');
-    const info = p.status === 'processing' ? (dep ? 'Waiting for your payment. Crypto is added automatically a few minutes after the network confirms it. A request with no payment expires after 48 hours.' : 'Our team sends it, usually within 24 hours.') : (p.note || '');
+    const info = p.status === 'processing' && p.network === 'gateway' ? 'Waiting for the payment provider to confirm. This usually takes a few minutes; unpaid requests expire after 3 hours.' : p.status === 'processing' ? (dep ? 'Waiting for your payment. Crypto is added automatically a few minutes after the network confirms it. A request with no payment expires after 48 hours.' : 'Our team sends it, usually within 24 hours.') : (p.note || '');
     return '<div class="ph ' + p.status + '" data-pi="' + i + '"><i class="phi ' + (dep ? 'in' : 'out') + '">' + (dep ? '↓' : '↑') + '</i><div class="phm"><b>' + esc(payMeth(p.method)) + '</b><small>' + (dep ? 'Deposit' : 'Withdrawal') + ' · ' + esc(p.id) + '</small><small>' + new Date(p.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</small></div>' +
       '<div class="pha"><b class="' + (dep && p.status === 'success' ? 'up' : '') + '">' + amt + '</b><em class="pst ' + p.status + '">' + PAY_ST[p.status] + '</em></div>' +
       (det.length || info ? '<div class="phd">' + (det.length ? '<div class="phg">' + det.join('') + '</div>' : '') + (info ? '<p>' + esc(info) + '</p>' : '') +
-        (p.status === 'processing' && dep && GW_ROW[gwLabel(p.method)] ? '<button class="btng sm" data-reopen="' + esc(p.method) + '" data-am="' + (+p.amount) + '">Open payment page</button>' : '') + '</div>' : '') + '</div>';
+        (p.status === 'processing' && p.pay_url && /^(https|upi):/.test(p.pay_url) ? '<a class="btng sm" href="' + esc(p.pay_url) + '">Continue payment</a>' : '') + (p.status === 'processing' && dep && GW_ROW[gwLabel(p.method)] ? '<button class="btng sm" data-reopen="' + esc(p.method) + '" data-am="' + (+p.amount) + '">Open payment page</button>' : '') + '</div>' : '') + '</div>';
   }).join('');
   return '<div class="phf">' + [['all', 'All'], ['deposit', 'Deposits'], ['withdrawal', 'Withdrawals']].map(f => '<button data-pf="' + f[0] + '"' + (f[0] === payF ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>' +
     (rows ? '<div class="phl">' + rows + '</div>' : '<p class="empty">No payments yet.</p>') +
