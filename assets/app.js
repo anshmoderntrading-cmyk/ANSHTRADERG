@@ -2264,17 +2264,33 @@ async function openTop() {
   if (!r.ok) { $('#sheetBody').innerHTML = '<p class="empty">' + esc(r.error || 'Could not load the leaderboard') + '</p>'; return; }
   const usd = v => (v < 0 ? '−' : '') + '$' + Math.abs(+v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const ini = n => esc(String(n || '?').trim().charAt(0).toUpperCase());
-  const left = () => { const k = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })); const s0 = 86400 - (k.getHours() * 3600 + k.getMinutes() * 60 + k.getSeconds()); return String(Math.floor(s0 / 3600)).padStart(2, '0') + ':' + String(Math.floor(s0 % 3600 / 60)).padStart(2, '0'); };
+  const flag = cc => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '';
+  const hue = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const av = (n, cc, cls) => '<span class="lb-av ' + (cls || '') + '" style="--h:' + hue(n) + '">' + ini(n) + (flag(cc) ? '<i class="lb-fl">' + flag(cc) + '</i>' : '') + '</span>';
+  const left = () => { const k = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })); const s0 = 86400 - (k.getHours() * 3600 + k.getMinutes() * 60 + k.getSeconds()); return String(Math.floor(s0 / 3600)).padStart(2, '0') + 'h ' + String(Math.floor(s0 % 3600 / 60)).padStart(2, '0') + 'm'; };
   const myName = me.nick || ('Trader ' + String(me.id || session.id || '').slice(-4));
-  const mine = r.me;
-  const row = x => '<div class="lb-row' + (x.me ? ' me' : '') + (x.r <= 3 ? ' p' + x.r : '') + '" data-r="' + x.r + '"><span class="lb-rk">' + x.r + '</span><span class="lb-av">' + ini(x.name) + '</span><span class="lb-nm">' + esc(x.name) + (x.me ? ' <em>you</em>' : '') + '</span><b class="lb-pl up">+' + usd(x.profit) + '</b></div>' +
-    '<div class="lb-det" data-d="' + x.r + '" hidden><div><b>' + x.n + '</b><small>Trades</small></div><div><b>' + x.w + '</b><small>Profitable</small></div><div><b>' + (x.n ? Math.round(x.w / x.n * 100) : 0) + '%</b><small>Win rate</small></div><div><b>' + usd(x.avg) + '</b><small>Avg profit</small></div><div><b>' + usd(x.min) + '</b><small>Min trade</small></div><div><b>' + usd(x.max) + '</b><small>Max trade</small></div></div>';
+  const mine = r.me, L = r.list, cut = +r.cut || 0;
+  // progress: how close am I to the next place (or to joining the board)
+  let goal, pct;
+  if (mine && mine.r === 1) { goal = 'You are #1 today. Keep it up!'; pct = 100; }
+  else if (mine && mine.next != null) { const need = Math.max(0.01, +mine.next - +mine.profit + 0.01); goal = usd(need) + ' more to reach <b>#' + (mine.r - 1) + '</b>'; pct = Math.max(4, Math.min(100, +mine.profit / +mine.next * 100)); }
+  else if (cut) { goal = 'Make ' + usd(cut + 0.01) + ' profit today to enter the top 20'; pct = 4; }
+  else { goal = 'Close a profitable trade today to get ranked'; pct = 4; }
+  const medal = n => '<svg viewBox="0 0 24 24" class="lb-crown"><path d="M3 8l4.5 3.5L12 4l4.5 7.5L21 8l-2 11H5z" fill="currentColor"/></svg>';
+  const pod = x => x ? '<div class="lb-pod p' + x.r + (x.me ? ' me' : '') + '" data-r="' + x.r + '">' + (x.r === 1 ? medal() : '') + av(x.name, x.cc, 'big') + '<b class="lb-pn">' + esc(x.name) + '</b><span class="lb-pp">+' + usd(x.profit) + '</span><div class="lb-step"><span>' + x.r + '</span></div></div>' : '<div class="lb-pod empty"><span class="lb-av big">?</span><b class="lb-pn">Free spot</b><span class="lb-pp">—</span><div class="lb-step"><span></span></div></div>';
+  const det = x => '<div class="lb-det" data-d="' + x.r + '" hidden><div><b>' + x.n + '</b><small>Trades</small></div><div><b>' + x.w + '</b><small>Profitable</small></div><div><b>' + (x.n ? Math.round(x.w / x.n * 100) : 0) + '%</b><small>Win rate</small></div><div><b>' + usd(x.avg) + '</b><small>Avg profit</small></div><div><b>' + usd(x.min) + '</b><small>Min trade</small></div><div><b>' + usd(x.max) + '</b><small>Max trade</small></div></div>';
+  const row = x => '<div class="lb-row' + (x.me ? ' me' : '') + '" data-r="' + x.r + '"><span class="lb-rk">' + x.r + '</span>' + av(x.name, x.cc) + '<span class="lb-nm">' + esc(x.name) + (x.me ? ' <em>you</em>' : '') + '</span><b class="lb-pl">+' + usd(x.profit) + '</b></div>' + det(x);
+  const top3 = [L[1], L[0], L[2]];
   $('#sheetBody').innerHTML = '<div class="lb">' +
-    '<div class="lb-head"><div><b>Top 10 of the day</b><small>Resets in ' + left() + ' (IST midnight)</small></div><span class="lb-cup"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10v2h4v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 15v3h3v3H8v-3h3v-3a5 5 0 0 1-3.7-3H7a4 4 0 0 1-4-4V5h4zm0 4H5v1a2 2 0 0 0 2 2zm10 0v3a2 2 0 0 0 2-2V7z"/></svg></span></div>' +
-    '<div class="lb-mine"><span class="lb-av">' + ini(myName) + '</span><div class="lb-mt"><b>' + esc(myName) + '</b><small>Your position: <b>' + (mine ? '#' + mine.r : '—') + '</b>' + (mine ? ' · ' + mine.n + ' trades today' : ' · make a profit today to get ranked') + '</small></div>' + (mine ? '<b class="lb-pl up">+' + usd(mine.profit) + '</b>' : '') + '</div>' +
-    '<details class="lb-how"><summary>How does this rating work?</summary><p>Members are ranked by total profit from trades closed today (India time). Only traders in profit appear, and only the top 10 are shown. Tap a trader to see their stats for today. Profit comes from demo trades and is not real money.</p></details>' +
-    (r.list.length ? '<div class="lb-list">' + r.list.map(row).join('') + '</div>' : '<p class="empty sm">No closed trades today yet. Be the first on the board.</p>') + '</div>';
-  $('#sheetBody').querySelectorAll('.lb-row').forEach(el => el.onclick = () => { const d = $('#sheetBody').querySelector('[data-d="' + el.dataset.r + '"]'); const open = d.hidden; $('#sheetBody').querySelectorAll('.lb-det').forEach(x => { x.hidden = true; }); $('#sheetBody').querySelectorAll('.lb-row').forEach(x => x.classList.remove('open')); d.hidden = !open; el.classList.toggle('open', open); });
+    '<div class="lb-hero"><div><small>Today\'s ranking</small><b>Top traders</b></div><span class="lb-clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></svg>' + left() + '</span></div>' +
+    '<div class="lb-mine">' + av(myName, mine && mine.cc) + '<div class="lb-mt"><b>' + esc(myName) + '</b><small>' + goal + '</small></div><div class="lb-mr"><span class="lb-pos">' + (mine ? '#' + mine.r : '—') + '</span>' + (mine ? '<b class="lb-pl">+' + usd(mine.profit) + '</b>' : '') + '</div><div class="lb-bar"><i style="width:' + pct + '%"></i></div></div>' +
+    (L.length ? '<div class="lb-podium">' + top3.map(pod).join('') + '</div>' + L.slice(0, 3).map(det).join('') : '') +
+    (L.length > 3 ? '<div class="lb-list">' + L.slice(3).map(row).join('') + '</div>' : '') +
+    (!L.length ? '<p class="empty sm">No closed trades in profit today yet. Be the first on the board.</p>' : '') +
+    '<details class="lb-how"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>How does this ranking work?</summary><p>Traders are ranked by total profit from trades closed today (India time). Only traders in profit appear, and the top 20 are shown. The board resets every night at 00:00 IST. Tap a trader to see their stats for today.</p></details>' +
+    '</div>';
+  const SB = $('#sheetBody');
+  SB.querySelectorAll('.lb-row,.lb-pod[data-r]').forEach(el => el.onclick = () => { const d = SB.querySelector('[data-d="' + el.dataset.r + '"]'); if (!d) return; const open = d.hidden; SB.querySelectorAll('.lb-det').forEach(x => { x.hidden = true; }); SB.querySelectorAll('.lb-row,.lb-pod').forEach(x => x.classList.remove('open')); d.hidden = !open; el.classList.toggle('open', open); });
 }
 function openSignals() {
   const p = P[st.pair]; const s = window.BXI.summary(base);
