@@ -1443,7 +1443,52 @@ function tradeRow(t) {
   const open = openT.has(t.id);
   return '<div class="trow' + (open ? ' open' : '') + '" data-tx="' + t.id + '"><div class="tl"><span class="chv">' + ICON.down + '</span>' + ico(p, 22) + '<b>' + esc(p.name) + '</b></div><div class="tr"><small>' + sub + '</small></div>' +
     '<div class="tl2"><span class="ar ' + (t.dir === 'up' ? 'u' : 'd') + '">' + (t.dir === 'up' ? ICON.up : ICON.dn) + '</span><b class="' + (t.dir === 'up' ? 'up' : 'dn') + '">' + money(t.amt, c) + '</b></div><div class="tr2">' + right + '</div>' +
-    (open ? '<div class="tdet"><span>Open price</span><b>' + fmtP(t.open, p.dp) + '</b><span>Close price</span><b>' + (t.close != null ? fmtP(t.close, p.dp) : '—') + '</b><span>Open time</span><b>' + new Date(t.openT).toLocaleTimeString('en-GB') + '</b><span>Close time</span><b>' + new Date(t.closeT).toLocaleTimeString('en-GB') + '</b><span>Payout</span><b>' + t.pay + '%</b><span>Result</span><b>' + ({ open: 'In progress', win: 'Profit', loss: 'Loss', tie: 'Refund' }[t.status]) + '</b></div>' : '') + '</div>';
+    (open ? tradeDetail(t, p, c) : '') + '</div>';
+}
+// price path of a trade for the small chart: OTC prices are exact (same formula as the server), live pairs come from the ticks
+// this device received; closed paths are kept (last 60 trades) so the chart still works after a reload
+const TP_KEY = 'bintex_tpath_' + session.email;
+let tpCache = null;
+const tpGet = () => tpCache || (tpCache = LS.get(TP_KEY, {}) || {});
+function tradePath(t, p) {
+  const span = Math.max(5000, t.closeT - t.openT), a = t.openT - span * 0.35, b = (t.status === 'open' ? Math.min(Date.now(), t.closeT) : t.closeT) + span * 0.15, n = 90, out = [];
+  if (isOtc(p) && p.model) { for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; if (x > Date.now()) break; out.push([x, otcPrice(p, x)]); } return out; }
+  const c = tpGet()[t.id]; if (c && t.status !== 'open') return c;
+  const tk = ((M[t.pair] || {}).ticks || []).filter(q => q[0] >= a && q[0] <= b);
+  if (tk.length > 3 && tk[0][0] <= t.openT + 2000) {
+    const step = Math.max(1, Math.floor(tk.length / n)); tk.forEach((q, i) => { if (i % step === 0 || i === tk.length - 1) out.push([q[0], q[1]]); });
+    if (t.status !== 'open') { const cc = tpGet(); cc[t.id] = out.map(q => [Math.round(q[0]), q[1]]); const ks = Object.keys(cc); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(k => delete cc[k]); LS.set(TP_KEY, cc); }
+    return out;
+  }
+  return null;
+}
+function tradeChart(t, p) {
+  const W = 320, H = 120, path = tradePath(t, p) || [[t.openT, t.open]].concat(t.close != null ? [[t.closeT, t.close]] : []);
+  const x0 = Math.min(path[0][0], t.openT), x1 = Math.max(path[path.length - 1][0], t.status === 'open' ? t.closeT : t.closeT);
+  let lo = Math.min(t.open, ...path.map(q => q[1])), hi = Math.max(t.open, ...path.map(q => q[1])); if (hi - lo < 1e-12) { hi += Math.abs(hi) * 1e-4 || 1; lo -= Math.abs(lo) * 1e-4 || 1; }
+  const pdY = (hi - lo) * 0.18, X = v => ((v - x0) / (x1 - x0 || 1)) * (W - 8) + 4, Y = v => H - 10 - ((v - lo + pdY) / (hi - lo + 2 * pdY)) * (H - 20);
+  const line = path.map((q, i) => (i ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ');
+  const win = t.status === 'win', col = t.status === 'open' ? 'var(--blue,#1F8BFF)' : win ? '#19B35A' : t.status === 'tie' ? '#8A94A6' : '#E5483B';
+  const xo = X(t.openT), xc = X(t.closeT), yo = Y(t.open), yc = t.close != null ? Y(t.close) : null;
+  return '<svg class="tch" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Price during the trade">' +
+    '<path d="' + line + ' L' + X(path[path.length - 1][0]).toFixed(1) + ' ' + H + ' L' + X(path[0][0]).toFixed(1) + ' ' + H + 'Z" class="tch-a"/>' +
+    '<line x1="' + xo + '" x2="' + xo + '" y1="0" y2="' + H + '" class="tch-v"/><line x1="' + xc + '" x2="' + xc + '" y1="0" y2="' + H + '" class="tch-v"/>' +
+    '<path d="' + line + '" class="tch-l" vector-effect="non-scaling-stroke"/>' +
+    '<line x1="' + xo + '" x2="' + xc + '" y1="' + yo + '" y2="' + yo + '" stroke="' + col + '" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+    '</svg><div class="tch-dots" style="--xo:' + (xo / W * 100) + '%;--yo:' + (yo / H * 100) + '%;--xc:' + (xc / W * 100) + '%;--yc:' + ((yc == null ? yo : yc) / H * 100) + '%;--c:' + col + '"><i class="o" title="Entry"></i>' + (yc != null ? '<i class="c" title="Close"></i>' : '') + '</div>';
+}
+function tradeDetail(t, p, c) {
+  const pts = t.close != null ? Math.round((t.close - t.open) * Math.pow(10, p.dp)) : null, dt = v => { const d = new Date(v); return d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB'); };
+  const res = { open: 'In progress', win: 'Profit', loss: 'Loss', tie: t.refund ? 'Refund' : 'Draw' }[t.status];
+  return '<div class="tdet"><div class="tchw">' + tradeChart(t, p) + '<div class="tch-k"><span><i class="o"></i>Entry ' + fmtP(t.open, p.dp) + '</span>' + (t.close != null ? '<span><i class="c" style="--c:' + (t.status === 'win' ? '#19B35A' : t.status === 'tie' ? '#8A94A6' : '#E5483B') + '"></i>Close ' + fmtP(t.close, p.dp) + '</span>' : '') + '</div></div>' +
+    '<span>Trade ID</span><b class="tid">' + esc(String(t.sid || t.id)) + '</b>' +
+    '<span>Pair</span><b>' + esc(p.name) + ' · ' + t.pay + '%</b>' +
+    '<span>Direction</span><b class="' + (t.dir === 'up' ? 'up' : 'dn') + '">' + (t.dir === 'up' ? 'Buy ▲' : 'Sell ▼') + '</b>' +
+    '<span>Investment</span><b>' + money(t.amt, c) + '</b>' +
+    '<span>Open price</span><b>' + fmtP(t.open, p.dp) + '</b><span>Close price</span><b>' + (t.close != null ? fmtP(t.close, p.dp) : '—') + '</b>' +
+    '<span>Difference</span><b class="' + (pts > 0 ? 'up' : pts < 0 ? 'dn' : '') + '">' + (pts == null ? '—' : (pts > 0 ? '+' : '') + pts + ' points') + '</b>' +
+    '<span>Open time</span><b>' + dt(t.openT) + '</b><span>Close time</span><b>' + dt(t.closeT) + '</b><span>Duration</span><b>' + hms((t.closeT - t.openT) / 1000) + '</b>' +
+    '<span>Result</span><b class="' + (t.status === 'win' ? 'up' : t.status === 'loss' ? 'dn' : '') + '">' + res + (t.status === 'win' ? ' · +' + money(t.profit, c) : t.status === 'loss' ? ' · −' + money(t.amt, c) : '') + '</b></div>';
 }
 function tradesHtml(tab) {
   tab = tab || tpTab;

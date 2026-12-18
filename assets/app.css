@@ -1577,3 +1577,17 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 #gwCopy{margin-top:10px}
 #wdAd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .actbl a,.li a{color:var(--accent,#3B82F6)}
+
+/* trade detail chart */
+.tchw{grid-column:1/-1;position:relative;margin:-2px -4px 6px}
+.tch{display:block;width:100%;height:120px;background:var(--surf,#fff);border-radius:8px}
+[data-theme=dark] .tch{background:rgba(255,255,255,.03)}
+.tch-a{fill:rgba(31,139,255,.12)}.tch-l{fill:none;stroke:#1F8BFF;stroke-width:1.8}.tch-v{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;opacity:.45;vector-effect:non-scaling-stroke}
+.tch-dots{position:absolute;inset:0 0 auto 0;height:120px;pointer-events:none}
+.tch-dots i{position:absolute;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);box-sizing:border-box}
+.tch-dots i.o{left:var(--xo);top:var(--yo);background:var(--surf,#fff);border:2.5px solid #1F8BFF}
+.tch-dots i.c{left:var(--xc);top:var(--yc);background:var(--c);border:2px solid var(--surf,#fff)}
+.tch-k{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-top:5px;padding:0 2px}
+.tch-k i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.tch-k i.o{border:2px solid #1F8BFF}.tch-k i.c{background:var(--c)}
+.tdet b.tid{font-size:11.5px;word-break:break-all;font-weight:500}
