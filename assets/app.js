@@ -1992,6 +1992,26 @@ function kycShrink(file) {
     fr.readAsDataURL(file);
   });
 }
+// Reads the text on the document photos in the browser (nothing is sent anywhere else). Loaded only when needed.
+let kycOcrP = null;
+function kycOcrLoad() {
+  if (!kycOcrP) kycOcrP = new Promise((ok, no) => { if (window.Tesseract) return ok(); const sc = document.createElement('script'); sc.src = 'assets/vendor/tesseract/tesseract.min.js'; sc.onload = ok; sc.onerror = () => { kycOcrP = null; no(new Error('load')); }; document.head.appendChild(sc); });
+  return kycOcrP;
+}
+async function kycRead(imgs, prog) {
+  const out = { front: '', back: '' }, list = imgs.map((d, i) => [i ? 'back' : 'front', d]).filter(x => x[1]);
+  let w = null, done = 0;
+  const run = (async () => {
+    await kycOcrLoad();
+    const abs = p => new URL(p, location.href).href;
+    w = await window.Tesseract.createWorker('eng', 1, { workerPath: abs('assets/vendor/tesseract/worker.min.js'), corePath: abs('assets/vendor/tesseract/core'), langPath: abs('assets/vendor/tesseract/lang'), gzip: true,
+      logger: m => { if (m.status === 'recognizing text') prog(Math.min(99, Math.round((done + m.progress) / list.length * 100))); } });
+    for (const [k, d] of list) { const r = await w.recognize(d); out[k] = String(r.data.text || '').slice(0, 3000); done++; }
+  })();
+  try { await Promise.race([run, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 90000))]); } catch (e) { /* staff will check by hand */ }
+  try { if (w) w.terminate(); } catch (e) {}
+  return out;
+}
 async function openKyc() {
   openSheet('Identity verification', SKR(4), 'more');
   const r = await BXS.rpc('bx_kyc_mine', { tok: session.token });
@@ -1999,11 +2019,11 @@ async function openKyc() {
   st.kyc = r.status; st.verify = Object.assign(st.verify || {}, { id: r.status === 'approved' }); save();
   const docN = { passport: 'Passport', national_id: 'National ID card', driving_licence: 'Driving licence' };
   const docTxt = r.doc ? docN[r.doc.type] + ' · ' + esc(r.doc.country) + ' · ending ' + esc(r.doc.last4 || '') : '';
-  if (r.status === 'approved') return openSheet('Identity verification', '<div class="kyc-st ok"><b>✓ Verified</b><p>' + esc(r.name || '') + (r.dob ? ' · born ' + esc(r.dob) : '') + '</p><small>' + docTxt + '</small></div>', 'more');
+  if (r.status === 'approved') return openSheet('Identity verification', '<div class="kyc-st ok"><b>✓ Verified' + (r.auto ? ' automatically' : '') + '</b><p>' + esc(r.name || '') + (r.dob ? ' · born ' + esc(r.dob) : '') + '</p><small>' + docTxt + '</small></div>', 'more');
   if (r.status === 'pending') return openSheet('Identity verification', '<div class="kyc-st wait"><b>⏳ Under review</b><p>Your documents were sent ' + new Date(r.at).toLocaleString('en-GB') + '. Bintex staff usually check them within 24 hours.</p><small>' + docTxt + '</small></div>', 'more');
   const pr = Object.assign({ first: '', last: '', dob: '' }, st.profile || {});
   const nameV = r.name || (pr.first + ' ' + pr.last).trim(), dobV = r.dob || pr.dob || '';
-  const maxDob = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10);
+  const maxDob = new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10), ad = r.address || st.kycAddr || {};
   const up = (k, t, d) => '<label class="kyc-up" data-k="' + k + '"><input type="file" accept="image/jpeg,image/png" capture="environment" hidden><span class="kyc-ph"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><b>' + t + '</b><small>' + d + '</small></label>';
   openSheet('Identity verification',
     (r.status === 'rejected' ? '<div class="kyc-st bad"><b>Not accepted</b><p>' + esc(r.reason || 'Please send clearer documents.') + '</p><small>Fix the problem and send again.</small></div>' : '') +
@@ -2011,6 +2031,12 @@ async function openKyc() {
     '<label class="ofld"><span>Full legal name (as on the document)</span><input id="kyN" maxlength="80" autocomplete="name" value="' + esc(nameV) + '"></label>' +
     '<label class="ofld"><span>Date of birth</span><input id="kyD" type="date" max="' + maxDob + '" value="' + esc(dobV) + '"></label>' +
     '<label class="ofld"><span>Country that issued the document</span><select id="kyC"><option value="">Choose…</option>' + KYC_CC.map(([c, n]) => '<option value="' + c + '"' + (r.doc && r.doc.country === c ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>' +
+    '<p class="kyc-sub">Home address</p>' +
+    '<label class="ofld"><span>Address line 1</span><input id="kyA1" maxlength="120" autocomplete="address-line1" value="' + esc(ad.line1 || '') + '"></label>' +
+    '<label class="ofld"><span>Address line 2 (optional)</span><input id="kyA2" maxlength="120" autocomplete="address-line2" value="' + esc(ad.line2 || '') + '"></label>' +
+    '<div class="kyc-2"><label class="ofld"><span>City</span><input id="kyCi" maxlength="60" autocomplete="address-level2" value="' + esc(ad.city || '') + '"></label>' +
+    '<label class="ofld"><span>Postal code</span><input id="kyPc" maxlength="12" autocomplete="postal-code" value="' + esc(ad.postal || '') + '"></label></div>' +
+    '<label class="ofld"><span>State / region (optional)</span><input id="kyRg" maxlength="60" autocomplete="address-level1" value="' + esc(ad.region || '') + '"></label>' +
     '<div class="kyc-types">' + Object.entries(docN).map(([k, n], i) => '<button type="button" data-dt="' + k + '"' + (i === 0 ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
     '<label class="ofld"><span>Document number</span><input id="kyNo" maxlength="24" autocomplete="off" autocapitalize="characters"></label>' +
     '<div class="kyc-ups">' + up('front', 'Front side', 'All 4 corners visible') + up('back', 'Back side', 'All 4 corners visible') + up('selfie', 'Selfie with document', 'Your face and the document') + '</div>' +
@@ -2034,12 +2060,22 @@ async function openKyc() {
     if (!pics.front) return e.textContent = 'Add the front photo';
     if (dt !== 'passport' && !pics.back) return e.textContent = 'Add the back photo';
     if (!pics.selfie) return e.textContent = 'Add the selfie with the document';
-    btn.disabled = true; btn.textContent = 'Sending…'; e.textContent = '';
-    const x = await BXS.fn('bx-kyc', { a: 'submit', tok: session.token, full_name: v('#kyN'), dob: v('#kyD'), country: v('#kyC'), doc_type: dt, doc_no: v('#kyNo'), front: pics.front, back: dt === 'passport' ? null : pics.back, selfie: pics.selfie });
+    const address = { line1: v('#kyA1'), line2: v('#kyA2'), city: v('#kyCi'), region: v('#kyRg'), postal: v('#kyPc') };
+    if (address.line1.length < 5) return e.textContent = 'Enter your street address';
+    if (address.city.length < 2) return e.textContent = 'Enter your city';
+    if (!/^[A-Za-z0-9 -]{3,12}$/.test(address.postal)) return e.textContent = 'Enter your postal code';
+    st.kycAddr = address; save();
+    btn.disabled = true; e.textContent = '';
+    btn.textContent = 'Reading document…';
+    const ocr = await kycRead([pics.front, dt === 'passport' ? null : pics.back], p => { btn.textContent = 'Reading document… ' + p + '%'; });
+    btn.textContent = 'Sending…';
+    const x = await BXS.fn('bx-kyc', { a: 'submit', tok: session.token, full_name: v('#kyN'), dob: v('#kyD'), country: v('#kyC'), doc_type: dt, doc_no: v('#kyNo'), address, ocr, front: pics.front, back: dt === 'passport' ? null : pics.back, selfie: pics.selfie });
     btn.disabled = false; btn.textContent = 'Send for verification';
     if (!x.ok) { if (x.code === 'gone') checkMe(); return e.textContent = x.error || 'Could not send. Try again.'; }
-    const nm = v('#kyN').split(/\s+/); st.profile = Object.assign(st.profile || {}, { first: nm[0], last: nm.slice(1).join(' '), dob: v('#kyD') }); st.kyc = 'pending'; save();
-    toast('Documents sent', 'We will check them soon.', 'win'); note('Identity documents sent', 'Bintex staff will check them, usually within 24 hours.'); openKyc();
+    const nm = v('#kyN').split(/\s+/); st.profile = Object.assign(st.profile || {}, { first: nm[0], last: nm.slice(1).join(' '), dob: v('#kyD') }); st.kyc = x.status === 'approved' ? 'approved' : 'pending'; st.verify = Object.assign(st.verify || {}, { id: st.kyc === 'approved' }); save();
+    if (st.kyc === 'approved') { toast('Identity verified', 'Your documents matched. Your account is now verified.', 'win'); note('Identity verified', 'Your documents were checked automatically and matched.'); }
+    else { toast('Documents sent', 'We will check them soon.', 'win'); note('Identity documents sent', 'Bintex staff will check them, usually within 24 hours.'); }
+    openKyc();
   };
 }
 setInterval(async () => { if (st.kyc !== 'pending' || document.hidden) return; const r = await BXS.rpc('bx_kyc_mine', { tok: session.token }); if (!r.ok || r.status === 'pending') return; st.kyc = r.status; st.verify = Object.assign(st.verify || {}, { id: r.status === 'approved' }); save(); const t = r.status === 'approved' ? 'Identity verified' : 'Verification not accepted'; toast(t, r.status === 'approved' ? 'Your account is now verified.' : (r.reason || ''), r.status === 'approved' ? 'win' : 'loss'); note(t, r.status === 'approved' ? 'Your account is now verified.' : (r.reason || '')); }, 60000);
@@ -2808,5 +2844,5 @@ if (!st.tour) setTimeout(() => startTour(0), 1200);
   }, { passive: true });
   b.addEventListener('click', e => { if (sw) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 })();
-if (location.protocol === 'file:') window.__bxt = { popRes, showResult, st, last: () => base[base.length - 1], get pair() { return st.pair; } }; // local testing only
+if (location.protocol === 'file:' || location.hostname === '127.0.0.1') window.__bxt = { kycRead, openKyc, popRes, showResult, st, last: () => base[base.length - 1], get pair() { return st.pair; } }; // local testing only
 })();

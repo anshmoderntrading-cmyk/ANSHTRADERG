@@ -1,3 +1,4 @@
+import { check } from "./match.ts";
 // bx-kyc: identity documents go straight into a private storage bucket; only staff can open them, through short-lived links.
 const SB = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -40,6 +41,12 @@ Deno.serve(async (req) => {
     if (b.a === "submit") {
       const c = await rpc("bx_kyc_check_srv", { tok: b.tok, full_name: b.full_name, dob: b.dob || null, country: b.country, doc_type: b.doc_type, doc_no: b.doc_no });
       if (!c.ok) return json(c);
+      const A = b.address && typeof b.address === "object" ? b.address : {}, cut = (x: unknown, n: number) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+      const address = { line1: cut(A.line1, 120), line2: cut(A.line2, 120), city: cut(A.city, 60), region: cut(A.region, 60), postal: cut(A.postal, 12) };
+      if (address.line1.length < 5 || address.city.length < 2 || !/^[A-Za-z0-9 -]{3,12}$/.test(address.postal)) return json({ ok: false, error: "Enter your full home address" });
+      const keep = (x: unknown) => String(x ?? "").slice(0, 3000), ocrF = keep(b.ocr?.front).trim(), ocrB = keep(b.ocr?.back).trim();
+      const rep = check({ name: c.name, dob: String(b.dob), docNo: String(b.doc_no || ""), docType: b.doc_type, country: c.country, address }, keep(b.ocr?.front), keep(b.ocr?.back));
+      if (rep.aadhaar) return json({ ok: false, error: "Aadhaar cards are not accepted. Use a passport, national ID card or driving licence." });
       const front = img(b.front), back = b.back ? img(b.back) : null, selfie = img(b.selfie);
       if (!front) return json({ ok: false, error: "Add a clear photo of the front of the document (JPG or PNG)" });
       if (b.doc_type !== "passport" && !back) return json({ ok: false, error: "Add a photo of the back of the document" });
@@ -51,7 +58,7 @@ Deno.serve(async (req) => {
       try {
         await put(files.front, front); await put(files.selfie, selfie); if (back) await put(files.back, back);
       } catch (e) { console.error(e); await del(Object.values(files)); return json({ ok: false, error: "Upload failed. Try again." }); }
-      const r = await rpc("bx_kyc_create_srv", { uid: c.uid, full_name: c.name, dob: b.dob, country: c.country, doc_type: b.doc_type, doc_hash: c.hash, doc_last4: c.last4, files });
+      const r = await rpc("bx_kyc_create_srv", { uid: c.uid, full_name: c.name, dob: b.dob, country: c.country, doc_type: b.doc_type, doc_hash: c.hash, doc_last4: c.last4, files, address, auto: { ...rep, read: !!(ocrF || ocrB), at: new Date().toISOString() }, ocr: ocrF + (ocrB ? "\n---\n" + ocrB : ""), approve: rep.ok });
       if (!r.ok) await del(Object.values(files));
       return json(r);
     }

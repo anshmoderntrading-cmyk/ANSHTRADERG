@@ -2035,3 +2035,5 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 [data-theme=dark]:not([data-tone=night]) .nav{background:#070E27}
 [data-theme=dark] .fld,[data-theme=dark] .pairbtn{border-color:#24326A}
 [data-theme=dark] .pairbtn{background:linear-gradient(180deg,#132048,#0F1A3D)}
+
+.kyc-sub{margin:14px 0 2px;font-weight:700;font-size:13px;color:var(--text)}.kyc-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
