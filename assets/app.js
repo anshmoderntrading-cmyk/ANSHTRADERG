@@ -1717,11 +1717,38 @@ async function depCheck() {
   if (ch) { save(); updBal(); srvSync(); }
 }
 setInterval(depCheck, 30000); setTimeout(depCheck, 3000); setTimeout(srvSync, 0);
+// ---------- payments history: one clean list (deposits + withdrawals) ----------
+let payList = [], payF = 'all', payPg = 0;
+const PAY_ST = { processing: 'Processing', success: 'Successful', failed: 'Failed', expired: 'Expired' };
+const payMeth = m => GW_ROW[gwLabel(m)] ? gwLabel(m) : (DEP_N[m] || m || '');
+async function payLoad() { const r = await BXS.rpc('bx_pay_history', { tok: session.token }); if (r.ok) payList = r.list; return r.ok; }
+function payHtml() {
+  const L = payList.filter(p => payF === 'all' || p.type === payF), per = 10, pages = Math.max(1, Math.ceil(L.length / per)); payPg = Math.min(payPg, pages - 1);
+  const rows = L.slice(payPg * per, payPg * per + per).map((p, i) => {
+    const dep = p.type === 'deposit', amt = dep ? '+' + money(+p.amount, p.cur) : '−' + (+p.amount).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + gwTok(p.method);
+    const det = [];
+    if (p.coin != null) det.push('<span>' + (dep ? 'Received' : 'Amount') + '</span><b>' + (+p.coin).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' ' + gwTok(p.method) + '</b>');
+    if (+p.bonus) det.push('<span>Bonus</span><b class="up">+' + money0(+p.bonus) + '</b>');
+    if (p.txid) det.push('<span>Transaction</span><b>' + txLink(p.network, p.txid, p.method) + '</b>');
+    const info = p.status === 'processing' ? (dep ? 'Waiting for your payment. Crypto is added automatically a few minutes after the network confirms it. A request with no payment expires after 48 hours.' : 'Our team sends it, usually within 24 hours.') : (p.note || '');
+    return '<div class="ph ' + p.status + '" data-pi="' + i + '"><i class="phi ' + (dep ? 'in' : 'out') + '">' + (dep ? '↓' : '↑') + '</i><div class="phm"><b>' + esc(payMeth(p.method)) + '</b><small>' + (dep ? 'Deposit' : 'Withdrawal') + ' · ' + esc(p.id) + '</small><small>' + new Date(p.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</small></div>' +
+      '<div class="pha"><b class="' + (dep && p.status === 'success' ? 'up' : '') + '">' + amt + '</b><em class="pst ' + p.status + '">' + PAY_ST[p.status] + '</em></div>' +
+      (det.length || info ? '<div class="phd">' + (det.length ? '<div class="phg">' + det.join('') + '</div>' : '') + (info ? '<p>' + esc(info) + '</p>' : '') +
+        (p.status === 'processing' && dep && GW_ROW[gwLabel(p.method)] ? '<button class="btng sm" data-reopen="' + esc(p.method) + '" data-am="' + (+p.amount) + '">Open payment page</button>' : '') + '</div>' : '') + '</div>';
+  }).join('');
+  return '<div class="phf">' + [['all', 'All'], ['deposit', 'Deposits'], ['withdrawal', 'Withdrawals']].map(f => '<button data-pf="' + f[0] + '"' + (f[0] === payF ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>' +
+    (rows ? '<div class="phl">' + rows + '</div>' : '<p class="empty">No payments yet.</p>') +
+    (pages > 1 ? '<div class="phpg"><button data-pp="-1"' + (payPg ? '' : ' disabled') + '>‹</button><b>' + (payPg + 1) + ' / ' + pages + '</b><button data-pp="1"' + (payPg < pages - 1 ? '' : ' disabled') + '>›</button></div>' : '');
+}
+function payBind(root, redraw) {
+  root.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { payF = b.dataset.pf; payPg = 0; redraw(); });
+  root.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => { payPg += +b.dataset.pp; redraw(); });
+  root.querySelectorAll('.ph').forEach(r => r.onclick = e => { if (e.target.closest('a,button')) return; if (r.querySelector('.phd')) r.classList.toggle('open'); });
+  root.querySelectorAll('[data-reopen]').forEach(b => b.onclick = () => { if (isDesk()) closeAccount(); if (!GW.loaded) return; openGwPay(b.dataset.reopen, +b.dataset.am, true); });
+}
 async function openPayments() {
-  const row = d => '<div class="li"><span>' + DEP_N[d.method] + ' <small class="muted">' + ((d.acct || 'demo') === 'live' ? 'Live' : 'Demo') + ' · #' + d.id + ' · ' + new Date(d.created_at).toLocaleString('en-GB') + (d.note ? ' · ' + esc(d.note) : '') + '</small></span><b>' + money(+d.amount, d.cur) + ' <small class="dst ' + d.status + '">' + d.status + '</small></b></div>';
-  const draw = () => openSheet('Payments', gwHistHtml() + '<div class="grp">DEPOSITS</div>' + (depList.length ? depList.map(row).join('') : '<p class="empty">No deposits yet.</p>') +
-    '<div class="grp">DEMO REFILLS</div>' + (st.refills.length ? st.refills.map(r => '<div class="li"><span>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + ' <small class="muted">' + new Date(r.t).toLocaleString('en-GB') + '</small></span><b>' + money(r.amt, r.cur) + '</b></div>').join('') : '<p class="empty">No refills.</p>'), 'more');
-  draw(); await Promise.all([depCheck(), gwCheck()]); if (!$('#sheet').hidden && $('#sheetTitle').textContent === 'Payments') draw();
+  const draw = () => { openSheet('Payments', payHtml(), 'more'); payBind($('#sheetBody'), draw); };
+  draw(); await Promise.all([payLoad(), gwCheck()]); if (!$('#sheet').hidden && $('#sheetTitle').textContent === 'Payments') draw();
 }
 
 // ---------- notifications ----------
@@ -2048,9 +2075,11 @@ function openGwAmount(code, keep) {
 }
 // ---- deposit step 2: address, QR and waiting for the payment ----
 let gwWait = null;
-async function openGwPay(code, local) {
-  const a = gwA(code), ch = GW_CH[a.chain], fam = a.chain === 'tron' ? 'tron' : 'evm', lc = liveCur(), fx = lcFx(), test = isTest(GW.net);
+async function openGwPay(code, local, reopen) {
+  const a = gwA(code); if (!a) return openDeposit();
+  const ch = GW_CH[a.chain], fam = a.chain === 'tron' ? 'tron' : 'evm', lc = liveCur(), fx = lcFx(), test = isTest(GW.net);
   openSheet('Deposit · ' + gwLabel(code), '<div class="deppay"><div class="depok wait">⏳</div><p>Getting your deposit address…</p></div>', 'more');
+  if (!reopen) { const iv = await BXS.rpc('bx_gw_intent_new', { tok: session.token, asset: code, amount: local }); if (!iv.ok) return openSheet('Deposit · ' + gwLabel(code), '<div class="card"><h3>Not available</h3><p>' + esc(iv.net ? 'Check your internet and try again.' : iv.error || 'Try again later.') + '</p></div><button class="btng" id="gwBack">Back</button>', 'more'), $('#gwBack').onclick = () => openGwAmount(code, local); }
   const r = await BXS.fn('bx-gw', { a: 'address', tok: session.token, fam });
   if (!r.ok) return openSheet('Deposit · ' + gwLabel(code), '<div class="card"><h3>Not available</h3><p>' + esc(r.net ? 'Check your internet and try again.' : r.error || 'Try again later.') + '</p></div><button class="btng" id="gwBack">Back</button>', 'more'), $('#gwBack').onclick = () => openGwAmount(code, local);
   if (fam === 'tron') GW.address = r.address; else GW.evm = r.address;
@@ -2063,7 +2092,8 @@ async function openGwPay(code, local) {
     '<div class="gwbtn2"><button class="btnp" id="gwCA">Copy amount</button><button class="btnp" id="gwCopy">Copy address</button></div>' +
     '<div class="gwstat" id="gwStat"><i class="spin"></i><span>Waiting for your payment… It is added automatically about 1–3 minutes after the network confirms it. You can close this window.</span></div>' +
     '<ol class="depsteps"><li>This address is yours and stays the same. You can use it again for every ' + ch[0].split(' (')[0] + ' deposit.</li><li>Minimum ' + a.min_dep + ' ' + tok(a) + '. Smaller amounts are not added.</li>' + (GW.promo ? '<li>Your bonus <b>' + esc(GW.promo.code) + '</b> is added with this deposit.</li>' : '') + '</ol>' +
-    '<button class="btng" id="gwBack">Back</button>', 'more');
+    '<button class="btng" id="gwHist2">My payments</button><button class="btng" id="gwBack">Back</button>', 'more');
+  $('#gwHist2').onclick = () => isDesk() ? openAccount('payments') : openPayments();
   const cp = (t, m) => { try { navigator.clipboard.writeText(t); toast(m, t, 'win'); } catch (e) {} };
   $('#gwCA').onclick = () => cp(String(send), 'Amount copied'); $('#gwCopy').onclick = () => cp(r.address, 'Address copied');
   $('#gwBack').onclick = () => openGwAmount(code, local);
@@ -2161,16 +2191,8 @@ function acWithdrawal(b) {
     acCard('Withdrawal history', '<table class="actbl"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody><tr><td colspan="4" class="acempty">No withdrawals</td></tr></tbody></table>') + '</div>';
 }
 async function acPayments(b) {
-  const draw = () => {
-    const rows = depList.map(d => '<tr><td>' + dtf(d.created_at) + '</td><td>#' + d.id + '</td><td>' + DEP_N[d.method] + '</td><td>' + ((d.acct || 'demo') === 'live' ? 'Live' : 'Demo') + '</td><td class="r">' + money(+d.amount, d.cur) + '</td><td><span class="dst ' + d.status + '">' + d.status + '</span></td></tr>').join('');
-    const ref = st.refills.map(r => '<tr><td>' + dtf(r.t) + '</td><td>' + (r.m ? 'Demo deposit · ' + esc(r.m) : 'Demo refill') + '</td><td class="r">' + money(r.amt, r.cur) + '</td></tr>').join('');
-    b.innerHTML = '<div class="acrow"><button class="btnp sm" id="acDep">+ Deposit</button></div>' +
-      (GW.dep.length || GW.wd.length ? acCard('Crypto', gwHistHtml(true)) : '') +
-      acCard('Deposits', '<table class="actbl"><thead><tr><th>Date</th><th>ID</th><th>Method</th><th>Account</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="acempty">No deposits yet</td></tr>') + '</tbody></table>') +
-      acCard('Demo refills', '<table class="actbl"><thead><tr><th>Date</th><th>Type</th><th class="r">Amount</th></tr></thead><tbody>' + (ref || '<tr><td colspan="3" class="acempty">No refills</td></tr>') + '</tbody></table>');
-    $('#acDep').onclick = () => { closeAccount(); openDeposit(); };
-  };
-  draw(); await Promise.all([depCheck(), gwCheck()]); if (acOpen() && acTab === 'payments') draw();
+  const draw = () => { b.innerHTML = '<div class="acrow"><button class="btnp sm" id="acDep">+ Deposit</button></div>' + acCard('Payments', payHtml()); $('#acDep').onclick = () => { closeAccount(); openDeposit(); }; payBind(b, () => { if (acOpen() && acTab === 'payments') draw(); }); };
+  draw(); await Promise.all([payLoad(), gwCheck()]); if (acOpen() && acTab === 'payments') draw();
 }
 function acTrades(b) {
   const all = st.trades.filter(t => t.status !== 'open'), open = st.trades.filter(t => t.status === 'open');
