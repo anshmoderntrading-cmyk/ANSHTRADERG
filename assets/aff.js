@@ -22,19 +22,12 @@
     return r || { ok: false, error: 'Server error' };
   }
   function logoutLocal() { TOK = null; ME = null; try { localStorage.removeItem('bxp_tok'); } catch (e) {} showLand(); }
-  function modal(html, onReady) {
-    const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card">' + html + '</div>';
+  function modal(html, onReady, cls) {
+    const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = '<div class="card ' + (cls || '') + '">' + html + '</div>';
     m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); });
     document.body.appendChild(m); if (onReady) onReady(m); return m;
   }
   document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) copy(b.dataset.copy); });
-
-  // theme
-  $$('.themebtn').forEach(b => b.addEventListener('click', () => {
-    const h = document.documentElement, t = h.dataset.theme === 'light' ? 'dark' : 'light'; h.dataset.theme = t;
-    try { localStorage.setItem('bxp_theme', t); } catch (e) {}
-    $('meta[name=theme-color]').content = t === 'light' ? '#F3F5FB' : '#070B1A';
-  }));
 
   // ---------- programme config (same numbers as bx_aff_cfg on the server) ----------
   const CFG = { levels: [[1, 0, 14, 50], [2, 15, 49, 55], [3, 50, 99, 60], [4, 100, 199, 65], [5, 200, 399, 70], [6, 400, 699, 75], [7, 700, null, 80]].map(([l, f, t, r]) => ({ l, from: f, to: t, rate: r })), cpa: 25, sub_pct: 5, min_payout: 50 };
@@ -110,9 +103,33 @@
     if (!r.ok) { if (r.net) { toast(r.error); } return; }
     ME = r; $('#land').hidden = true; $('#panel').hidden = false; head(); route();
   }
+  const BOLT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
   function head() {
+    const lv = ME.level;
     $('#pBal').textContent = usd(ME.balance);
-    $('#pRate').textContent = ME.program === 'cpa' ? 'CPA ' + usd(ME.cpa) : 'RevShare ' + ME.level.rate + '%';
+    $('#pSub').textContent = 'Month: ' + usd(ME.month.earned) + ' / All time: ' + usd(ME.total.earned);
+    $('#pLvl').innerHTML = BOLT + lv.l + ' <i>›</i> ' + lv.next.l;
+    $('#pLvl').title = 'Level ' + lv.l + ' now, level ' + lv.next.l + ' next month';
+    $('#avName').textContent = ME.name || ('Partner #' + ME.id); $('#avMail').textContent = ME.email + ' · #' + ME.id;
+  }
+  $('#pLvl').onclick = () => modal('<button class="mx" data-x aria-label="Close">×</button><h3>Affiliate levels</h3>' + levelsHtml(), null, 'wide');
+  $('#avBtn').onclick = e => { e.stopPropagation(); $('#avMenu').hidden = !$('#avMenu').hidden; };
+  document.addEventListener('click', e => { if (!e.target.closest('.pb-me')) $('#avMenu').hidden = true; });
+  $('#logout2').onclick = () => $('#logout').click();
+
+  // levels block (shared by the badge pop-up and the programme page)
+  function levelsHtml() {
+    const lv = ME.level, cur = CFG.levels.find(x => x.l === lv.l), up = CFG.levels.find(x => x.l === lv.l + 1), d = lv.deps;
+    const bar = (have, need) => Math.max(2, Math.min(100, Math.round(have / Math.max(1, need) * 100)));
+    const rateChip = ME.program === 'cpa' ? '<b>CPA — ' + usd(ME.cpa) + ' per first deposit</b><b>RevShare — ' + lv.base_rate + '% (if you switch)</b>' : '<b>RevShare — ' + lv.rate + '%' + (lv.custom ? ' (personal)' : '') + '</b><b>Sub-affiliate — ' + ME.cfg.sub_pct + '%</b>';
+    return '<p class="muted" style="margin-bottom:14px">Your level for next month is set by the number of live deposits your traders make this month. During the month you keep at least last month\'s level, and you move up as soon as you reach the next one.</p>' +
+      '<div class="lvhead"><div>' + BOLT + 'Level ' + lv.l + ' <span>— current level</span></div><div>Level ' + lv.next.l + ' <span>— next month</span></div></div>' +
+      '<div class="lvbody"><div><small class="muted" style="font-weight:600">Affiliate commission</small><div class="chips" style="margin-top:6px">' + rateChip + '</div></div>' +
+      '<div><b style="font-size:14px;letter-spacing:.02em">' + num(d) + ' DEPOSITS THIS MONTH</b></div>' +
+      (lv.l > 1 ? '<div class="lvp keep"><small>To keep level ' + lv.l + '<span>' + (d >= cur.from ? 'Done ✓' : num(cur.from - d) + ' deposits left') + '</span></small><div class="prog"><i style="width:' + bar(d, cur.from) + '%"></i></div></div>' : '') +
+      (up ? '<div class="lvp up"><small>↑ Go up to level ' + up.l + '<span>' + num(up.from - d) + ' deposits left</span></small><div class="prog"><i style="width:' + bar(d, up.from) + '%"></i></div></div>' : '<div class="lvp up"><small>Top level reached<span>80%</span></small></div>') +
+      '</div><h3 style="font-size:17px;margin:20px 0 10px">All levels</h3><div class="lvlist">' +
+      CFG.levels.map(x => '<details' + (x.l === lv.l ? ' class="cur"' : '') + '><summary>Level ' + x.l + (x.l === lv.l ? ' <em>NOW</em>' : '') + '<span>' + (x.to == null ? x.from + '+' : x.from + '–' + x.to) + ' deposits</span></summary><div class="lvd"><div>RevShare: <b>' + x.rate + '%</b> of Bintex result on your traders\' live trades</div><div>CPA: <b>' + usd(ME.cfg.cpa) + '</b> per new trader (first deposit $' + ME.cfg.cpa_min_dep + '+)</div><div>Sub-affiliate: <b>' + ME.cfg.sub_pct + '%</b> of what your invited partners earn</div></div></details>').join('') + '</div>';
   }
   async function refreshMe() { const r = await call('bx_aff_me'); if (r.ok) { ME = r; head(); } }
 
@@ -147,11 +164,12 @@
           '<div class="kpi"><small>First deposits</small><b>' + num(m.ftd) + '</b></div>' +
           '<div class="kpi"><small>Deposits · sum</small><b>' + num(m.deps) + ' · ' + usd(m.dep_sum) + '</b></div>' +
         '</div>' +
-        (main ? '<div class="card"><div class="h2"><h2>Your main link</h2><a class="sub" href="#links">All links →</a></div><div class="link-url"><code>' + esc(linkUrl(main)) + '</code><button class="copy" data-copy="' + esc(linkUrl(main)) + '">Copy</button></div></div>' : '') +
+        (main ? '<div class="card"><div class="h2"><h2>Your main link</h2><a class="sub" href="#links">All links →</a></div><div class="lk"><code>' + esc(linkUrl(main).replace(/^https?:\/\//, '')) + '</code><button class="copy" data-copy="' + esc(linkUrl(main)) + '">Copy</button></div></div>' : '') +
         '<div class="grid2">' +
-          '<div class="card"><div class="h2"><h2>' + (ME.program === 'cpa' ? 'CPA programme' : 'Level ' + lv.l + ' · ' + lv.rate + '%') + '</h2><span class="sub">' + (lv.custom ? 'Personal rate' : 'This month') + '</span></div>' +
-            (ME.program === 'cpa' ? '<p class="muted">You get <b>' + usd(ME.cpa) + '</b> for every new trader whose first live deposit is $' + ME.cfg.cpa_min_dep + ' or more.</p>'
-              : '<p class="muted">' + num(lv.deps) + ' deposits by your traders this month.' + (nx ? ' <b>' + (nx.from - lv.deps) + '</b> more to reach level ' + nx.l + ' (' + nx.rate + '%).' : ' You are on the top level.') + '</p><div class="prog"><i style="width:' + (nx ? Math.min(100, Math.round((lv.deps - lv.from) / (nx.from - lv.from) * 100)) : 100) + '%"></i></div><a class="sub" href="#program">See all levels →</a>') +
+          '<div class="card"><div class="h2"><h2>' + (ME.program === 'cpa' ? 'CPA · ' + usd(ME.cpa) : 'Level ' + lv.l + ' · ' + lv.rate + '%') + '</h2><a class="sub" href="#program">All levels →</a></div>' +
+            (ME.program === 'cpa' ? '<p class="muted">You get <b>' + usd(ME.cpa) + '</b> for every new trader whose first live deposit is $' + ME.cfg.cpa_min_dep + ' or more.</p>' : '') +
+            '<div class="lvp up" style="margin-top:6px"><small>' + num(lv.deps) + ' deposits this month<span>' + (nx ? (nx.from - lv.deps) + ' to level ' + nx.l : 'Top level') + '</span></small><div class="prog"><i style="width:' + (nx ? Math.max(2, Math.min(100, Math.round(lv.deps / nx.from * 100))) : 100) + '%"></i></div></div>' +
+            '<p class="muted" style="font-size:13px;margin-top:10px">Next month: level ' + lv.next.l + ' (' + CFG.levels[lv.next.l - 1].rate + '%)</p>' +
           '</div>' +
           '<div class="card"><div class="h2"><h2>All time</h2></div><div class="kpis" style="grid-template-columns:1fr 1fr">' +
             '<div><small class="muted">Earned</small><b style="display:block;font:700 20px Sora,sans-serif">' + usd(ME.total.earned) + '</b></div>' +
@@ -169,7 +187,7 @@
       v.innerHTML = '<div class="card"><div class="filt" style="justify-content:space-between">' +
         '<div class="seg" id="stK">' + [['dates', 'Dates'], ['traders', 'Traders'], ['links', 'Links'], ['countries', 'Countries']].map(([k, n]) => '<button type="button" data-k="' + k + '"' + (st.kind === k ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
         '<div class="filt"><div class="seg" id="stQ"><button type="button" data-q="7">7d</button><button type="button" data-q="30">30d</button><button type="button" data-q="m">Month</button><button type="button" data-q="90">90d</button></div>' +
-        '<input type="date" id="stA" value="' + st.d0 + '"><span class="muted">—</span><input type="date" id="stB" value="' + st.d1 + '"></div></div></div>' +
+        '<div class="dates"><input type="date" id="stA" value="' + st.d0 + '"><span class="muted">—</span><input type="date" id="stB" value="' + st.d1 + '"></div></div></div></div>' +
         '<div class="card"><div class="tw" id="stT"><div class="sk"></div></div></div>';
       const load = async () => {
         const s = ++SEQ, t = $('#stT'); t.innerHTML = '<div class="sk"></div>';
@@ -187,10 +205,11 @@
     async links(v, live) {
       const r = await call('bx_aff_links_list'); if (!live()) return;
       if (!r.ok) { v.innerHTML = '<p class="empty">' + esc(r.error) + '</p>'; return; }
-      v.innerHTML = '<div class="card"><div class="h2"><div><h2>Your links</h2><span class="sub">A trader is yours if they sign up within 30 days of clicking.</span></div><button class="btn" type="button" id="lkNew">+ Create link</button></div>' +
-        (r.links.length ? '<div class="tw"><table class="t"><thead><tr><th>ID</th><th>Comment</th><th>Goes to</th><th>Link</th><th class="r">Clicks</th><th class="r">Sign-ups</th><th></th></tr></thead><tbody>' +
-          r.links.map(l => '<tr><td>' + l.id + '</td><td>' + esc(l.comment || '—') + '</td><td>' + (l.kind === 'register' ? 'Sign-up page' : 'Home page') + '</td><td><div class="link-url" style="min-width:260px"><code>' + esc(linkUrl(l)) + '</code><button class="copy" data-copy="' + esc(linkUrl(l)) + '">Copy</button></div></td><td class="r">' + num(l.clicks) + '</td><td class="r">' + num(l.regs) + '</td><td><button class="btn ghost sm" data-ed="' + l.id + '">Edit</button></td></tr>').join('') +
-          '</tbody></table></div>' : '<p class="empty">No links yet.</p>') + '</div>';
+      v.innerHTML = '<div class="info"><div><b>Links to bring traders to Bintex</b>A trader is yours if they open an account within 30 days of clicking your link. Make a separate link for each place you post (channel, site, video) and compare them in <a href="#stats">Statistics</a>. Your programme is set in <a href="#program">Affiliate programme</a>.</div></div>' +
+        '<div class="card"><div class="h2"><h2>Links <span class="muted" style="font:500 14px Inter">' + r.links.length + '</span></h2><button class="btn" type="button" id="lkNew">New link</button></div>' +
+        (r.links.length ? '<div class="rows">' + r.links.map(l => '<div class="row"><div class="t1"># ' + l.id + ' <span class="muted" style="font-weight:500">· ' + esc(l.comment || (l.kind === 'register' ? 'Sign-up page' : 'Home page')) + '</span></div><div class="acts"><button class="ibtn" data-ed="' + l.id + '" aria-label="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div>' +
+          '<div class="lk"><code>' + esc(linkUrl(l).replace(/^https?:\/\//, '')) + '</code><button class="copy" data-copy="' + esc(linkUrl(l)) + '" aria-label="Copy link">' + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' + '</button></div>' +
+          '<div class="t2">' + (l.kind === 'register' ? 'Sign-up page' : 'Home page') + ' · ' + num(l.clicks) + ' clicks · ' + num(l.regs) + ' sign-ups · ' + day(l.created) + '</div></div>').join('') + '</div>' : '<p class="empty">No links yet.</p>') + '</div>';
       const edit = l => modal('<h3>' + (l ? 'Edit link ' + l.id : 'New link') + '</h3><form><label class="fl"><span>Goes to</span><select name="kind"><option value="main">Home page</option><option value="register">Sign-up page</option></select></label><label class="fl"><span>Comment <i>(only you see it)</i></span><input name="comment" maxlength="60" placeholder="e.g. YouTube channel"></label><p class="err" hidden></p><div class="acts"><button type="button" class="btn ghost" data-x>Cancel</button><button class="btn">Save</button></div></form>', m => {
         const f = $('form', m); if (l) { f.kind.value = l.kind; f.comment.value = l.comment || ''; } f.comment.focus();
         f.onsubmit = async e => { e.preventDefault(); const x = await call('bx_aff_link_save', { lid: l ? l.id : null, kind: f.kind.value, comment: f.comment.value }); if (!x.ok) { const er = $('.err', f); er.hidden = false; er.textContent = x.error; return; } m.remove(); toast('Saved'); route(); };
@@ -225,40 +244,54 @@
     async subs(v, live) {
       const r = await call('bx_aff_subs'); if (!live()) return;
       const u = ORIGIN + '/partners.html?sub=' + ME.id;
-      v.innerHTML = '<div class="card"><div class="h2"><div><h2>Invite partners</h2><span class="sub">You get ' + (r.pct || CFG.sub_pct) + '% of everything the partners you invite earn — paid by Bintex, not taken from them.</span></div></div><div class="link-url"><code>' + esc(u) + '</code><button class="copy" data-copy="' + esc(u) + '">Copy</button></div></div>' +
+      v.innerHTML = '<div class="card"><div class="h2"><div><h2>Invite partners</h2><span class="sub">You get ' + (r.pct || CFG.sub_pct) + '% of everything the partners you invite earn — paid by Bintex, not taken from them.</span></div></div><div class="lk"><code>' + esc(u) + '</code><button class="copy" data-copy="' + esc(u) + '">Copy</button></div></div>' +
         '<div class="card"><div class="h2"><h2>Your sub-affiliates</h2><span class="sub">' + (r.ok ? r.list.length : 0) + ' partners</span></div>' +
         (r.ok && r.list.length ? '<div class="tw"><table class="t"><thead><tr><th>Partner</th><th>Email</th><th>Joined</th><th class="r">You earned</th></tr></thead><tbody>' + r.list.map(s => '<tr><td>#' + s.id + '</td><td>' + esc(s.email) + '</td><td>' + day(s.created) + '</td><td class="r">' + usd(s.earned) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="empty">Nobody has joined with your invite link yet.</p>') + '</div>';
     },
 
     async payouts(v, live) {
-      const r = await call('bx_aff_payouts'); if (!live()) return;
+      const [r, w] = await Promise.all([call('bx_aff_payouts'), call('bx_aff_wallets')]); if (!live()) return;
       if (!r.ok) { v.innerHTML = '<p class="empty">' + esc(r.error) + '</p>'; return; }
+      const W = w.ok ? w.list : [], NET = { usdt_trc20: 'USDT · TRC-20', usdt_bep20: 'USDT · BEP-20' };
+      const short = a => a.length > 16 ? a.slice(0, 8) + '…' + a.slice(-6) : a;
       const pend = r.list.some(x => x.status === 'pending');
       const st = { pending: '<span class="tag wait">Pending</span>', paid: '<span class="tag ok">Paid</span>', rejected: '<span class="tag bad">Rejected</span>' };
-      v.innerHTML = '<div class="grid2"><div class="card"><div class="h2"><h2>Request a payout</h2><span class="sub">Available ' + usd(r.balance) + '</span></div>' +
+      const low = r.balance < r.min;
+      v.innerHTML = '<div class="card"><div class="h2"><h2>Withdrawal</h2><span class="sub">Available <b style="color:var(--text)">' + usd(r.balance) + '</b></span></div>' +
         (pend ? '<p class="muted">You have a payout waiting. You can request the next one after it is paid.</p>' :
-        '<form id="poF"><label class="fl"><span>Amount, USD (min $' + r.min + ')</span><input name="amount" type="number" min="' + r.min + '" step="0.01" max="' + Math.max(0, r.balance) + '" required></label>' +
-        '<label class="fl"><span>Network</span><select name="net"><option value="usdt_trc20">USDT · TRON (TRC-20)</option><option value="usdt_bep20">USDT · BNB Chain (BEP-20)</option></select></label>' +
-        '<label class="fl"><span>Your wallet address</span><input name="address" autocomplete="off" spellcheck="false" required></label><p class="err" hidden></p>' +
-        '<button class="btn wide"' + (r.balance < r.min ? ' disabled' : '') + '>Request payout</button>' + (r.balance < r.min ? '<p class="tiny">You can request a payout once your balance reaches $' + r.min + '.</p>' : '<p class="tiny">Check the address and network carefully — crypto transfers cannot be reversed.</p>') + '</form>') +
-        '</div><div class="card"><div class="h2"><h2>How payouts work</h2></div><ul class="muted" style="padding-left:18px;display:grid;gap:6px"><li>Minimum $' + r.min + ', one request at a time.</li><li>The partner team checks the request and sends USDT, usually within 1–3 business days.</li><li>The transaction ID appears in the history below.</li><li>If a request is rejected, the amount returns to your balance and the reason is shown.</li></ul></div></div>' +
-        '<div class="card"><div class="h2"><h2>Payout history</h2></div>' + (r.list.length ? '<div class="tw"><table class="t"><thead><tr><th>Date</th><th class="r">Amount</th><th>Network</th><th>Address</th><th>Status</th><th>Details</th></tr></thead><tbody>' +
-          r.list.map(p => '<tr><td>' + dt(p.created) + '</td><td class="r">' + usd(p.amount) + '</td><td>' + (p.net === 'usdt_trc20' ? 'TRC-20' : 'BEP-20') + '</td><td><code>' + esc(p.address.slice(0, 6) + '…' + p.address.slice(-4)) + '</code></td><td>' + st[p.status] + '</td><td>' + (p.txid ? '<button class="copy" data-copy="' + esc(p.txid) + '">Copy txid</button>' : esc(p.reason || '')) + '</td></tr>').join('') +
-          '</tbody></table></div>' : '<p class="empty">No payouts yet.</p>') + '</div>';
+        !W.length ? '<p class="muted" style="margin-bottom:12px">Add a wallet once — then a withdrawal is just: choose the wallet, enter the amount.</p><button class="btn" type="button" data-wadd>Add wallet</button>' :
+        '<form id="poF"><label class="fl"><span>Amount</span><input name="amount" type="number" inputmode="decimal" min="' + r.min + '" step="0.01" placeholder="Amount in USD, min $' + r.min + '" required></label>' +
+        '<label class="fl"><span>Wallet</span><select name="wid">' + W.map(x => '<option value="' + x.id + '">' + NET[x.net] + ' · ' + esc(x.label ? x.label + ' · ' : '') + esc(short(x.address)) + '</option>').join('') + '</select></label><p class="err" hidden></p>' +
+        '<button class="btn wide"' + (low ? ' disabled' : '') + '>Withdraw</button>' + (low ? '<p class="tiny">You can withdraw once your balance reaches $' + r.min + '.</p>' : '<p class="tiny">Sent in USDT to the chosen wallet, usually within 1–3 business days.</p>') + '</form>') + '</div>' +
+        '<div class="card"><div class="h2"><h2>Wallets</h2>' + (W.length < 5 ? '<button class="btn sm" type="button" data-wadd>Add new</button>' : '') + '</div>' +
+        (W.length ? '<div class="rows">' + W.map(x => '<div class="row"><div style="min-width:0"><div class="t1" style="color:var(--acc)">' + NET[x.net] + (x.label ? ' <span class="muted" style="font-weight:500">· ' + esc(x.label) + '</span>' : '') + '</div><div class="t2" style="word-break:break-all;font-family:ui-monospace,Menlo,monospace;color:var(--text)">' + esc(x.address) + '</div></div><div class="acts"><button class="ibtn" data-wed="' + x.id + '" aria-label="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button class="ibtn del" data-wdel="' + x.id + '" aria-label="Delete"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div>').join('') + '</div>' : '<p class="empty">No wallets yet.</p>') + '</div>' +
+        '<div class="card"><div class="h2"><h2>History</h2></div>' + (r.list.length ? '<div class="rows">' + r.list.map(x => '<div class="row"><div style="min-width:0"><div class="t1">' + usd(x.amount) + ' <span class="muted" style="font-weight:500">· ' + NET[x.net] + '</span></div><div class="t2">' + dt(x.created) + ' · ' + esc(short(x.address)) + (x.reason ? '<br><span class="neg">' + esc(x.reason) + '</span>' : '') + '</div></div><div class="acts" style="flex-direction:column;align-items:flex-end">' + st[x.status] + (x.txid ? '<button class="copy" style="height:28px" data-copy="' + esc(x.txid) + '">Copy txid</button>' : '') + '</div></div>').join('') + '</div>' : '<p class="empty">No withdrawals yet.</p>') + '</div>' +
+        '<div class="card"><div class="h2"><h2>Questions</h2></div><div class="faq" style="max-width:none">' +
+          '<details><summary>What does "Pending" mean?</summary><p>Your request was received and the partner team is checking it. Only one request can wait at a time.</p></details>' +
+          '<details><summary>When will I get the money?</summary><p>Usually within 1–3 business days after the request. The transaction ID appears in History once it is sent.</p></details>' +
+          '<details><summary>Why was a withdrawal rejected?</summary><p>The reason is shown under the request. The amount returns to your balance at once.</p></details>' +
+          '<details><summary>Which networks are supported?</summary><p>USDT on TRON (TRC-20) and USDT on BNB Chain (BEP-20). Make sure the wallet accepts the network you choose — transfers cannot be reversed.</p></details>' +
+        '</div></div>';
+      const wform = x => modal('<button class="mx" data-x aria-label="Close">×</button><h3>' + (x ? 'Edit wallet' : 'New wallet') + '</h3><form><label class="fl"><span>Type</span><select name="net"><option value="usdt_trc20">USDT · TRON (TRC-20)</option><option value="usdt_bep20">USDT · BNB Chain (BEP-20)</option></select></label><label class="fl"><span>Wallet address</span><input name="address" autocomplete="off" spellcheck="false" autocapitalize="off" required></label><label class="fl"><span>Name <i>(optional)</i></span><input name="label" maxlength="30" placeholder="e.g. My Trust Wallet"></label><p class="err" hidden></p><button class="btn wide">Save wallet</button><p class="tiny">Check the address and network — crypto transfers cannot be reversed.</p></form>', m => {
+        const f = $('form', m); if (x) { f.net.value = x.net; f.address.value = x.address; f.label.value = x.label || ''; }
+        f.onsubmit = async e => { e.preventDefault(); const y = await call('bx_aff_wallet_save', { wid: x ? x.id : null, net: f.net.value, address: f.address.value.trim(), label: f.label.value }); if (!y.ok) { const er = $('.err', f); er.hidden = false; er.textContent = y.error; return; } m.remove(); toast('Wallet saved'); route(); };
+      });
+      $$('[data-wadd]', v).forEach(b => b.onclick = () => wform(null));
+      $$('[data-wed]', v).forEach(b => b.onclick = () => wform(W.find(x => x.id == b.dataset.wed)));
+      $$('[data-wdel]', v).forEach(b => b.onclick = async () => { if (!confirm('Delete this wallet?')) return; await call('bx_aff_wallet_del', { wid: +b.dataset.wdel }); toast('Wallet deleted'); route(); });
       const f = $('#poF'); if (f) f.onsubmit = async e => {
         e.preventDefault(); const b = $('button', f); b.disabled = true;
-        const x = await call('bx_aff_payout_new', { amount: +f.amount.value, net: f.net.value, address: f.address.value.trim() }); b.disabled = false;
+        const x = await call('bx_aff_payout_wallet', { amount: +f.amount.value, wid: +f.wid.value }); b.disabled = false;
         if (!x.ok) { const er = $('.err', f); er.hidden = false; er.textContent = x.error; return; }
-        toast('Payout requested'); refreshMe(); route();
+        toast('Withdrawal requested'); refreshMe(); route();
       };
     },
 
     async program(v) {
-      const lv = ME.level;
-      v.innerHTML = '<div class="card"><div class="h2"><div><h2>Your programme: ' + (ME.program === 'cpa' ? 'CPA' : 'RevShare') + '</h2><span class="sub">' + (ME.program === 'cpa' ? usd(ME.cpa) + ' per new trader with a first live deposit of $' + ME.cfg.cpa_min_dep + '+' : 'Current rate ' + lv.rate + '%' + (lv.custom ? ' (personal)' : '')) + '</span></div><a class="btn ghost sm" href="#support">Change programme</a></div></div>' +
-        '<div class="card"><div class="h2"><div><h2>RevShare levels</h2><span class="sub">Counted from live deposits made by your traders in the current calendar month (UTC). Level resets on the 1st.</span></div></div><div class="lvl-row">' + lvlCards(ME.program === 'rev' && !lv.custom ? lv.l : 0) + '</div></div>' +
+      v.innerHTML = '<div class="card"><div class="h2"><div><h2>Your programme: ' + (ME.program === 'cpa' ? 'CPA' : 'RevShare') + '</h2><span class="sub">' + (ME.program === 'cpa' ? usd(ME.cpa) + ' per new trader with a first live deposit of $' + ME.cfg.cpa_min_dep + '+' : 'Share of Bintex result on your traders\' live trades') + '</span></div><a class="btn ghost sm" href="#support">Change programme</a></div></div>' +
+        '<div class="card"><h2 style="font-size:18px;margin-bottom:12px">Affiliate levels</h2>' + levelsHtml() + '</div>' +
         '<div class="grid2"><div class="card"><h2 style="font-size:17px;margin-bottom:10px">How RevShare is counted</h2><p class="muted">For every settled live trade of your trader: Bintex result × your rate. Bintex result is the amount the trader lost, or minus the amount they won. Practice trades, bonuses and refunds never count. Earnings can be negative on some days.</p></div>' +
-        '<div class="card"><h2 style="font-size:17px;margin-bottom:10px">Sub-affiliate</h2><p class="muted">Invite other partners with your <a href="#subs">invite link</a> and get ' + ME.cfg.sub_pct + '% of everything they earn, on top of their own commission.</p></div></div>';
+        '<div class="card"><h2 style="font-size:17px;margin-bottom:10px">Sub-affiliate</h2><p class="muted">Invite other partners with your <a href="#subs" style="color:var(--acc)">invite link</a> and get ' + ME.cfg.sub_pct + '% of everything they earn, on top of their own commission.</p></div></div>';
     },
 
     async support(v, live) {
@@ -281,9 +314,8 @@
     async settings(v) {
       v.innerHTML = '<div class="grid2"><div class="card"><div class="h2"><h2>Account</h2></div><div style="display:grid;gap:10px">' +
         '<div><small class="muted">Partner ID</small><div><b>#' + ME.id + '</b></div></div><div><small class="muted">Name</small><div>' + esc(ME.name) + '</div></div><div><small class="muted">Email</small><div>' + esc(ME.email) + '</div></div><div><small class="muted">Telegram</small><div>' + esc(ME.telegram || '—') + '</div></div><div><small class="muted">Partner since</small><div>' + day(ME.created) + '</div></div>' +
-        '<div><small class="muted">Theme</small><div><button class="btn ghost sm themeto" type="button">Switch light / dark</button></div></div></div></div>' +
+        '</div></div>' +
         '<div class="card"><div class="h2"><h2>Change password</h2></div><form id="pwF"><label class="fl"><span>Current password</span><input name="o" type="password" autocomplete="current-password" required></label><label class="fl"><span>New password (8+ characters)</span><input name="n" type="password" autocomplete="new-password" minlength="8" required></label><p class="err" hidden></p><button class="btn wide">Save password</button><p class="tiny">Other devices will be logged out.</p></form></div></div>';
-      $('.themeto', v).onclick = () => $('.themebtn').click();
       const f = $('#pwF'); f.onsubmit = async e => {
         e.preventDefault(); const x = await call('bx_aff_passwd', { oldp: f.o.value, newp: f.n.value });
         if (!x.ok) { const er = $('.err', f); er.hidden = false; er.textContent = x.error; return; }

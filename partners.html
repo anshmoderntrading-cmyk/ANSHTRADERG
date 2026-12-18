@@ -1,17 +1,16 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bintex Partners — affiliate programme</title>
 <meta name="description" content="Bintex Partners: earn RevShare up to 80% or a fixed CPA for traders you bring to Bintex. Links, statistics, promo codes and USDT payouts.">
-<meta name="theme-color" content="#070B1A">
+<meta name="theme-color" content="#121833">
 <link rel="icon" href="assets/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/aff.css?v=202612181924">
-<script>try{var t=localStorage.getItem('bxp_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/aff.css?v=202612181950">
 </head>
 <body>
 
@@ -20,7 +19,7 @@
   <header class="lh">
     <a class="brand" href="partners.html"><img src="assets/bx-mark.png" alt="" width="30" height="30"><b>Bintex</b><span>Partners</span></a>
     <nav class="lnav"><a href="#how">How it works</a><a href="#prog">Programmes</a><a href="#levels">Levels</a><a href="#faq">FAQ</a></nav>
-    <div class="lh-r"><button class="ic themebtn" type="button" aria-label="Switch theme"></button><button class="btn ghost" type="button" data-open="login">Log in</button><button class="btn" type="button" data-open="signup">Join</button></div>
+    <div class="lh-r"><button class="btn ghost" type="button" data-open="login">Log in</button><button class="btn" type="button" data-open="signup">Join</button></div>
   </header>
 
   <section class="hero">
@@ -128,10 +127,16 @@
   </aside>
   <div class="mainw">
     <header class="ph">
-      <button class="ic menubtn" type="button" aria-label="Menu" id="menuBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <h1 id="pTitle">Dashboard</h1>
-      <div class="ph-r"><span class="chip" id="pRate"></span><span class="chip bal" id="pBal"></span><button class="ic themebtn" type="button" aria-label="Switch theme"></button></div>
+      <a class="brand" href="#dash"><img src="assets/bx-mark.png" alt="" width="30" height="30"><b>Bintex</b><span>Partners</span></a>
+      <button class="ic menubtn" type="button" aria-label="Menu" id="menuBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M8 12h12M4 17h16"/></svg></button>
     </header>
+    <div class="pbar">
+      <div class="pb-bal"><div><b id="pBal">$0.00</b><a class="go" href="#payouts" aria-label="Withdraw"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><small id="pSub"></small></div>
+      <button class="lvb" type="button" id="pLvl" aria-label="Affiliate level"></button>
+      <div class="pb-me"><button class="av" type="button" id="avBtn" aria-label="Account"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></svg></button>
+        <div class="avm" id="avMenu" hidden><div class="avh"><b id="avName"></b><small id="avMail"></small></div><a href="#settings">Settings</a><a href="#support">Support</a><button type="button" id="logout2">Log out</button></div></div>
+    </div>
+    <h1 class="ptitle" id="pTitle">Dashboard</h1>
     <main id="view"></main>
   </div>
   <nav class="bnav" id="bnav"></nav>
@@ -139,8 +144,8 @@
 </div>
 
 <div class="toast" id="toast"></div>
-<script src="assets/sb.js?v=202612181924"></script>
-<script src="assets/ccpick.js?v=202612181924"></script>
-<script src="assets/aff.js?v=202612181924"></script>
+<script src="assets/sb.js?v=202612181950"></script>
+<script src="assets/ccpick.js?v=202612181950"></script>
+<script src="assets/aff.js?v=202612181950"></script>
 </body>
 </html>
