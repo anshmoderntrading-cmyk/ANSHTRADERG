@@ -30,6 +30,21 @@ services:
       - path: /*
         name: Cross-Origin-Opener-Policy
         value: same-origin
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      - path: /app.html
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /login.html
+        name: Cache-Control
+        value: no-cache
+      - path: /register.html
+        name: Cache-Control
+        value: no-cache
       - path: /admin.html
         name: X-Robots-Tag
         value: noindex, nofollow
