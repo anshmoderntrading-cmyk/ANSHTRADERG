@@ -1942,3 +1942,12 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 .tzl button.on{background:color-mix(in srgb,var(--blue) 12%,transparent)}.tzl button.on b{color:var(--blue)}
 .tzl button.on i{border-color:var(--blue);box-shadow:inset 0 0 0 3px var(--surf);background:var(--blue)}
 .setp .tzb{height:32px;font-size:12.5px}.setp .tzl{max-height:200px}
+/* pair button never spills out of its panel: name shrinks, % and arrow stay inside */
+.pairbtn{max-width:100%;overflow:hidden}
+.pairbtn #pIco,.pairbtn em,.pairbtn>svg{flex:none}
+.pairbtn b{flex:1 1 auto;min-width:0;overflow:hidden}
+.pairbtn b .potc{flex:none}
+@media (max-height:540px) and (orientation:landscape){
+  .pairbtn{gap:5px;padding:0 6px}.pairbtn em{padding:2px 4px}
+  .pairbtn b{font-size:12.5px}.pairbtn em{font-size:12px}
+}
