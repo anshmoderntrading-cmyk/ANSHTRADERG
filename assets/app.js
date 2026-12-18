@@ -1706,7 +1706,7 @@ function openDeposit(step, m, amt) {
     $('#depHist').onclick = openPayments; $('#depDone').onclick = () => closeAll();
   };
 }
-const DEP_N = { upi: 'UPI', usdt: 'Crypto (USDT/USDC)', card: 'Bank card', bank: 'Net banking', admin: 'Added by admin', bonus: 'Promo bonus' };
+const DEP_N = { binance_pay: 'Binance Pay', phonepe: 'PhonePe', paytm: 'Paytm', other: 'Deposit', upi: 'UPI', usdt: 'Crypto (USDT/USDC)', card: 'Bank card', bank: 'Bank transfer', admin: 'Deposit', bonus: 'Promo bonus' };
 let depList = [];
 async function depCheck() {
   const r = await BXS.rpc('bx_dep_mine', { tok: session.token }); if (!r.ok) return;
@@ -1716,7 +1716,7 @@ async function depCheck() {
       st.depDone.push(d.id); ch = true;
       const ac = d.acct || 'demo', tgt = ac === st.acct ? null : st.other, tc = tgt ? tgt.cur : st.cur, an = ac === 'live' ? 'Live' : 'Demo';
       if (d.cur === tc || d.method === 'admin' || d.method === 'bonus') {
-        const t = d.method === 'admin' ? 'Funds added' : d.method === 'bonus' ? 'Bonus added' : 'Deposit approved', b = money(+d.amount, tc) + ' added to your ' + an + ' account' + (d.note ? ' · ' + d.note : '');
+        const t = d.method === 'admin' ? 'Deposit received' : d.method === 'bonus' ? 'Bonus added' : 'Deposit approved', b = money(+d.amount, tc) + ' added to your ' + an + ' account' + (d.note ? ' · ' + d.note : '');
         toast(t, b, 'win'); note(t, b); beep('win');
       }
     } else if (d.status === 'rejected' && !st.depDone.includes(-d.id)) { st.depDone.push(-d.id); ch = true; toast('Deposit rejected', d.note || 'Contact support for details.', 'loss'); note('Deposit rejected', money(+d.amount) + (d.note ? ' · ' + d.note : '')); }
@@ -1737,7 +1737,7 @@ function payHtml() {
     const det = [];
     if (p.coin != null) det.push('<span>' + (dep ? 'Received' : 'Amount') + '</span><b>' + (+p.coin).toLocaleString('en-US', { maximumFractionDigits: 6 }) + ' ' + gwTok(p.method) + '</b>');
     if (+p.bonus) det.push('<span>Bonus</span><b class="up">+' + money0(+p.bonus) + '</b>');
-    if (p.txid) det.push('<span>Transaction</span><b>' + txLink(p.network, p.txid, p.method) + '</b>');
+    if (p.txid) det.push('<span>Transaction</span><b>' + (GW_ROW[gwLabel(p.method)] ? txLink(p.network, p.txid, p.method) : esc(p.txid)) + '</b>');
     const info = p.status === 'processing' ? (dep ? 'Waiting for your payment. Crypto is added automatically a few minutes after the network confirms it. A request with no payment expires after 48 hours.' : 'Our team sends it, usually within 24 hours.') : (p.note || '');
     return '<div class="ph ' + p.status + '" data-pi="' + i + '"><i class="phi ' + (dep ? 'in' : 'out') + '">' + (dep ? '↓' : '↑') + '</i><div class="phm"><b>' + esc(payMeth(p.method)) + '</b><small>' + (dep ? 'Deposit' : 'Withdrawal') + ' · ' + esc(p.id) + '</small><small>' + new Date(p.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + '</small></div>' +
       '<div class="pha"><b class="' + (dep && p.status === 'success' ? 'up' : '') + '">' + amt + '</b><em class="pst ' + p.status + '">' + PAY_ST[p.status] + '</em></div>' +

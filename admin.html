@@ -101,8 +101,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/otc.js?v=202612180636"></script>
-<script src="assets/vendor/qrcode.js?v=202612180636"></script>
+<script src="assets/otc.js?v=202612180657"></script>
+<script src="assets/vendor/qrcode.js?v=202612180657"></script>
 <script>
 (function () {
 'use strict';
@@ -251,7 +251,9 @@ async function memDetail(id) {
     '<h4>Linked accounts</h4>' + (r.linked.length ? r.linked.map(l => '<div class="li2"><span>' + esc(l.email) + ' · ID ' + l.id + (l.status === 'suspended' ? ' <span class="pill off">SUSPENDED</span>' : '') + '</span><small>' + l.why + '</small></div>').join('') : '<p class="muted">None found.</p>') +
     '<h4>Logins (latest 10)</h4>' + (r.sessions.length ? r.sessions.map(x => '<div class="li2"><span>' + dt(x.created_at) + ' · ' + esc(x.ip || '—') + '</span><small>active ' + ago(x.last_seen) + '</small></div>').join('') : '<p class="muted">No active logins.</p>') +
     '<h4>Recent trades</h4>' + (r.trades.length ? r.trades.slice(0, 20).map(t => '<div class="li2"><span>' + esc(t.pair) + ' · ' + (t.dir === 'up' ? 'Buy' : 'Sell') + ' ' + mon(t.amt, t.cur) + '</span><small class="' + (t.status === 'win' ? 'up' : t.status === 'loss' ? 'dn' : '') + '">' + t.status + (t.profit != null ? ' ' + mon(t.profit, t.cur) : '') + ' · ' + dt(t.openT) + '</small></div>').join('') : '<p class="muted">No trades.</p>') +
-    '<h4>Add funds</h4><div class="addf"><input id="afAmt" inputmode="decimal" placeholder="Amount (' + (s.cur || 'USD') + ')"><select id="afAcc"><option value="live">Live</option><option value="demo">Demo</option></select><input id="afWhy" placeholder="Note (optional)"><button class="btn sm" data-add>Add</button></div><p class="muted" style="font-size:12px;margin-top:6px">The member sees it within 30 seconds.</p>' +
+    '<h4>Manual deposit / add funds</h4><div class="addf"><input id="afAmt" inputmode="decimal" placeholder="Amount (' + (s.cur || 'USD') + ')"><select id="afAcc"><option value="live">Live</option><option value="demo">Demo</option></select>' +
+    '<select id="afPm"><option value="">Method the member paid with…</option>' + PMO.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('') + '</select><input id="afTx" placeholder="Transaction ID / UTR (optional)"><input id="afWhy" placeholder="Internal note (member does not see it)"><button class="btn sm" data-add>Add</button></div>' +
+    '<p class="muted" style="font-size:12px;margin-top:6px">The member sees it in Payments as a normal deposit with the method you choose (never "admin"). A promo bonus, if active, is added too. Same transaction ID cannot be credited twice.</p>' +
     '<div class="acts"><button class="btn ' + (sus ? '' : 'r') + '" data-sus>' + (sus ? 'Unsuspend' : 'Suspend') + '</button><button class="btn r" data-del>Delete account</button></div><div class="msg" data-msg></div></div>';
   document.body.appendChild(d);
   const close = () => d.remove();
@@ -259,10 +261,12 @@ async function memDetail(id) {
   d.querySelector('[data-add]').onclick = async () => {
     const amt = parseFloat(d.querySelector('#afAmt').value), acc = d.querySelector('#afAcc').value, msg = d.querySelector('[data-msg]');
     if (!(amt > 0)) { msg.textContent = 'Enter an amount'; msg.className = 'msg err'; return; }
-    if (!confirm('Add ' + amt + ' ' + (s.cur || 'USD') + ' to the ' + (acc === 'live' ? 'Live' : 'Demo') + ' account of ' + m.email + '?')) return;
-    const x = await call('bx_admin_credit', { u: cred.u, p: cred.p, uid: id, amount: amt, acct: acc, cur: s.cur || 'USD', why: d.querySelector('#afWhy').value });
+    const pm = d.querySelector('#afPm').value, tx = d.querySelector('#afTx').value.trim();
+    if (acc === 'live' && !pm) { msg.textContent = 'Choose the method the member paid with'; msg.className = 'msg err'; return; }
+    if (!confirm('Add ' + amt + ' ' + (s.cur || 'USD') + ' to the ' + (acc === 'live' ? 'Live' : 'Demo') + ' account of ' + m.email + (pm ? ' as a ' + PML[pm] + ' deposit' : '') + (tx ? ' (transaction ' + tx + ')' : '') + '?')) return;
+    const x = await call('bx_admin_credit2', { u: cred.u, p: cred.p, uid: id, amount: amt, acct: acc, cur: s.cur || 'USD', why: d.querySelector('#afWhy').value, pm, txid: tx });
     msg.textContent = x.ok ? 'Added. Request #' + x.id + '.' : x.error; msg.className = 'msg ' + (x.ok ? 'ok' : 'err');
-    if (x.ok) d.querySelector('#afAmt').value = '';
+    if (x.ok) { d.querySelector('#afAmt').value = ''; d.querySelector('#afTx').value = ''; }
   };
   d.querySelector('[data-sus]').onclick = async () => {
     let why = '';
@@ -283,6 +287,9 @@ async function memDetail(id) {
 // ---------- deposits ----------
 let df = 'pending';
 const DM = { upi: 'UPI', usdt: 'USDT (TRC20)', card: 'Bank card', bank: 'Net banking', admin: 'Added by admin', bonus: 'Promo bonus' };
+const PMO = [['usdt_trc20','USDT (TRC-20)'],['usdt_bep20','USDT (BEP-20)'],['usdt_erc20','USDT (ERC-20)'],['usdc_bep20','USDC (BEP-20)'],['usdc_erc20','USDC (ERC-20)'],['binance_pay','Binance Pay'],['upi','UPI'],['phonepe','PhonePe'],['paytm','Paytm'],['bank','Bank transfer'],['card','Bank card'],['other','Other']];
+const PML = Object.fromEntries(PMO);
+const dmeth = d => d.method === 'admin' ? (d.pm ? 'Manual · ' + PML[d.pm] : 'Added by admin') : DM[d.method];
 async function depBadge() {
   const r = await call('bx_admin_deps', { u: cred.u, p: cred.p, filt: 'pending' }); const b = document.getElementById('depN'); if (!b || !r.ok) return;
   b.hidden = !r.counts.pending; b.textContent = r.counts.pending;
@@ -303,9 +310,9 @@ async function loadDeps() {
   const c = r.counts; document.getElementById('dstats').innerHTML = '<div><b style="color:#E8A13A">' + c.pending + '</b><span>Waiting</span></div><div><b class="up">' + c.approved + '</b><span>Approved</span></div><div><b class="dn">' + c.rejected + '</b><span>Rejected</span></div>';
   const bd = document.getElementById('depN'); if (bd) { bd.hidden = !c.pending; bd.textContent = c.pending; }
   box.innerHTML = r.list.length ? '<div class="mtab">' + r.list.map(d => '<div class="mrow drow">' +
-    '<div class="mm"><b>' + mon(d.amount, d.cur) + ' · ' + DM[d.method] + ' <span class="pill' + (d.acct === 'live' ? ' on2' : '') + '">' + (d.acct === 'live' ? 'LIVE' : 'DEMO') + '</span></b><small>#' + d.id + ' · ' + esc(d.email) + ' · member ID ' + d.user_id + '</small>' +
+    '<div class="mm"><b>' + mon(d.amount, d.cur) + ' · ' + dmeth(d) + ' <span class="pill' + (d.acct === 'live' ? ' on2' : '') + '">' + (d.acct === 'live' ? 'LIVE' : 'DEMO') + '</span></b><small>#' + d.id + ' · ' + esc(d.email) + ' · member ID ' + d.user_id + '</small>' +
     '<div>' + (d.dup_ref ? '<span class="pill warn">Same transaction ID used ' + d.dup_ref + 'x before</span>' : '') + (d.ustatus === 'suspended' ? '<span class="pill off">MEMBER SUSPENDED</span>' : '') + '</div></div>' +
-    '<div class="mc" style="grid-column:span 2"><span>Transaction ID</span><b style="word-break:break-all">' + esc(d.ref) + '</b></div><div class="mc"><span>Sent</span><b>' + ago(d.created_at) + '</b></div>' +
+    '<div class="mc" style="grid-column:span 2"><span>Transaction ID</span><b style="word-break:break-all">' + esc(d.method === 'admin' ? (d.txid || '—') : d.ref) + '</b></div><div class="mc"><span>Sent</span><b>' + ago(d.created_at) + '</b></div>' +
     (d.status === 'pending' ? '<div class="mc" style="grid-column:span 2;display:flex;gap:6px"><button class="btn sm" data-ok="' + d.id + '">Approve</button><button class="btn r sm" data-no="' + d.id + '">Reject</button></div>'
       : '<div class="mc" style="grid-column:span 2"><span>' + d.status + ' ' + ago(d.decided_at) + '</span><b class="' + (d.status === 'approved' ? 'up' : 'dn') + '">' + d.status.toUpperCase() + (d.note ? ' · ' + esc(d.note) : '') + '</b></div>') + '</div>').join('') + '</div>'
     : '<p class="muted" style="padding:20px 4px">No requests here.</p>';
