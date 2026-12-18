@@ -1,6 +1,6 @@
 /* Bintex trading terminal — DEMO account only.
    Live prices: Binance public market data (crypto, gold via PAXG) and Kraken public WebSocket (forex).
-   No API keys. All trades and balances are virtual and stored only in this browser. */
+   No API keys in the browser. Balances and trades are kept on the server. */
 (function () {
 'use strict';
 const { DEFS } = window.BXI, BXD = window.BXD;
@@ -152,7 +152,7 @@ function switchAcct(to) {
 function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-k').textContent = l ? 'LIVE' : 'DEMO'; updLvIco(); }
 function updLvIco() { try { const k = lvOf(), el = $('#acctBtn .acc-ico'); if (el.dataset.k == k) return; el.dataset.k = k; el.classList.add('lv'); el.innerHTML = lvIco(k, 24); el.title = 'Level ' + (k + 1) + ' · ' + LV[k].n; } catch (e) {} }
 if (!TFS.find(t => t[0] === st.tf)) st.tf = 60;
-if (!st.notes.length) st.notes.push({ t: Date.now(), title: 'Welcome to Bintex', body: 'Your demo account is ready with ' + CUR[st.cur].sym + CUR[st.cur].start.toLocaleString(CUR[st.cur].loc) + ' virtual money. Prices are live market data; trades are virtual.' });
+if (!st.notes.length) st.notes.push({ t: Date.now(), title: 'Welcome to Bintex', body: 'Your practice account is ready with ' + CUR[st.cur].sym + CUR[st.cur].start.toLocaleString(CUR[st.cur].loc) + '. Switch to Live and make a deposit when you are ready to trade.' });
 let dirty = true;
 const save = () => { dirty = true; return LS.set(KEY, st); };
 
@@ -936,7 +936,7 @@ function stepTime(dir) {
 }
 $('#tMinus').onclick = e => { e.stopPropagation(); stepTime(-1); };
 $('#tPlus').onclick = e => { e.stopPropagation(); stepTime(1); };
-$('#wdrBtn').onclick = async () => { if (TFA.wd && !await tfaRun('wd')) return; if (isDesk()) return openAccount('withdrawal'); closeAll(); if (!GW.loaded) await gwCheck(); if (GW.on) return openWdSheet(); openSheet('Withdrawal', '<div class="card"><h3>Demo mode</h3><p>Withdrawals are not available: demo money is virtual and cannot be paid out.</p></div>', 'more'); };
+$('#wdrBtn').onclick = async () => { if (TFA.wd && !await tfaRun('wd')) return; if (isDesk()) return openAccount('withdrawal'); closeAll(); if (!GW.loaded) await gwCheck(); if (GW.on) return openWdSheet(); openSheet('Withdrawal', '<div class="card"><h3>Not available</h3><p>Withdrawals are not available right now. Please try again later or contact support.</p></div>', 'more'); };
 function updSenti() {
   const c = base.slice(-30); let up = 0, dn = 0;
   c.forEach(k => { const d = k.close - k.open; if (d > 0) up += d; else dn -= d; });
@@ -1545,7 +1545,7 @@ function renderDrop() {
     '<div class="dx-top"><button class="dx-lv" id="lvBtn" title="Levels">' + lvIco(lk, 26) + '</button><div class="dx-who"><b>' + esc(session.email) + '</b><small>ID ' + esc(me.id) + ' · ' + st.cur + ' <button class="dx-cur" id="curBtn">Change</button></small></div><button class="ib" id="eyeBtn" aria-label="Hide balance">' + (st.hideBal ? ICON.eyeoff : ICON.eye) + '</button><button class="ib dx-outi" id="ddOut" title="Log out" aria-label="Log out">' + SV('<path d="M10 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M15 17l5-5-5-5M20 12H9"/>') + '</button></div>' +
     '<div class="dx-lvl" title="' + (nx ? money0(Math.max(0, lvMin(lk + 1) - st.balance)) + ' more to ' + nx.n + ' (+' + nx.b + '%)' : 'Top level reached') + '"><div><span>Level ' + (lk + 1) + ' · ' + LV[lk].n + '</span><em>' + (LV[lk].b ? '+' + LV[lk].b + '% profit' : 'Base profit') + '</em></div><div class="dd-lvp"><i style="width:' + prog.toFixed(1) + '%"></i></div></div>' +
     '<div class="dx-accs">' +
-      '<div class="dx-acc live' + (L ? ' on' : '') + '" id="liveAcc"><span>Live <em class="proto">PROTOTYPE</em></span><b>' + hb(money(lb, lc)) + '</b><small>No real money</small></div>' +
+      '<div class="dx-acc live' + (L ? ' on' : '') + '" id="liveAcc"><span>Live</span><b>' + hb(money(lb, lc)) + '</b><small>Real account</small></div>' +
       '<div class="dx-acc demo' + (L ? '' : ' on') + '" id="demoAcc"><span>Demo' + (L ? '' : '<i class="dx-tools"><button class="ib" id="editBal" aria-label="Edit demo balance">' + ICON.edit + '</button><button class="ib" id="refillBtn" aria-label="Refill demo balance">' + ICON.refresh + '</button></i>') + '</span><b>' + hb(money(db, dc)) + '</b><small>Practice</small></div>' +
     '</div>' +
     '<div class="dx-limit"><span>' + (st.limit ? 'Daily loss limit ' + money0(st.limit) + ' · used ' + money0(Math.max(0, todayLoss())) : 'Daily loss limit not set') + '</span><button class="lnk2" id="limitBtn">' + (st.limit ? 'Change' : 'Set limit') + '</button></div>' +
@@ -1583,7 +1583,7 @@ function openCurrency(pick) {
     '<div class="xf-box"><label>To</label><button class="xf-sel" id="xfTo"></button></div></div>' +
     '<div class="xf-list" id="xfList" hidden><input id="xfQ" placeholder="Search currency" autocomplete="off"><div class="xf-items">' + keys.map(k => '<button data-k="' + k + '">' + curFlag(k, 22) + '<b>' + k + '</b><span>' + esc(CUR[k].n) + '</span></button>').join('') + '</div></div>' +
     '<div class="xf-sum"><div><small>You are exchanging</small><b>' + money(st.balance) + ' <i>' + from + '</i></b></div><span class="xf-ar">→</span><div><small>You will receive</small><b id="xfRecv"></b></div></div>' +
-    '<p class="xf-fee" id="xfFee"></p><p class="xf-note">Demo account only. Indicative rates, no real money.</p>' +
+    '<p class="xf-fee" id="xfFee"></p><p class="xf-note">Practice account only. Indicative rates.</p>' +
     '<div class="xf-btns"><button class="xf-yes" id="xfYes"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>Yes, proceed</button><button class="xf-no" data-mclose>No, go back</button></div></div>');
   const box = $('#modalBox'); box.classList.add('xfm');
   const upd = () => { box.querySelector('#xfTo').innerHTML = sel(to) + '<svg class="cv2" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>'; box.querySelector('#xfRecv').innerHTML = money(recv(), to) + ' <i>' + to + '</i>'; box.querySelector('#xfFee').textContent = 'Exchange fee: 0% · ' + rateTxt(); };
@@ -1602,7 +1602,7 @@ function openCurrency(pick) {
   };
 }
 function editBalance() {
-  openModal('<div class="mh"><b>Demo balance</b><button class="x" data-mclose aria-label="Close">✕</button></div><label class="ofld"><span>Balance (' + C().sym + ')</span><input id="nb" inputmode="decimal" value="' + st.balance + '"></label><p class="mnote">Practise with any amount up to ' + money0(C().start * 10) + '. This is virtual money.</p><button class="btnp" id="nbOk">Save</button>');
+  openModal('<div class="mh"><b>Demo balance</b><button class="x" data-mclose aria-label="Close">✕</button></div><label class="ofld"><span>Balance (' + C().sym + ')</span><input id="nb" inputmode="decimal" value="' + st.balance + '"></label><p class="mnote">Practise with any amount up to ' + money0(C().start * 10) + '. Practice funds only.</p><button class="btnp" id="nbOk">Save</button>');
   $('#nbOk').onclick = async () => { const v = parseAmt($('#nb').value); if (!(v >= 0) || v > C().start * 10) return toast('Enter 0 – ' + money0(C().start * 10), '', 'loss'); const r = await BXS.rpc('bx_wallet_set_demo', { tok: session.token, amount: Math.round(v * 100) / 100 }); if (!r.ok) return toast('Could not save', r.error || '', 'loss'); st.balance = +r.balance; save(); updBal(); closeModal(); };
 }
 function setLimit() {
@@ -1616,35 +1616,43 @@ const DEP_M = [
   { k: 'card', n: 'Bank card', d: 'Visa, Mastercard, RuPay', ic: '▭' },
   { k: 'bank', n: 'Net banking', d: 'All major banks', ic: '⌂' }];
 const PM_I = { pop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>', epay: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 10h13"/></svg>', crypto: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20.5 7.5v9L12 21.5 3.5 16.5v-9z"/></svg>', card: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>', info: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>' };
-const PM_T = { pop: 'Popular', epay: 'E-pay', crypto: 'Crypto', card: 'Cards & bank' };
-const pmT = (t, bg, fg) => '<i class="pmi" style="background:' + bg + ';color:' + (fg || '#fff') + '">' + t + '</i>';
-const pmC = (c, sub) => '<i class="pmi pmc">' + ((window.BXCOIN || {})[c] || '<img src="assets/coins/' + c + '.svg" alt="">') + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
-const pmU = sub => '<i class="pmi pmu"><b>₮</b>' + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
-const pmS = sub => '<i class="pmi pmusdc"><b>$</b>' + (sub ? '<u style="background:' + sub + '"></u>' : '') + '</i>';
+const PM_T = { pop: 'Popular', epay: 'E-pay', crypto: 'Crypto' };
+// method logos: brand marks on a white tile, chain badge for tokens
+const PMF = 'font-family="Inter,Arial,sans-serif"';
+const PMG = {
+  usdt: '<circle cx="16" cy="16" r="15" fill="#26A17B"/><path fill="#fff" d="M8.5 8.5h15v3.4h-5.6v3c3.4.2 5.9.9 5.9 1.8s-2.5 1.6-5.9 1.8V24h-3.8v-5.5c-3.4-.2-5.9-.9-5.9-1.8s2.5-1.6 5.9-1.8v-3H8.5zm5.6 7.4c-2.3.1-4 .5-4 .8 0 .4 2.6.8 5.9.8s5.9-.4 5.9-.8c0-.3-1.7-.7-4-.8v1.5c-.6 0-1.2.1-1.9.1s-1.3 0-1.9-.1z"/>',
+  usdc: '<circle cx="16" cy="16" r="15" fill="#2775CA"/><path d="M12.2 7.6a9 9 0 0 0 0 16.8M19.8 7.6a9 9 0 0 1 0 16.8" fill="none" stroke="#fff" stroke-width="1.8"/><text x="16" y="20.4" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" ' + PMF + '>$</text>',
+  bnb: '<g fill="#F3BA2F"><rect x="13.2" y="13.2" width="5.6" height="5.6" transform="rotate(45 16 16)"/><path d="M16 4.5l5.4 5.4-2.1 2.1L16 8.7l-3.3 3.3-2.1-2.1zM16 27.5l-5.4-5.4 2.1-2.1 3.3 3.3 3.3-3.3 2.1 2.1zM4.5 16l2.6-2.6 2.6 2.6-2.6 2.6zM27.5 16l-2.6 2.6-2.6-2.6 2.6-2.6z"/></g>',
+  upi: '<text x="1" y="20.5" font-size="12.5" font-weight="900" font-style="italic" fill="#6D6E71" letter-spacing="-.3" ' + PMF + '>UPI</text><path d="M24.2 10.5l4.3 5.5-6.4 5.5z" fill="#1B9E4B"/><path d="M22 10.5l4.3 5.5-6.4 5.5z" fill="#F37021"/>',
+  pe: '<circle cx="16" cy="16" r="15" fill="#5F259F"/><text x="16" y="22" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" font-family="Noto Sans Devanagari,Mangal,sans-serif">पे</text>',
+  ptm: '<text x="16" y="20" text-anchor="middle" font-size="11" font-weight="900" letter-spacing="-.4" ' + PMF + '><tspan fill="#002E6E">pay</tspan><tspan fill="#00BAF2">tm</tspan></text>',
+};
+PMG.upi2 = PMG.upi;
+const PMN = { 'TRC-20': '#E5483B', 'BEP-20': '#E8A13A', 'ERC-20': '#7B8CFF' };
+const PMB = { 'TRC-20': 'trx', 'BEP-20': 'bnb', 'ERC-20': 'eth' };
+const pmIco = (k, net) => '<i class="pmx"><svg viewBox="0 0 32 32" aria-hidden="true">' + PMG[k] + '</svg>' + (net && (window.BXCOIN || {})[PMB[net]] ? '<span class="pbad">' + window.BXCOIN[PMB[net]] + '</span>' : '') + '</i>';
 const PMS = [
-  ['UPI', pmT('UPI', '#fff', '#1F6E43'), 9, 'pop epay'], ['PhonePe', pmT('Pe', '#5F259F'), 10, 'pop epay'], ['Google Pay', pmT('G', '#fff', '#4285F4'), 10, 'pop epay'],
-  ['Paytm', pmT('pay', '#fff', '#0B2E6F'), 10, 'pop epay'], ['IMPS', pmT('IMPS', '#0E7C86'), 10, 'pop card'], ['Binance Pay', pmC('bnb'), 10, 'pop crypto'],
-  ['USDT (TRC-20)', pmU('#E2231A'), 10, 'pop crypto'], ['USDT (BEP-20)', pmU('#F0B90B'), 10, 'pop crypto'], ['UPI (Intent)', pmT('UPI', '#fff', '#C2410C'), 9, 'pop'],
-  ['Amazon Pay', pmT('a', '#232F3E', '#FF9900'), 10, 'epay'], ['MobiKwik', pmT('MK', '#1F4FB0'), 10, 'epay'], ['Skrill', pmT('S', '#862165'), 10, 'epay'],
-  ['Neteller', pmT('N', '#83BA3B'), 10, 'epay'], ['Perfect Money', pmT('PM', '#D7262E'), 10, 'epay'], ['AdvCash', pmT('A', '#1F9D55'), 10, 'epay'],
-  ['Payeer', pmT('P', '#2B8BD9'), 10, 'epay'], ['Jeton', pmT('J', '#F2622E'), 10, 'epay'],
-  ['USDT (ERC-20)', pmU('#627EEA'), 20, 'crypto'], ['USDC (BEP-20)', pmS('#F0B90B'), 10, 'crypto'], ['USDC (ERC-20)', pmS('#627EEA'), 20, 'crypto'], ['Bitcoin', pmC('btc'), 20, 'crypto'], ['Ethereum', pmC('eth'), 20, 'crypto'],
-  ['BNB', pmC('bnb'), 10, 'crypto'], ['TRON (TRX)', pmC('trx'), 10, 'crypto'], ['Litecoin', pmC('ltc'), 10, 'crypto'], ['Solana', pmC('sol'), 10, 'crypto'],
-  ['XRP', pmC('xrp'), 10, 'crypto'], ['Dogecoin', pmC('doge'), 10, 'crypto'],
-  ['Visa', pmT('VISA', '#1A1F71'), 10, 'card'], ['Mastercard', '<i class="pmi pmmc"><b></b><b></b></i>', 10, 'card'], ['RuPay', pmT('Ru', '#fff', '#097A44'), 10, 'card'],
-  ['Net banking', pmT('⌂', '#334155'), 10, 'card'], ['NEFT / RTGS', pmT('NEFT', '#475569'), 10, 'card']];
+  ['Binance Pay', pmIco('bnb'), 10, 'pop epay crypto'], ['UPI', pmIco('upi'), 9, 'pop epay'], ['PhonePe', pmIco('pe'), 10, 'pop epay'], ['Paytm', pmIco('ptm'), 10, 'pop epay'],
+  ['USDT (BEP-20)', pmIco('usdt', 'BEP-20'), 10, 'pop crypto', 'BEP-20'], ['USDT (TRC-20)', pmIco('usdt', 'TRC-20'), 10, 'pop crypto', 'TRC-20'], ['UPI (Intent)', pmIco('upi2'), 9, 'pop epay'],
+  ['USDT (ERC-20)', pmIco('usdt', 'ERC-20'), 20, 'crypto', 'ERC-20'], ['USDC (BEP-20)', pmIco('usdc', 'BEP-20'), 10, 'crypto', 'BEP-20'], ['USDC (ERC-20)', pmIco('usdc', 'ERC-20'), 20, 'crypto', 'ERC-20']];
 function openDepList(tab) {
   if (!GW.loaded) { gwCheck().then(() => { if (!$('#sheet').hidden && /^Deposit/.test($('#sheetTitle').textContent)) openDepList(tab); }); }
-  const minB = C().start >= 100000 ? 1000 : 10, live = x => GW.on && GW_ROW[x[0]] && gwA(GW_ROW[x[0]]), rows = PMS.filter(x => x[3].split(' ').includes(tab)).sort((a, b) => !!live(b) - !!live(a));
-  openSheet('Deposit · ' + (isLive() ? 'Live' : 'Demo'),
+  const minB = C().start >= 100000 ? 1000 : 10, live = x => GW.on && GW_ROW[x[0]] && gwA(GW_ROW[x[0]]);
+  let rows = PMS.filter(x => x[3].split(' ').includes(tab)).sort((a, b) => !!live(b) - !!live(a));
+  const last = st.lastPm && PMS.find(x => x[0] === st.lastPm && live(x)); if (last && tab === 'pop') rows = [last].concat(rows.filter(x => x !== last));
+  const chip = n => n ? '<u class="pnet" style="--c:' + PMN[n] + '">' + n + '</u>' : '';
+  const row = x => { const a = live(x), isLast = last === x && tab === 'pop';
+    return a ? '<button data-gw="' + GW_ROW[x[0]] + '" class="pmr on' + (isLast ? ' last' : '') + '">' + x[1] + '<span><b>' + x[0].replace(/ \(.*/, '') + chip(x[4]) + '</b><small>' + (isLast ? '<i class="plast">Last used</i>' : 'Min. ' + a.min_dep + ' ' + tok(a) + ' · instant after confirmation') + '</small></span>' + (isLast ? '<em class="prep">Repeat</em>' : '<em class="pok">' + (isTest(GW.net) ? 'Testnet' : 'Available') + '</em><svg class="pchev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>') + '</button>'
+      : '<button data-pm="' + x[0] + '" class="pmr">' + x[1] + '<span><b>' + x[0].replace(/ \((?!Intent).*/, '') + chip(x[4]) + '</b><small>Min. ' + money0(minB * x[2] / 10) + '</small></span><em class="psoon">Soon</em></button>'; };
+  openSheet('Deposit',
     '<div class="pmtabs">' + Object.keys(PM_T).map(k => '<button data-pt="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + PM_I[k] + PM_T[k] + '</button>').join('') + '</div>' +
-    (GW.on ? '<div class="pmsoon gwon">' + PM_I.info + '<span><b>' + GW.assets.map(a => gwLabel(a.code)).join(', ') + '</b> work now' + (isTest(GW.net) ? ' on <b>test networks</b> (test coins only)' : '') + '. They go to your Live account. Other methods are coming soon.</span></div>' : '<div class="pmsoon">' + PM_I.info + '<span>Payments are not live yet. These methods are <b>coming soon</b>.</span></div>') +
-    '<div class="grp">' + PM_T[tab].toUpperCase() + ' (' + rows.length + ')</div><div class="pml">' +
-    rows.map(x => live(x) ? '<button data-gw="' + GW_ROW[x[0]] + '" class="gwrow">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + live(x).min_dep + ' ' + tok(live(x)) + ' · to Live account</small></span><em class="ok">' + (isTest(GW.net) ? 'Testnet' : 'Available') + '</em></button>' : '<button data-pm="' + x[0] + '">' + x[1] + '<span><b>' + x[0] + '</b><small>Min. ' + money0(minB * x[2] / 10) + '</small></span><em>Coming soon</em></button>').join('') + '</div>' +
-    '<p class="risk-note">Demo balance: <b>' + money(st.balance) + '</b>. If anyone asks you to pay real money “into Bintex”, it is not us.</p>', 'more');
+    (GW.on ? '' : '<div class="pmsoon">' + PM_I.info + '<span>Deposits are paused for maintenance. Please try again later.</span></div>') +
+    (GW.on && isTest(GW.net) ? '<div class="pmsoon gwon">' + PM_I.info + '<span>Crypto deposits run on <b>test networks</b> right now (test coins only).</span></div>' : '') +
+    '<div class="grp">' + (tab === 'pop' ? 'POPULAR' : PM_T[tab].toUpperCase()) + ' · ' + rows.length + '</div><div class="pml2">' + rows.map(row).join('') + '</div>' +
+    '<p class="risk-note">Bintex never asks you to send money to a personal account or by private message.</p>', 'more');
   $('#sheetBody').querySelectorAll('[data-pt]').forEach(b => b.onclick = () => openDepList(b.dataset.pt));
-  $('#sheetBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => toast(b.dataset.pm + ' — coming soon', 'Deposits are not live yet', ''));
-  $('#sheetBody').querySelectorAll('[data-gw]').forEach(b => b.onclick = () => openGwAmount(b.dataset.gw));
+  $('#sheetBody').querySelectorAll('[data-pm]').forEach(b => b.onclick = () => toast(b.dataset.pm + ' — coming soon', 'Use one of the available crypto methods for now', ''));
+  $('#sheetBody').querySelectorAll('[data-gw]').forEach(b => b.onclick = () => { st.lastPm = PMS.find(x => GW_ROW[x[0]] === b.dataset.gw)[0]; save(); openGwAmount(b.dataset.gw); });
 }
 // promo / deposit-bonus codes (created by admin)
 const promoTxt = x => x.kind === 'deposit' ? x.pct + '% deposit bonus' + (+x.min_dep ? ' · min. deposit ' + money0(+x.min_dep) : '') + (x.max_bonus ? ' · up to ' + money0(+x.max_bonus) : '') : money0(+x.amount) + ' bonus';
@@ -1667,7 +1675,7 @@ async function promoBox() {
 }
 function openDeposit(step, m, amt) {
   const pre = C().start >= 100000 ? [10000, 25000, 50000, 100000] : [100, 250, 500, 1000];
-  const ban = '<div class="depdemo">PROTOTYPE — payment details are samples. Do not send real money. Approved amounts go to your ' + (isLive() ? 'Live (prototype)' : 'Demo') + ' account.</div>';
+  const ban = '<div class="depdemo">This payment method is not available yet. Use a crypto method from the deposit list.</div>';
   if (!step) return openDepList('pop');
   const M = DEP_M.find(x => x.k === m);
   if (step === 2) {
@@ -2038,7 +2046,7 @@ function openGwAmount(code, keep) {
   const a = gwA(code); if (!a) return openDeposit();
   const ch = GW_CH[a.chain], lc = liveCur(), fx = lcFx(), minL = Math.ceil(a.min_dep * fx), test = isTest(GW.net), row = PMS.find(x => x[0] === gwLabel(code));
   openSheet('Deposit', (test ? '<div class="depdemo">TEST NETWORK — ' + ch[1] + '. Send only free test coins from a faucet.</div>' : '') +
-    '<div class="gwsel">' + (row ? row[1] : '') + '<span><b>' + gwLabel(code) + '</b><small>' + ch[0] + '</small></span><button id="gwChg">Change</button>' +
+    '<div class="gwsel">' + (row ? row[1] : '') + '<span><b>' + gwLabel(code).replace(/ \(.*/, '') + (row && row[4] ? '<u class="pnet" style="--c:' + PMN[row[4]] + '">' + row[4] + '</u>' : '') + '</b><small>' + ch[0] + '</small></span><button id="gwChg">Change</button>' +
     '<div class="gwmm"><span>Min. amount</span><b>' + money(minL, lc) + ' <small>(' + a.min_dep + ' ' + tok(a) + ')</small></b><span>Goes to</span><b>Live account</b></div></div>' +
     '<div class="gwwarn">' + PM_I.info + '<span><b>Minimum ' + money(minL, lc) + '.</b> Smaller payments are not added.</span></div>' +
     '<label class="ofld gwamt"><span>Deposit amount</span><input id="gwAm" inputmode="decimal" value="' + (keep || '') + '" placeholder="' + minL + '"><i>' + esc((CUR[lc] || CUR.USD).sym) + '</i></label>' +
@@ -2186,8 +2194,8 @@ function acWithdrawal(b) {
   if (GW.on) return acWithdrawalGw(b);
   const demo = st.acct === 'demo' ? st.balance : st.other.balance, live = st.acct === 'live' ? st.balance : st.other.balance;
   b.innerHTML = '<div class="acgrid g3">' +
-    acCard('Account balance', '<div class="kv"><span>Demo account</span><b>' + money(demo, st.acct === 'demo' ? st.cur : st.other.cur) + '</b></div><div class="kv"><span>Live account <em class="proto">PROTOTYPE</em></span><b>' + money(live || 0, st.acct === 'live' ? st.cur : st.other.cur) + '</b></div><div class="kv"><span>Available to withdraw</span><b>' + money(0) + '</b></div>') +
-    acCard('Withdrawal', '<p class="acnote">Withdrawals are switched off. This platform is a prototype: demo money and the prototype live balance are virtual and cannot be paid out.</p><label class="ofld"><span>Amount</span><input disabled placeholder="Not available"></label><button class="btnp" disabled>Withdraw</button>') +
+    acCard('Account balance', '<div class="kv"><span>Demo account</span><b>' + money(demo, st.acct === 'demo' ? st.cur : st.other.cur) + '</b></div><div class="kv"><span>Live account</span><b>' + money(live || 0, st.acct === 'live' ? st.cur : st.other.cur) + '</b></div><div class="kv"><span>Available to withdraw</span><b>' + money(0) + '</b></div>') +
+    acCard('Withdrawal', '<p class="acnote">Withdrawals are not available right now. Please try again later or contact support.</p><label class="ofld"><span>Amount</span><input disabled placeholder="Not available"></label><button class="btnp" disabled>Withdraw</button>') +
     acCard('Withdrawal history', '<table class="actbl"><thead><tr><th>Date</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead><tbody><tr><td colspan="4" class="acempty">No withdrawals</td></tr></tbody></table>') + '</div>';
 }
 async function acPayments(b) {
@@ -2206,7 +2214,7 @@ function acTrades(b) {
     const res = t.status === 'open' ? '<span class="muted">open</span>' : t.status === 'win' ? '<b class="up">+' + money(t.profit, c) + '</b>' : t.status === 'tie' ? '<b>' + money(0, c) + '</b>' : '<b class="dn">' + money(t.profit, c) + '</b>';
     rows += '<tr><td><span class="acpair">' + ico(p, 18) + esc(p.name) + '</span></td><td><span class="dirp ' + (t.dir === 'up' ? 'up' : 'dn') + '">' + (t.dir === 'up' ? '▲ Buy' : '▼ Sell') + '</span></td><td class="r">' + money(t.amt, c) + '</td><td class="r">' + fmtP(t.open, p.dp) + '</td><td class="r">' + (t.close != null ? fmtP(t.close, p.dp) : '—') + '</td><td>' + dtf(t.openT) + '</td><td>' + hms((t.closeT - t.openT) / 1000) + '</td><td class="r">' + res + '</td></tr>';
   });
-  b.innerHTML = '<div class="acrow"><div class="seg" id="acF">' + F.map(([k, l]) => '<button data-f="' + k + '" class="' + (k === acFilt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><span class="muted">' + list.length + ' trades · ' + (isLive() ? 'Live (prototype)' : 'Demo') + ' account</span></div>' +
+  b.innerHTML = '<div class="acrow"><div class="seg" id="acF">' + F.map(([k, l]) => '<button data-f="' + k + '" class="' + (k === acFilt ? 'on' : '') + '">' + l + '</button>').join('') + '</div><span class="muted">' + list.length + ' trades · ' + (isLive() ? 'Live' : 'Demo') + ' account</span></div>' +
     acCard('', '<table class="actbl tr"><thead><tr><th>Asset</th><th>Direction</th><th class="r">Amount</th><th class="r">Open price</th><th class="r">Close price</th><th>Opened</th><th>Duration</th><th class="r">Result</th></tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="acempty">No trades</td></tr>') + '</tbody></table>');
   $('#acF').onclick = e => { const x = e.target.closest('[data-f]'); if (x) { acFilt = x.dataset.f; acTrades(b); } };
 }
@@ -2244,7 +2252,7 @@ function acAnalytics(b) {
   const donut = tot ? '<div class="donut"><svg viewBox="0 0 120 120">' + parts.map(arc).join('') + '<text x="60" y="58" text-anchor="middle" font-size="16" font-weight="800" fill="currentColor">' + tot + '</text><text x="60" y="72" text-anchor="middle" font-size="8" fill="currentColor" opacity=".6">trades</text></svg><div class="lg">' + parts.map(p => '<div><i style="background:' + p.c + '"></i><span>' + esc(p.l) + '</span><b>' + Math.round(p.n / tot * 100) + '%</b><em class="' + (p.pl >= 0 ? 'up' : 'dn') + '">' + money(p.pl) + '</em></div>').join('') + '</div></div>' : '<p class="acempty">No trades yet</p>';
   const ups = done.filter(t => t.dir === 'up'), dns = done.filter(t => t.dir !== 'up');
   const dirRow = (l, a, col) => { const w = a.filter(t => t.status === 'win').length, pc = a.length ? Math.round(w / a.length * 100) : 0; return '<div class="dirr"><span>' + l + '</span><div class="hbar"><i style="width:' + (done.length ? a.length / done.length * 100 : 0) + '%;background:' + col + '"></i></div><b>' + a.length + '</b><small>' + pc + '% won</small></div>'; };
-  b.innerHTML = '<div class="acrow"><span class="muted">' + (isLive() ? 'Live (prototype)' : 'Demo') + ' account · ' + st.cur + '</span></div>' +
+  b.innerHTML = '<div class="acrow"><span class="muted">' + (isLive() ? 'Live' : 'Demo') + ' account · ' + st.cur + '</span></div>' +
     acCard('General data', '<div class="tiles"><div class="tile rg">' + ring(s.rate, '#19B35A') + '<span>Profitable trades</span></div>' + tile(s.done.length, 'Trades') + tile(money(s.pl), 'Net profit', s.pl >= 0 ? 'up' : 'dn') + tile(money(turnover), 'Turnover') + tile(money(avg), 'Average trade') + tile(money(maxTrade), 'Biggest trade') + tile(money(maxProfit), 'Best profit', 'up') + tile(s.wins + ' / ' + s.losses, 'Wins / losses') + tile(s.best, 'Best win streak') + '</div>') +
     '<div class="acgrid g2">' + acCard('Profit, last 30 days', line) + acCard('Profitable trades per day', bars) + '</div>' +
     '<div class="acgrid g2">' + acCard('Top instruments', donut) + acCard('Buy vs Sell', dirRow('Buy ▲', ups, '#19B35A') + dirRow('Sell ▼', dns, '#E5483B') + '<p class="acnote">Share of your trades in each direction, and how many of them closed in profit.</p>') + '</div>';

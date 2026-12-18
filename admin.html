@@ -101,8 +101,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/otc.js?v=202612180615"></script>
-<script src="assets/vendor/qrcode.js?v=202612180615"></script>
+<script src="assets/otc.js?v=202612180636"></script>
+<script src="assets/vendor/qrcode.js?v=202612180636"></script>
 <script>
 (function () {
 'use strict';
@@ -251,7 +251,7 @@ async function memDetail(id) {
     '<h4>Linked accounts</h4>' + (r.linked.length ? r.linked.map(l => '<div class="li2"><span>' + esc(l.email) + ' · ID ' + l.id + (l.status === 'suspended' ? ' <span class="pill off">SUSPENDED</span>' : '') + '</span><small>' + l.why + '</small></div>').join('') : '<p class="muted">None found.</p>') +
     '<h4>Logins (latest 10)</h4>' + (r.sessions.length ? r.sessions.map(x => '<div class="li2"><span>' + dt(x.created_at) + ' · ' + esc(x.ip || '—') + '</span><small>active ' + ago(x.last_seen) + '</small></div>').join('') : '<p class="muted">No active logins.</p>') +
     '<h4>Recent trades</h4>' + (r.trades.length ? r.trades.slice(0, 20).map(t => '<div class="li2"><span>' + esc(t.pair) + ' · ' + (t.dir === 'up' ? 'Buy' : 'Sell') + ' ' + mon(t.amt, t.cur) + '</span><small class="' + (t.status === 'win' ? 'up' : t.status === 'loss' ? 'dn' : '') + '">' + t.status + (t.profit != null ? ' ' + mon(t.profit, t.cur) : '') + ' · ' + dt(t.openT) + '</small></div>').join('') : '<p class="muted">No trades.</p>') +
-    '<h4>Add funds</h4><div class="addf"><input id="afAmt" inputmode="decimal" placeholder="Amount (' + (s.cur || 'USD') + ')"><select id="afAcc"><option value="live">Live (prototype)</option><option value="demo">Demo</option></select><input id="afWhy" placeholder="Note (optional)"><button class="btn sm" data-add>Add</button></div><p class="muted" style="font-size:12px;margin-top:6px">Prototype only: no real money moves. The member sees it within 30 seconds.</p>' +
+    '<h4>Add funds</h4><div class="addf"><input id="afAmt" inputmode="decimal" placeholder="Amount (' + (s.cur || 'USD') + ')"><select id="afAcc"><option value="live">Live</option><option value="demo">Demo</option></select><input id="afWhy" placeholder="Note (optional)"><button class="btn sm" data-add>Add</button></div><p class="muted" style="font-size:12px;margin-top:6px">The member sees it within 30 seconds.</p>' +
     '<div class="acts"><button class="btn ' + (sus ? '' : 'r') + '" data-sus>' + (sus ? 'Unsuspend' : 'Suspend') + '</button><button class="btn r" data-del>Delete account</button></div><div class="msg" data-msg></div></div>';
   document.body.appendChild(d);
   const close = () => d.remove();
@@ -259,7 +259,7 @@ async function memDetail(id) {
   d.querySelector('[data-add]').onclick = async () => {
     const amt = parseFloat(d.querySelector('#afAmt').value), acc = d.querySelector('#afAcc').value, msg = d.querySelector('[data-msg]');
     if (!(amt > 0)) { msg.textContent = 'Enter an amount'; msg.className = 'msg err'; return; }
-    if (!confirm('Add ' + amt + ' ' + (s.cur || 'USD') + ' to the ' + (acc === 'live' ? 'Live (prototype)' : 'Demo') + ' account of ' + m.email + '?')) return;
+    if (!confirm('Add ' + amt + ' ' + (s.cur || 'USD') + ' to the ' + (acc === 'live' ? 'Live' : 'Demo') + ' account of ' + m.email + '?')) return;
     const x = await call('bx_admin_credit', { u: cred.u, p: cred.p, uid: id, amount: amt, acct: acc, cur: s.cur || 'USD', why: d.querySelector('#afWhy').value });
     msg.textContent = x.ok ? 'Added. Request #' + x.id + '.' : x.error; msg.className = 'msg ' + (x.ok ? 'ok' : 'err');
     if (x.ok) d.querySelector('#afAmt').value = '';
@@ -288,7 +288,7 @@ async function depBadge() {
   b.hidden = !r.counts.pending; b.textContent = r.counts.pending;
 }
 function depView() {
-  document.getElementById('body').innerHTML = '<div class="note">Prototype: members see <b>sample</b> payment details only. An approved request adds the amount to the account the member chose (Demo or Live prototype). No real money moves. To add funds directly, open a member in <b>Members</b>.</div>' +
+  document.getElementById('body').innerHTML = '<div class="note">Manual deposits (non-crypto methods). An approved request adds the amount to the account the member chose (Demo or Live). To add funds directly, open a member in <b>Members</b>.</div>' +
     '<div class="stats" id="dstats" style="grid-template-columns:repeat(3,1fr)"></div><div class="bar"><select id="df" style="width:auto">' +
     [['pending', 'Waiting for review'], ['approved', 'Approved'], ['rejected', 'Rejected'], ['all', 'All requests']].map(([k, l]) => '<option value="' + k + '"' + (k === df ? ' selected' : '') + '>' + l + '</option>').join('') +
     '</select><button class="btn g sm" id="dr">Reload</button></div><div id="dlist">Loading…</div>';
@@ -398,7 +398,7 @@ async function loadGeo(r) {
 const pIn = 'background:var(--card2);border:1px solid var(--line);border-radius:8px;color:inherit;padding:10px;width:100%;font:14px Inter,sans-serif';
 function promoView() {
   const b = document.getElementById('body');
-  b.innerHTML = '<div class="note"><b>Promo codes.</b> <b>Deposit bonus</b>: the member enters the code (at sign-up or in Deposit), and on their next approved deposit they get that % extra (100% = same amount again). <b>Fixed bonus</b>: a set amount is added to the Live account as soon as the code is used. Each member can use a code once. Bintex is a prototype: all balances are virtual.</div>' +
+  b.innerHTML = '<div class="note"><b>Promo codes.</b> <b>Deposit bonus</b>: the member enters the code (at sign-up or in Deposit), and on their next approved deposit they get that % extra (100% = same amount again). <b>Fixed bonus</b>: a set amount is added to the Live account as soon as the code is used. Each member can use a code once. </div>' +
     '<div style="background:var(--card);border-radius:12px;padding:14px;display:grid;gap:10px;margin-bottom:14px">' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">' +
     '<label style="display:grid;gap:4px"><small>Code</small><input id="pcC" maxlength="20" placeholder="WELCOME200" style="' + pIn + ';text-transform:uppercase"></label>' +
