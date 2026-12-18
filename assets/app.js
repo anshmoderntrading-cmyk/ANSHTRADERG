@@ -782,12 +782,13 @@ function paintOv(ctx, W, H0) {
     let g = grp.get(key); if (!g) { g = { t, x1, y, amt: 0, n: 0 }; grp.set(key, g); } g.amt += t.amt; g.n++; if (x1 > g.x1) { g.x1 = x1; g.t = t; }
     const m = M[t.pair]; const win = m.price != null && m.price !== t.open && ((m.price > t.open) === (t.dir === 'up'));
     const up = t.dir === 'up', col = up ? '#19B35A' : '#E5483B';
-    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
-    // arrow at expiry
-    const ay = up ? -1 : 1; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x2, y); ctx.lineTo(x2 + 9, y + ay * 9); ctx.moveTo(x2 + 9, y + ay * 9); ctx.lineTo(x2 + 3, y + ay * 9); ctx.moveTo(x2 + 9, y + ay * 9); ctx.lineTo(x2 + 9, y + ay * 3); ctx.stroke(); ctx.lineCap = 'butt';
-    // entry dot exactly at entry time and price
-    ctx.fillStyle = dark ? '#0f1a3a' : '#fff'; ctx.beginPath(); ctx.arc(x1, y, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y, 3.5, 0, Math.PI * 2); ctx.fill();
+    // thin line from entry to expiry, solid dot with a small chevron at entry, hollow ring at expiry
+    const bg = dark ? '#0A1230' : '#fff';
+    ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = .45; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = bg; ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x2, y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x1, y, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const d = up ? 1 : -1, tip = y - d * 3.6;
+    ctx.beginPath(); ctx.moveTo(x1, y + d * 3.6); ctx.lineTo(x1, tip); ctx.moveTo(x1 - 3, tip + d * 3); ctx.lineTo(x1, tip); ctx.lineTo(x1 + 3, tip + d * 3); ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
   });
   // labels: one per group, at most 4 on screen (newest first), never stacked on top of each other
   [...grp.values()].sort((a, b) => b.t.openT - a.t.openT).slice(0, 4).forEach(g => {
@@ -796,7 +797,7 @@ function paintOv(ctx, W, H0) {
     let by = g.y; for (let i = 0; i < 4 && usedB.some(u => Math.abs(u[0] - (g.x1 - 8)) < 110 && Math.abs(u[1] - by) < 22); i++) by += up ? -22 : 22;
     usedB.push([g.x1 - 8, by]);
     ctx.globalAlpha = win ? 1 : .78;
-    chip(ctx, (up ? '↗ ' : '↘ ') + money0(g.amt) + (g.n > 1 ? ' ×' + g.n : '') + (st.shortLbl ? '' : '  ' + ms_((t.closeT - now) / 1000)), g.x1 - 8, by, col, '#fff', 'right');
+    chip(ctx, money0(g.amt) + (g.n > 1 ? ' ×' + g.n : '') + (st.shortLbl ? '' : '  ' + ms_((t.closeT - now) / 1000)), g.x1 - 8, by, col, '#fff', 'right');
     ctx.globalAlpha = 1;
   });
   // result of trades that just closed
