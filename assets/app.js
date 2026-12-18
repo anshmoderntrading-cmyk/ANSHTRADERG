@@ -454,7 +454,7 @@ chart = LC.createChart(chartEl, {
   layout: { background: { type: 'solid', color: tc.bg }, textColor: tc.text, fontFamily: 'Inter, Roboto, sans-serif', fontSize: 13, attributionLogo: false, panes: { separatorColor: tc.sep, enableResize: true } },
   grid: { vertLines: { color: tc.grid }, horzLines: { color: tc.grid } },
   rightPriceScale: { borderVisible: false, borderColor: tc.border, scaleMargins: { top: .12, bottom: .06 } },
-  timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13, maxBarSpacing: 22, minBarSpacing: 2, shiftVisibleRangeOnNewBar: st.autoScroll !== false },
+  timeScale: { borderVisible: false, borderColor: tc.border, timeVisible: true, secondsVisible: true, rightOffset: 22, barSpacing: 13, maxBarSpacing: innerWidth < 600 ? 110 : 80, minBarSpacing: .7, shiftVisibleRangeOnNewBar: st.autoScroll !== false },
   crosshair: { mode: 0 },
 });
 let series = null, markers = null, base = [], indObjs = [], loadSeq = 0, pz = 1;
@@ -817,10 +817,10 @@ function setPz(v) { pz = Math.max(.25, Math.min(12, v)); if (series) series.appl
 function resetPrice() { setPz(1); try { pScale().setAutoScale(true); } catch (e) {} }
 {
   let g = null, lastTap = 0;
-  const inStrip = e => { if (!compact) return false; const r = chartEl.getBoundingClientRect(); return e.clientX > r.right - 78 && e.clientY < r.bottom - 28; };
+  const inStrip = e => { if (!compact) return false; const r = chartEl.getBoundingClientRect(); return e.clientX > r.right - 64 && e.clientY < r.bottom - 28; };
   const stop = e => { e.stopPropagation(); if (e.cancelable && e.type !== 'pointerdown' && e.type !== 'mousedown') e.preventDefault(); };
   const pt = e => e.touches && e.touches[0] ? e.touches[0] : e.changedTouches && e.changedTouches[0] ? e.changedTouches[0] : e;
-  const down = e => { const q = pt(e); if (g) return stop(e); if ((e.touches && e.touches.length > 1) || !inStrip(q) || drag || placing) return;
+  const down = e => { const q = pt(e); if (g && e.touches && e.touches.length > 1) { g = null; return; } if (g) return stop(e); if ((e.touches && e.touches.length > 1) || !inStrip(q) || drag || placing) return;
     g = { y: q.clientY, y0: q.clientY, z: pz, moved: false }; stop(e); };
   const move = e => { if (!g) return; stop(e); const q = pt(e); if (Math.abs(q.clientY - g.y0) > 4) g.moved = true; setPz(g.z * Math.exp((q.clientY - g.y0) / 160)); liveBtn.hidden = pz === 1; };
   const up = e => { if (!g) return; stop(e);
