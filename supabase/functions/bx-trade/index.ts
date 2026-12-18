@@ -70,6 +70,22 @@ async function otcModel(id: string) {
 
 // ---- live prices ----
 async function getJ(u: string) { const r = await fetch(u, { signal: AbortSignal.timeout(6000) }); if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); }
+// short caches so many traders on the same market share one call to the price source (keeps us far under Binance/Kraken limits)
+const liveCache = new Map<string, { at: number; p: Promise<number> }>();
+function livePriceCached(src: string, sym: string): Promise<number> {
+  const k = src + ":" + sym, c = liveCache.get(k);
+  if (c && Date.now() - c.at < 1000) return c.p;
+  const p = livePrice(src, sym); liveCache.set(k, { at: Date.now(), p }); p.catch(() => liveCache.delete(k));
+  if (liveCache.size > 500) liveCache.clear();
+  return p;
+}
+const histCache = new Map<string, Promise<number | null>>();
+function priceAtMsCached(src: string, sym: string, ms: number): Promise<number | null> {
+  const k = src + ":" + sym + ":" + Math.floor(ms / 1000);
+  let p = histCache.get(k);
+  if (!p) { p = priceAtMs(src, sym, ms); histCache.set(k, p); p.then((v) => { if (v == null) histCache.delete(k); }, () => histCache.delete(k)); if (histCache.size > 5000) histCache.clear(); }
+  return p;
+}
 async function livePrice(src: string, sym: string): Promise<number> {
   if (src === "binance") { const j = await getJ(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${sym}`); return +j.price; }
   const j = await getJ(`https://api.kraken.com/0/public/Ticker?pair=${sym}`);
@@ -96,21 +112,26 @@ async function pairInfo(id: string) {
 }
 
 async function settle(uid: number | null) {
-  const due: any[] = await rpc("bx_trades_due", { uid, lim: 200 });
+  const due: any[] = await rpc("bx_trades_due", { uid, lim: uid == null ? 400 : 50 });
   const now = Date.now(), out: any[] = [];
-  for (const t of due) {
+  // a few at a time in parallel; trades on the same market and second share one price lookup
+  let i = 0;
+  const worker = async () => { while (i < due.length) { const t = due[i++]; await one(t).catch((e) => console.error(e)); } };
+  const one = async (t: any) => {
     let price: number | null = null, refund = false;
     try {
       if (t.src === "otc") { const o = await otcModel(t.pair); if (!o) refund = true; else price = +priceAt(o.m, t.close_ms / 1000).toFixed(o.pair.dp); }
-      else if (t.src === "binance" || t.src === "kraken") { if (now - t.close_ms < 1500) continue; price = await priceAtMs(t.src, t.sym, t.close_ms); }
+      else if (t.src === "binance" || t.src === "kraken") { if (now - t.close_ms < 1500) return; price = await priceAtMsCached(t.src, t.sym, t.close_ms); }
       else refund = true;
     } catch (_e) { price = null; }
-    if (price == null && !refund) { if (now - t.close_ms > 10 * 60000) refund = true; else continue; }
+    if (price == null && !refund) { if (now - t.close_ms > 10 * 60000) refund = true; else return; }
     const r = await rpc("bx_trade_settle_srv", { tid: t.id, close_price: refund ? null : price, refund });
     if (r.ok && (uid == null || t.user_id === uid)) out.push(r.trade);
-  }
+  };
+  await Promise.all(Array.from({ length: Math.min(8, due.length) }, worker));
   return out;
 }
+let lastGlobal = 0;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -119,6 +140,7 @@ Deno.serve(async (req) => {
     if (b.a === "settle") {
       let uid: number | null = null;
       if (b.tok) { uid = await rpc("bx_sess", { tok: b.tok }); if (uid == null) return json({ ok: false, code: "gone", error: "Session ended. Please log in again." }); }
+      else { if (Date.now() - lastGlobal < 3000) return json({ ok: true, n: 0, skipped: true }); lastGlobal = Date.now(); }
       const done = await settle(uid);
       if (uid == null) return json({ ok: true, n: done.length });
       const w = await rpc("bx_wallet_get", { tok: b.tok });
@@ -137,7 +159,7 @@ Deno.serve(async (req) => {
         price = +priceAt(o.m, now / 1000).toFixed(o.pair.dp);
       } else {
         const p = await pairInfo(pair); if (!p) return json({ ok: false, error: "Unknown market" });
-        try { price = await livePrice(p.src, p.sym); } catch (_e) { return json({ ok: false, error: "No live price right now. Try again in a moment." }); }
+        try { price = await livePriceCached(p.src, p.sym); } catch (_e) { return json({ ok: false, error: "No live price right now. Try again in a moment." }); }
       }
       if (!(price > 0)) return json({ ok: false, error: "No price right now" });
       // a fixed clock time is kept as is; a short timer counts from when the server opens the trade (so network delay never cuts it short)

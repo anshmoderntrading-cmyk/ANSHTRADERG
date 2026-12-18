@@ -166,7 +166,7 @@ function syncStats() {
 let syncing = false;
 async function syncUp(keepalive) {
   if (!dirty || syncing) return; syncing = true; dirty = false;
-  const r = await BXS.rpc('bx_save', { tok: session.token, state: st, stats: syncStats(), nick: me.nick || '' }, keepalive ? { keepalive: true } : null);
+  const r = await BXS.rpc('bx_save', { tok: session.token, state: st.trades.length > 300 ? Object.assign({}, st, { trades: st.trades.slice(0, 300) }) : st, stats: syncStats(), nick: me.nick || '' }, keepalive ? { keepalive: true } : null);
   syncing = false;
   if (!r.ok) { if (r.code === 'suspended' || r.code === 'gone') return checkMe(); dirty = true; }
 }
@@ -241,7 +241,7 @@ async function sendConfirm() {
 if (/[?&]pay=G\d+/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(() => { toast('Payment sent', 'Your deposit shows in Payments. It is added as soon as the provider confirms it.', 'win'); if (typeof openPayments === 'function') (isDesk() ? openAccount('payments') : openPayments()); }, 2500); }
 if (/[?&]verified=1|access_token=|error_description=/.test(location.search + location.hash)) { const bad = /error_description=([^&]+)/.exec(location.hash); history.replaceState(null, '', location.pathname); setTimeout(() => bad ? toast('Link expired', 'Send a new confirmation email from your profile.', 'loss') : emailCheck(), 1500); }
 setInterval(() => syncUp(), 15000);
-setInterval(checkMe, 60000);
+setInterval(() => document.hidden || checkMe(), 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') syncUp(true); else checkMe(); });
 checkMe();
 
@@ -1073,7 +1073,7 @@ async function loadNotices() {
   if (seen && fresh.length) { toast(fresh[0].title, fresh[0].body.slice(0, 90), ''); beep('open'); }
   updBell(); if (!$('#sheet').hidden && $('#sheet').dataset.k === 'bell') openBell();
 }
-setInterval(loadNotices, 60000); setTimeout(loadNotices, 1500);
+setInterval(() => document.hidden || loadNotices(), 60000); setTimeout(loadNotices, 1500);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadNotices(); });
 
 let actx = null;
@@ -1756,7 +1756,7 @@ async function depCheck() {
   if (st.depDone.length > 500) st.depDone = st.depDone.slice(-500);
   if (ch) { save(); updBal(); srvSync(); }
 }
-setInterval(depCheck, 30000); setTimeout(depCheck, 3000); setTimeout(srvSync, 0);
+setInterval(() => document.hidden || depCheck(), 30000); setTimeout(depCheck, 3000); setTimeout(srvSync, 0);
 // ---------- payments history: one clean list (deposits + withdrawals) ----------
 let payList = [], payF = 'all', payPg = 0;
 const PAY_ST = { processing: 'Processing', success: 'Successful', failed: 'Failed', expired: 'Expired' };
@@ -1907,6 +1907,15 @@ async function openKyc() {
   };
 }
 setInterval(async () => { if (st.kyc !== 'pending' || document.hidden) return; const r = await BXS.rpc('bx_kyc_mine', { tok: session.token }); if (!r.ok || r.status === 'pending') return; st.kyc = r.status; st.verify = Object.assign(st.verify || {}, { id: r.status === 'approved' }); save(); const t = r.status === 'approved' ? 'Identity verified' : 'Verification not accepted'; toast(t, r.status === 'approved' ? 'Your account is now verified.' : (r.reason || ''), r.status === 'approved' ? 'win' : 'loss'); note(t, r.status === 'approved' ? 'Your account is now verified.' : (r.reason || '')); }, 60000);
+function todayPL() { // result of trades closed today (00:00 India time) on the current account
+  const off = 5.5 * 3600e3, now = Date.now() + srvOff, d0 = Math.floor((now + off) / 864e5) * 864e5 - off - srvOff;
+  const t = st.trades.filter(x => x.status && x.status !== 'open' && x.closeT >= d0);
+  return { pl: Math.round(t.reduce((a, x) => a + (+x.profit || 0), 0) * 100) / 100, n: t.length };
+}
+function todayCard() {
+  const d = todayPL();
+  return '<div class="pfcard pf-today"><div><small class="pflab">Today\'s result · ' + (isLive() ? 'Live' : 'Demo') + '</small><small>' + d.n + ' closed trade' + (d.n === 1 ? '' : 's') + ' · resets 00:00 IST</small></div><b class="' + (d.pl > 0 ? 'up' : d.pl < 0 ? 'dn' : '') + '">' + (d.pl > 0 ? '+' : '') + money(d.pl) + '</b></div>';
+}
 function openProfile(into) {
   const pr = Object.assign({ first: '', last: '', dob: '', avatar: '' }, st.profile || {});
   const AV = pr.avatar ? '<img src="' + pr.avatar + '" alt="">' : '<svg viewBox="0 0 64 64"><circle cx="32" cy="23" r="12" fill="currentColor"/><path d="M7 64a25 21 0 0 1 50 0z" fill="currentColor"/></svg>';
@@ -1918,7 +1927,7 @@ function openProfile(into) {
   const nick = me.nick || ('User' + String(me.id || session.id || '').replace(/\D/g, '').slice(-6));
   const html = '<div class="pfwrap"><div class="pfhead"><span class="pfx' + (ver.email ? ' ok' : '') + '">' + (ver.email ? '✓' : '✕') + '</span><h3>Profile</h3>' + (ver.email ? '<em class="pfvb">Email verified</em>' : '') + '<span class="pftid">Trader ID <b>' + esc(tid) + '</b><button id="pfCopy" title="Copy">⧉</button></span></div><div class="pfgrid">' +
     '<div class="pfcol pfl"><div class="pfcard"><small class="pflab">Profile photo</small><div class="pfav">' + AV + '</div><label class="pfup">Upload<input type="file" id="avIn" accept="image/*" hidden></label></div>' +
-    '<div class="pfcard"><small class="pflab b">Display name <span class="pfi" title="Shown to other traders instead of your email">i</span></small><input id="pfNick" maxlength="24" value="' + esc(nick) + '"></div></div>' +
+    '<div class="pfcard"><small class="pflab b">Display name <span class="pfi" title="Shown to other traders instead of your email">i</span></small><input id="pfNick" maxlength="24" value="' + esc(nick) + '"></div>' + todayCard() + '</div>' +
     '<div class="pfcol pfr"><div class="pfcard"><div class="pfvh"><b>Verification progress</b><small>' + (left ? 'Remaining ' + left + ' out of 2' : 'All done') + '</small></div><div class="pfsteps">' +
       step('email', 'Email confirmation', ver.email, 'Confirmed · ' + esc(session.email), st.vSent ? 'Link sent to ' + esc(session.email) + ' · <a href="#" id="pfResend">Resend</a>' : 'Not confirmed', st.vSent ? 'Check' : 'Confirm') + step('id', 'Identity verification', ver.id, 'Completed', st.kyc === 'pending' ? 'Documents under review' : st.kyc === 'rejected' ? 'Not accepted — send again' : 'Not completed', st.kyc === 'pending' ? 'Status' : 'Complete') + '</div></div>' +
     '<div class="pfcard pftfa"><div class="pfrt"><b>' + SH + ' 2-step verification</b><small>Confirmation links via email' + (TFA.login || TFA.wd ? ' · <em class="on">On</em>' : '') + '</small></div>' +
@@ -2068,7 +2077,7 @@ async function gwCheck() {
   if (!st.gwInit) { st.gwInit = 1; ch = true; }
   if (ch) save(); if (money_) srvSync();
 }
-setInterval(gwCheck, 30000); setTimeout(gwCheck, 4000);
+setInterval(() => document.hidden || gwCheck(), 30000); setTimeout(gwCheck, 4000);
 
 // ---- deposit step 1: amount + bonus code ----
 const lcFx = () => (CUR[liveCur()] || CUR.USD).fx;
@@ -2295,34 +2304,33 @@ async function openTop() {
   if (!$('.lb-load')) return;
   if (!r.ok) { $('#sheetBody').innerHTML = '<p class="empty">' + esc(r.error || 'Could not load the leaderboard') + '</p>'; return; }
   const usd = v => (v < 0 ? '−' : '') + '$' + Math.abs(+v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const sgn = v => (+v > 0 ? '+' : '') + usd(v);
   const ini = n => esc(String(n || '?').trim().charAt(0).toUpperCase());
   const flag = cc => /^[A-Z]{2}$/.test(cc || '') ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '';
   const hue = n => { let h = 0; for (const c of String(n)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const av = (n, cc, cls) => '<span class="lb-av ' + (cls || '') + '" style="--h:' + hue(n) + '">' + ini(n) + (flag(cc) ? '<i class="lb-fl">' + flag(cc) + '</i>' : '') + '</span>';
+  const okAv = a => typeof a === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a);
+  const av = (n, cc, pic) => '<span class="lb-av' + (okAv(pic) ? ' pic' : '') + '" style="--h:' + hue(n) + '">' + (okAv(pic) ? '<img src="' + pic + '" alt="">' : ini(n)) + (flag(cc) ? '<i class="lb-fl">' + flag(cc) + '</i>' : '') + '</span>';
   const left = () => { const k = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })); const s0 = 86400 - (k.getHours() * 3600 + k.getMinutes() * 60 + k.getSeconds()); return String(Math.floor(s0 / 3600)).padStart(2, '0') + 'h ' + String(Math.floor(s0 % 3600 / 60)).padStart(2, '0') + 'm'; };
   const myName = me.nick || ('Trader ' + String(me.id || session.id || '').slice(-4));
-  const mine = r.me, L = r.list, cut = +r.cut || 0;
-  // progress: how close am I to the next place (or to joining the board)
+  const myPic = (st.profile || {}).avatar;
+  const mine = r.me, L = r.list || [], cut = +r.cut || 0;
+  const td = (r.today || {}).live || { pl: 0, n: 0 }, tpl = +td.pl || 0;
   let goal, pct;
   if (mine && mine.r === 1) { goal = 'You are #1 today. Keep it up!'; pct = 100; }
   else if (mine && mine.next != null) { const need = Math.max(0.01, +mine.next - +mine.profit + 0.01); goal = usd(need) + ' more to reach <b>#' + (mine.r - 1) + '</b>'; pct = Math.max(4, Math.min(100, +mine.profit / +mine.next * 100)); }
+  else if (tpl < 0) { goal = 'Today you are at ' + usd(tpl) + '. Resets at 00:00 IST'; pct = 2; }
   else if (cut) { goal = 'Make ' + usd(cut + 0.01) + ' profit today to enter the top 20'; pct = 4; }
   else { goal = 'Close a profitable trade today to get ranked'; pct = 4; }
-  const medal = n => '<svg viewBox="0 0 24 24" class="lb-crown"><path d="M3 8l4.5 3.5L12 4l4.5 7.5L21 8l-2 11H5z" fill="currentColor"/></svg>';
-  const pod = x => x ? '<div class="lb-pod p' + x.r + (x.me ? ' me' : '') + '" data-r="' + x.r + '">' + (x.r === 1 ? medal() : '') + av(x.name, x.cc, 'big') + '<b class="lb-pn">' + esc(x.name) + '</b><span class="lb-pp">+' + usd(x.profit) + '</span><div class="lb-step"><span>' + x.r + '</span></div></div>' : '<div class="lb-pod empty"><span class="lb-av big">?</span><b class="lb-pn">Free spot</b><span class="lb-pp">—</span><div class="lb-step"><span></span></div></div>';
   const det = x => '<div class="lb-det" data-d="' + x.r + '" hidden><div><b>' + x.n + '</b><small>Trades</small></div><div><b>' + x.w + '</b><small>Profitable</small></div><div><b>' + (x.n ? Math.round(x.w / x.n * 100) : 0) + '%</b><small>Win rate</small></div><div><b>' + usd(x.avg) + '</b><small>Avg profit</small></div><div><b>' + usd(x.min) + '</b><small>Min trade</small></div><div><b>' + usd(x.max) + '</b><small>Max trade</small></div></div>';
-  const row = x => '<div class="lb-row' + (x.me ? ' me' : '') + '" data-r="' + x.r + '"><span class="lb-rk">' + x.r + '</span>' + av(x.name, x.cc) + '<span class="lb-nm">' + esc(x.name) + (x.me ? ' <em>you</em>' : '') + '</span><b class="lb-pl">+' + usd(x.profit) + '</b></div>' + det(x);
-  const top3 = [L[1], L[0], L[2]];
+  const row = x => '<div class="lb-row' + (x.r <= 3 ? ' p' + x.r : '') + (x.me ? ' me' : '') + '" data-r="' + x.r + '"><span class="lb-rk">' + x.r + '</span>' + av(x.name, x.cc, x.av) + '<span class="lb-nm">' + esc(x.name) + (x.me ? ' <em>you</em>' : '') + '</span><b class="lb-pl">+' + usd(x.profit) + '</b></div>' + det(x);
   $('#sheetBody').innerHTML = '<div class="lb">' +
     '<div class="lb-hero"><div><small>Today\'s ranking</small><b>Top traders</b></div><span class="lb-clock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2.5h6"/></svg>' + left() + '</span></div>' +
-    '<div class="lb-mine">' + av(myName, mine && mine.cc) + '<div class="lb-mt"><b>' + esc(myName) + '</b><small>' + goal + '</small></div><div class="lb-mr"><span class="lb-pos">' + (mine ? '#' + mine.r : '—') + '</span>' + (mine ? '<b class="lb-pl">+' + usd(mine.profit) + '</b>' : '') + '</div><div class="lb-bar"><i style="width:' + pct + '%"></i></div></div>' +
-    (L.length ? '<div class="lb-podium">' + top3.map(pod).join('') + '</div>' + L.slice(0, 3).map(det).join('') : '') +
-    (L.length > 3 ? '<div class="lb-list">' + L.slice(3).map(row).join('') + '</div>' : '') +
-    (!L.length ? '<p class="empty sm">No closed trades in profit today yet. Be the first on the board.</p>' : '') +
-    '<details class="lb-how"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>How does this ranking work?</summary><p>Traders are ranked by total profit from trades closed today (India time). Only traders in profit appear, and the top 20 are shown. The board resets every night at 00:00 IST. Tap a trader to see their stats for today.</p></details>' +
+    '<div class="lb-mine">' + av(myName, mine && mine.cc, myPic) + '<div class="lb-mt"><b>' + esc(myName) + '</b><small>' + goal + '</small></div><div class="lb-mr"><span class="lb-pos">' + (mine ? '#' + mine.r : '—') + '</span><b class="lb-pl ' + (tpl < 0 ? 'neg' : tpl > 0 ? '' : 'zero') + '" title="Today\'s result on your live account">' + sgn(tpl) + '</b><small class="lb-tdl">Today · live</small></div><div class="lb-bar' + (tpl < 0 ? ' neg' : '') + '"><i style="width:' + pct + '%"></i></div></div>' +
+    (L.length ? '<div class="lb-list">' + L.map(row).join('') + '</div>' : '<p class="empty sm">No closed trades in profit today yet. Be the first on the board.</p>') +
+    '<details class="lb-how"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>How does this ranking work?</summary><p>Traders are ranked by total profit from live-account trades closed today (India time). Only traders in profit appear, and the top 20 are shown. Everything resets every night at 00:00 IST. Your own card shows today\'s result even when it is a loss. Tap a trader to see their stats for today.</p></details>' +
     '</div>';
   const SB = $('#sheetBody');
-  SB.querySelectorAll('.lb-row,.lb-pod[data-r]').forEach(el => el.onclick = () => { const d = SB.querySelector('[data-d="' + el.dataset.r + '"]'); if (!d) return; const open = d.hidden; SB.querySelectorAll('.lb-det').forEach(x => { x.hidden = true; }); SB.querySelectorAll('.lb-row,.lb-pod').forEach(x => x.classList.remove('open')); d.hidden = !open; el.classList.toggle('open', open); });
+  SB.querySelectorAll('.lb-row').forEach(el => el.onclick = () => { const d = SB.querySelector('[data-d="' + el.dataset.r + '"]'); if (!d) return; const open = d.hidden; SB.querySelectorAll('.lb-det').forEach(x => { x.hidden = true; }); SB.querySelectorAll('.lb-row').forEach(x => x.classList.remove('open')); d.hidden = !open; el.classList.toggle('open', open); });
 }
 function openSignals() {
   const p = P[st.pair]; const s = window.BXI.summary(base);
@@ -2478,7 +2486,7 @@ Promise.race([otcSync(), new Promise(r => setTimeout(r, 4000))]).then(() => {
   if (wantPair && P[wantPair]) { st.pair = wantPair; pairCat = P[st.pair].cat; }
   loadPair();
 });
-setInterval(otcSync, 10000);
+setInterval(() => document.hidden || otcSync(), 10000);
 if (!st.tour) setTimeout(() => startTour(0), 1200);
 })();
 
