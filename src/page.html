@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.trongrid.io https://nile.trongrid.io; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.trongrid.io https://nile.trongrid.io https://bsc-rpc.publicnode.com https://bsc-testnet-rpc.publicnode.com https://ethereum-rpc.publicnode.com https://ethereum-sepolia-rpc.publicnode.com; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><title>Bintex owner wallet tool</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0B1020;color:#E8ECF5;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -16,13 +16,14 @@ ol.words{columns:4;column-gap:16px;font-family:ui-monospace,monospace;background
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px;border-top:1px solid #232C44}tr.has td{color:#5BD69A}
 #log{max-height:320px;overflow:auto;font-size:13px;background:#0E1426;border-radius:10px;padding:8px}#log div{padding:3px 0;border-bottom:1px solid #1B2338}#log a,a{color:#7CB3FF}
 .net{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700;background:#E8A13A;color:#111;margin-left:8px}body[data-net=mainnet] .net{background:#E5483B;color:#fff}
+body.evm .tro{display:none}
 </style></head><body><div class="w">
 <h1>Bintex owner wallet tool <span class="net" id="netb">Nile testnet</span></h1>
-<div class="mut">Runs only in this browser window. The recovery phrase is never saved or sent anywhere; this page may only talk to TronGrid (the TRON network). Close the window when you are done.</div>
+<div class="mut">Runs only in this browser window. The recovery phrase is never saved or sent anywhere; this page may only talk to the TRON, BNB Smart Chain and Ethereum network nodes. Close the window when you are done.</div>
 <div class="warn">Use your own computer, with no unknown browser extensions. Never open this file from a link someone sent you: use only the copy you received from your developer. For the steps that only make the wallet and the xpub you can switch the internet off.</div>
 
 <div class="card"><h2>1 · Wallet</h2>
-<div class="row"><div><label>Network</label><select id="net"><option value="nile">Nile testnet (test coins)</option><option value="mainnet">Mainnet (real USDT)</option></select></div><div><label>TronGrid API key (optional, recommended on mainnet)</label><input id="apik" autocomplete="off" placeholder="from trongrid.io, free"></div></div>
+<div class="row"><div><label>Network</label><select id="net"><option value="nile">Testnets (test coins)</option><option value="mainnet">Mainnet (real money)</option></select></div><div><label>TronGrid API key (optional, recommended on mainnet)</label><input id="apik" autocomplete="off" placeholder="from trongrid.io, free"></div></div>
 <p><button id="genB">Create a new wallet</button> <span class="mut">or open the wallet you already have:</span></p>
 <div id="newW"></div>
 <label>Recovery phrase (12 or 24 words)</label><textarea id="mn" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
@@ -31,19 +32,23 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <span>xpub for Bintex admin</span><b id="xpub"></b><button class="g" data-copy="#xpub">Copy</button>
 <span>Member address #0</span><b id="m0"></b><button class="g" data-copy="#m0">Copy</button>
 <span>Fee wallet (send TRX here)</span><b id="feeA"></b><button class="g" data-copy="#feeA">Copy</button>
-<span>Fee wallet balance</span><b id="feeBal"></b><span></span></div>
-<p class="mut">Paste the xpub in Bintex Admin → Crypto → "Wallet public key". The xpub cannot move money; it only makes member addresses. The first member who opens USDT deposit gets address #0, so you can compare.</p></div></div>
+<span>Fee wallet balance</span><b id="feeBal"></b><span></span>
+<span>EVM xpub for Bintex admin (BNB Smart Chain + Ethereum)</span><b id="exp" class="mono"></b><button class="g" data-copy="#exp">Copy</button>
+<span>EVM member address #0</span><b id="e0" class="mono"></b><button class="g" data-copy="#e0">Copy</button>
+<span>EVM fee wallet (send BNB / ETH here)</span><b id="efA" class="mono"></b><button class="g" data-copy="#efA">Copy</button>
+<span>EVM fee wallet balance</span><b id="efBal"></b><span></span></div>
+<p class="mut">Paste the TRON xpub in Bintex Admin → Crypto → "TRON wallet public key" and the EVM xpub in "EVM wallet public key". The xpub cannot move money; it only makes member addresses. The first member who opens USDT deposit gets address #0, so you can compare.</p></div></div>
 
 <div class="card off" id="s2"><h2>2 · Check member addresses</h2>
-<div class="row"><div><label>Number of member addresses (Admin → Crypto shows it)</label><input id="cnt" inputmode="numeric" value="10"></div></div>
+<div class="row"><div><label>Blockchain</label><select id="chain"><option value="tron">TRON (USDT TRC-20)</option><option value="bsc">BNB Smart Chain (BEP-20)</option><option value="eth">Ethereum (ERC-20)</option></select></div><div><label>Number of member addresses (Admin → Crypto shows it)</label><input id="cnt" inputmode="numeric" value="10"></div></div>
 <p><button id="scanB">Check addresses</button> <button class="g" id="stopB">Stop</button> <span class="mut" id="sum"></span></p>
 <div style="overflow:auto"><table id="scanT"></table></div></div>
 
-<div class="card off" id="s3"><h2>3 · Move USDT to the company wallet</h2>
-<p class="mut">For every address with USDT: the fee wallet first sends a little TRX (TRON network fee), then the USDT goes to the company wallet. Each address costs some TRX, so move money only when an address holds a useful amount.</p>
-<label>Company wallet address (where all USDT should go)</label><input id="dest" class="mono" autocomplete="off" placeholder="T…">
-<div class="row"><div><label>Only addresses with at least (USDT)</label><input id="minU" inputmode="decimal" value="10"></div><div><label>TRX for fees per address</label><input id="top" inputmode="decimal" value="30"></div><div><label>Max network fee per transfer (TRX)</label><input id="lim" inputmode="decimal" value="40"></div></div>
+<div class="card off" id="s3"><h2>3 · Move <span id="coinT">USDT</span> to the company wallet</h2>
+<p class="mut" id="evmNote" hidden></p><div id="tronOpts"><p class="mut">For every address with USDT: the fee wallet first sends a little TRX (TRON network fee), then the USDT goes to the company wallet. Each address costs some TRX, so move money only when an address holds a useful amount.</p>
+</div><label id="destL">Company wallet address (where all USDT should go)</label><input id="dest" class="mono" autocomplete="off" placeholder="T…">
+<div class="row"><div><label>Only addresses with at least (tokens)</label><input id="minU" inputmode="decimal" value="10"></div><div class="tro"><label>TRX for fees per address</label><input id="top" inputmode="decimal" value="30"></div><div class="tro"><label>Max network fee per transfer (TRX)</label><input id="lim" inputmode="decimal" value="40"></div></div>
 <p><button id="sweepB">Move USDT now</button> <button class="g" id="stopB2" onclick="document.getElementById('stopB').click()">Stop</button></p>
 <div id="log"></div></div>
-<p class="mut">Bintex owner wallet tool · works with the Bintex USDT (TRC-20) gateway · addresses m/44'/195'/0'/0/i, fee wallet m/44'/195'/1'/0/0.</p>
+<p class="mut">Bintex owner wallet tool · works with the Bintex crypto gateway · TRON m/44'/195'/0'/0/i (fee wallet m/44'/195'/1'/0/0) · BNB Smart Chain and Ethereum m/44'/60'/0'/0/i (fee wallet m/44'/60'/1'/0/0).</p>
 </div><script>/*BUNDLE*/</script></body></html>

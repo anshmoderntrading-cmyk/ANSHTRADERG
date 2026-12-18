@@ -1,0 +1,13 @@
+import * as W from './core.js';
+import { readFileSync } from 'fs';
+import { Transaction } from 'ethers';
+const a = W.openEvm('abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about');
+console.log('vector #0', a.member(0).addr === '0x9858EfFD232B4033E47d90003D41EC34EcaEda94');
+const t = W.openEvm(readFileSync(process.argv[2], 'utf8'));
+console.log('testnet EVM xpub same as admin:', t.xpub === 'xpub6CAJ8yUVnHxa673fZ75oC99GLFGj48AcFpRMqew3aXULg2GVmJfb5GmDpHafBcwE9Ya4qLk2dnZgULJqzFz1fXgo86A7Fdmnh4iS85dsY4t', 'xpub derive ok:', W.evmFromXpub(t.xpub, 5) === t.member(5).addr);
+const s = W.signEvm({ nonce: 7n, gasPrice: 3000000000n, gasLimit: 60000n, to: '0x337610d27c682E347C9cD60BD4b3b107C9d34dDd', data: W.erc20Transfer('0x9858EfFD232B4033E47d90003D41EC34EcaEda94', 25n * 10n ** 18n), chainId: 97 }, t.member(2).priv);
+const x = Transaction.from(s.raw);
+console.log('ethers decodes: from ok', x.from === t.member(2).addr, 'chainId', x.chainId, 'nonce', x.nonce, 'to', x.to, 'hash ok', x.hash === s.hash, 'data', x.data.slice(0, 10));
+const s2 = W.signEvm({ nonce: 0n, gasPrice: 1n, gasLimit: 21000n, to: t.member(3).addr, value: 12345678901234567n, chainId: 1 }, t.fee.priv);
+const y = Transaction.from(s2.raw); console.log('native tx: from fee ok', y.from === t.fee.addr, 'value', y.value.toString(), 'chain', y.chainId);
+console.log('validEvm', W.validEvm(t.member(0).addr), W.validEvm(t.member(0).addr.toLowerCase()), W.validEvm('0x9858EfFD232B4033E47d90003D41EC34EcaEda95'.replace('E', 'e')));
