@@ -490,6 +490,7 @@ function makeSeries() {
   else series = chart.addSeries(LC.CandlestickSeries, Object.assign({ upColor: up, downColor: dn, borderVisible: false, wickUpColor: up, wickDownColor: dn }, common), 0);
   series.setData(seriesData());
   pz = 1; try { chart.priceScale('right').setAutoScale(true); } catch (e) {}
+  try { series.attachPrimitive(drawPrim); } catch (e) {}
   markers = LC.createSeriesMarkers ? LC.createSeriesMarkers(series, []) : null;
   refreshMarkers();
 }
@@ -723,6 +724,22 @@ liveBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"
 liveBtn.onclick = () => { resetPrice(); fitRecent(); liveBtn.hidden = true; };
 chartEl.parentNode.appendChild(liveBtn);
 function goLive(W) { const xl = lx(base.length - 1); const off = xl == null || xl > W - 4 || xl < W * .35 || !isAuto() || pz !== 1; if (liveBtn.hidden === off) liveBtn.hidden = !off; }
+let drawSig = '';
+function paintDrawings(ctx, W, H0) {
+  const p = P[st.pair]; if (!p || !series) return; const fP = v => fmtP(v, p.dp);
+  const env = { W, H: H0, tf: st.tf, fmtP: fP, fmtT: t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), placing: false };
+  const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });
+  drawPx.clear(); draws().forEach(d => { delete d._segs; if (d.hide) return; const pts = d.pts.map(toPx); if (pts.some(q => q.x == null || q.y == null)) return; ctx.save(); drawPx.set(d.id, { segs: BXD.render(ctx, Object.assign({}, d, { sel: d.id === selDraw }), pts, env), px: pts }); ctx.restore(); });
+  if (placing && placing.pts.length) { const pts = placing.pts.concat(placing.hover ? [placing.hover] : []).map(toPx); if (!pts.some(q => q.x == null || q.y == null)) { ctx.save(); BXD.render(ctx, { k: placing.k, c: placing.c }, pts, Object.assign(env, { placing: true })); ctx.restore(); } }
+}
+const drawPrim = {
+  req: null,
+  attached(a) { drawPrim.req = a.requestUpdate; },
+  detached() { drawPrim.req = null; },
+  updateAllViews() {},
+  paneViews() { return [drawPrim.view]; },
+  view: { zOrder: () => 'top', renderer: () => ({ draw(target) { target.useMediaCoordinateSpace(({ context, mediaSize }) => { try { paintDrawings(context, mediaSize.width, mediaSize.height); } catch (e) {} }); } }) },
+};
 let tradeFx = null;
 function drawOv() {
   const dpr = sizeOv(); const ctx = octx;
@@ -740,8 +757,8 @@ function drawOv() {
   // drawings
   const env = { W, H: H0, tf: st.tf, fmtP: fP, fmtT: t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), placing: false };
   const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });
-  drawPx.clear(); draws().forEach(d => { delete d._segs; if (d.hide) return; const pts = d.pts.map(toPx); if (pts.some(q => q.x == null || q.y == null)) return; drawPx.set(d.id, { segs: BXD.render(ctx, Object.assign({}, d, { sel: d.id === selDraw }), pts, env), px: pts }); });
-  if (placing && placing.pts.length) { const pts = placing.pts.concat(placing.hover ? [placing.hover] : []).map(toPx); if (!pts.some(q => q.x == null || q.y == null)) BXD.render(ctx, { k: placing.k, c: placing.c }, pts, Object.assign(env, { placing: true })); }
+  // drawings are painted inside the chart itself (drawPrim) so they move in the same frame as the candles; only ask for a repaint when they change
+  { let sig = ''; try { sig = JSON.stringify([draws(), selDraw, placing && [placing.k, placing.pts, placing.hover]]); } catch (e) {} if (sig !== drawSig) { drawSig = sig; if (drawPrim.req) drawPrim.req(); } }
   // open trades on this pair: light zone on the winning side of the latest entry, flash on entry, exact entry badge
   const opn = st.trades.filter(t => t.status === 'open' && t.pair === st.pair);
   const lt = opn[0], ly0 = lt ? yOf(lt.open) : null;
