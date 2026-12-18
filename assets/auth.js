@@ -83,7 +83,7 @@
     if (btn) btn.disabled = true;
     try {
       let r;
-      if (reg) r = await S.rpc('bx_signup', { email, pass, device: dev, promo: (document.getElementById('promo') || {}).value || '', country: CC ? CC.get() || null : null });
+      if (reg) r = await S.rpc('bx_signup', { email, pass, device: dev, promo: (document.getElementById('promo') || {}).value || '', country: CC ? CC.get() || null : null, aff: window.BXAFF ? window.BXAFF() : null });
       else {
         r = await S.rpc('bx_login', { email, pass, device: dev });
         // account made before accounts moved to the server: move it up once, with the same password

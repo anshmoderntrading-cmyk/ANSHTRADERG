@@ -101,8 +101,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/otc.js?v=202612181826"></script>
-<script src="assets/vendor/qrcode.js?v=202612181826"></script>
+<script src="assets/otc.js?v=202612181924"></script>
+<script src="assets/vendor/qrcode.js?v=202612181924"></script>
 <script>
 (function () {
 'use strict';
@@ -183,15 +183,15 @@ function card(p) {
 let view = 'otc', memT = 0;
 function dash() {
   app.innerHTML = '<div class="top"><img src="assets/wordmark-light.png" alt="Bintex"><b class="tt">Admin</b><span class="sp"></span><small style="color:var(--muted)">' + esc(me ? me.name + ' · ' + me.role : '') + (me && !me.totp ? ' · <b style="color:var(--orange)">2FA off</b>' : '') + '</small><button class="btn g sm" id="out">Log out</button></div>' +
-    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="kyc">KYC <i id="kycN" class="bdg" hidden></i></button><button data-v="gw">Crypto <i id="wdN" class="bdg" hidden></i></button><button data-v="pay">Gateways</button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
+    '<div class="tabs"><button data-v="otc">OTC markets</button><button data-v="dep">Deposits <i id="depN" class="bdg" hidden></i></button><button data-v="mem">Members</button><button data-v="kyc">KYC <i id="kycN" class="bdg" hidden></i></button><button data-v="gw">Crypto <i id="wdN" class="bdg" hidden></i></button><button data-v="pay">Gateways</button><button data-v="aff">Partners <i id="affN" class="bdg" hidden></i></button><button data-v="promo">Promo codes</button><button data-v="geo">Countries</button><button data-v="ntf">Notifications</button><button data-v="rules">Rules &amp; links</button><button data-v="sec">Security</button></div><div class="wrap" id="body"></div>';
   document.getElementById('out').onclick = async () => { const c = cred; sessionStorage.removeItem(CRED); cred = null; me = null; clearInterval(memT); if (c) O.rpc('bx_admin_logout', c).catch(() => {}); start(); };
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.onclick = () => { view = b.dataset.v; showView(); });
-  showView(); depBadge(); setInterval(depBadge, 30000); kycBadge(); setInterval(kycBadge, 60000); wdBadge(); setInterval(wdBadge, 60000);
+  showView(); depBadge(); setInterval(depBadge, 30000); kycBadge(); setInterval(kycBadge, 60000); wdBadge(); setInterval(wdBadge, 60000); affBadge(); setInterval(affBadge, 60000);
 }
 function showView() {
   app.querySelectorAll('.tabs [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   clearInterval(tickT); clearInterval(memT);
-  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else if (view === 'kyc') kycView(); else if (view === 'gw') gwView(); else if (view === 'pay') payView(); else rulesView();
+  if (view === 'otc') otcView(); else if (view === 'mem') memView(); else if (view === 'dep') depView(); else if (view === 'ntf') ntfView(); else if (view === 'promo') promoView(); else if (view === 'geo') geoView(); else if (view === 'sec') secView(); else if (view === 'kyc') kycView(); else if (view === 'gw') gwView(); else if (view === 'pay') payView(); else if (view === 'aff') affView(); else rulesView();
 }
 function otcView() {
   document.getElementById('body').innerHTML = '<div class="note">Changes apply to the <b>whole market for every trader</b>. A new direction or speed starts <b>30 seconds after you save</b> so every open chart gets it at the same moment — it never changes trades that are already running. Bintex is in demo mode: all money is virtual.</div>' +
@@ -557,6 +557,57 @@ function addForm() {
     box.innerHTML = ''; await refresh(); render();
   };
 }
+// ---------- Partners (affiliate programme) ----------
+let affT = 'list', affQ = '', affPF = 'pending';
+async function affBadge() { const r = await call('bx_admin_aff_list', { u: cred && cred.u, p: cred && cred.p, q: '#none#' }); const b = document.getElementById('affN'); if (!b || !r || !r.ok) return; b.textContent = r.pending; b.hidden = !r.pending; }
+function affView() {
+  const sb = (k, n) => '<button class="btn sm ' + (affT === k ? '' : 'g') + '" data-at="' + k + '">' + n + '</button>';
+  document.getElementById('body').innerHTML = '<div class="note">Partners bring traders with their links or promo codes and earn RevShare (share of Bintex result on live trades) or CPA (fixed amount per first deposit). Partner site: <a href="partners.html" target="_blank" style="color:inherit"><b>partners.html</b></a>. Payouts are sent by you in USDT from your own wallet, then marked paid here with the transaction ID.</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">' + sb('list', 'Partners') + sb('pay', 'Payouts') + sb('tk', 'Tickets') + '</div><div id="affB">Loading…</div>';
+  document.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { affT = b.dataset.at; affView(); });
+  if (affT === 'list') affList(); else if (affT === 'pay') affPay(); else affTk();
+}
+async function affList() {
+  const box = document.getElementById('affB');
+  box.innerHTML = '<div style="display:flex;gap:8px;margin-bottom:12px"><input id="affQ" placeholder="Search email, name or partner ID" value="' + esc(affQ) + '" style="' + pIn + '"><button class="btn sm" id="affS">Search</button></div><div id="affL">Loading…</div>';
+  const go = async () => { affQ = document.getElementById('affQ').value.trim(); const r = await call('bx_admin_aff_list', { u: cred.u, p: cred.p, q: affQ }), L = document.getElementById('affL'); if (!L) return; if (!r.ok) return L.textContent = r.error;
+    L.innerHTML = r.list.length ? r.list.map(a => '<div class="card" style="margin-bottom:10px;cursor:pointer" data-a="' + a.id + '"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>#' + a.id + ' · ' + esc(a.name || '') + '</b> <small style="color:var(--muted)">' + esc(a.email) + (a.telegram ? ' · ' + esc(a.telegram) : '') + (a.cc ? ' · ' + esc(a.cc) : '') + '</small><div style="color:var(--muted);font-size:13px">' + (a.program === 'cpa' ? 'CPA $' + (a.cpa_amount ?? 25) : 'RevShare ' + a.level.rate + '%' + (a.rate_override != null ? ' (custom)' : ' · level ' + a.level.l)) + ' · ' + a.regs + ' sign-ups · ' + a.ftd + ' first deposits' + (a.promos ? ' · codes: ' + esc(a.promos) : '') + (a.ref_by ? ' · invited by #' + a.ref_by : '') + '</div></div><div style="text-align:right"><b>$' + Number(a.balance).toFixed(2) + '</b><div style="font-size:12px;color:var(--muted)">earned $' + Number(a.earned).toFixed(2) + '</div>' + (a.status !== 'active' ? '<span style="color:#FF8A80;font-size:12px">Suspended</span>' : '') + '</div></div></div>').join('') : '<div class="card" style="color:var(--muted)">No partners yet.</div>';
+    L.querySelectorAll('[data-a]').forEach(c => c.onclick = () => affEdit(r.list.find(x => x.id === +c.dataset.a)));
+  };
+  document.getElementById('affS').onclick = go; document.getElementById('affQ').onkeydown = e => { if (e.key === 'Enter') go(); }; go();
+}
+function affEdit(a) {
+  const d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;overflow:auto;padding:20px';
+  d.innerHTML = '<div style="max-width:520px;margin:0 auto;background:var(--bg);border-radius:14px;padding:16px;border:1px solid var(--line);display:grid;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Partner #' + a.id + ' · ' + esc(a.email) + '</b><button class="btn g sm" data-x>Close</button></div>' +
+    '<label>Status<select id="aeS" style="' + pIn + '"><option value="active">Active</option><option value="suspended">Suspended (cannot log in)</option></select></label>' +
+    '<label>Personal RevShare rate, % <small style="color:var(--muted)">(empty = by level)</small><input id="aeR" type="number" min="0" max="90" step="1" value="' + (a.rate_override ?? '') + '" style="' + pIn + '"></label>' +
+    '<label>CPA amount, $ <small style="color:var(--muted)">(empty = standard $25)</small><input id="aeC" type="number" min="0" max="1000" step="1" value="' + (a.cpa_amount ?? '') + '" style="' + pIn + '"></label>' +
+    '<label>Give a promo code <small style="color:var(--muted)">(create it first in Promo codes; traders using it count for this partner)</small><input id="aeP" placeholder="e.g. ALEX50" style="' + pIn + ';text-transform:uppercase"></label>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-sv>Save</button><button class="btn g" data-rs>Reset password</button><span class="msg" data-m></span></div></div>';
+  document.body.appendChild(d);
+  d.querySelector('#aeS').value = a.status;
+  const close = () => d.remove(); d.querySelector('[data-x]').onclick = close; d.onclick = e => { if (e.target === d) close(); };
+  const m = d.querySelector('[data-m]'), nv = id => { const v = d.querySelector(id).value.trim(); return v === '' ? null : +v; };
+  d.querySelector('[data-sv]').onclick = async () => { const x = await call('bx_admin_aff_set', { u: cred.u, p: cred.p, aid: a.id, status: d.querySelector('#aeS').value, rate: nv('#aeR'), cpa: nv('#aeC'), promo: d.querySelector('#aeP').value.trim() }); if (!x.ok) return m.textContent = x.error; close(); affList(); };
+  d.querySelector('[data-rs]').onclick = async () => { if (!confirm('Make a new temporary password for this partner? They will be logged out everywhere.')) return; const x = await call('bx_admin_aff_reset', { u: cred.u, p: cred.p, aid: a.id }); if (!x.ok) return m.textContent = x.error; m.innerHTML = 'Temporary password: <b style="user-select:all">' + esc(x.temp) + '</b> — send it to the partner privately and ask them to change it in Settings.'; };
+}
+async function affPay() {
+  const box = document.getElementById('affB'), fb = (k, n) => '<button class="btn sm ' + (affPF === k ? '' : 'g') + '" data-pf="' + k + '">' + n + '</button>';
+  box.innerHTML = '<div style="display:flex;gap:6px;margin-bottom:12px">' + fb('pending', 'Waiting') + fb('paid', 'Paid') + fb('rejected', 'Rejected') + fb('all', 'All') + '</div><div id="apL">Loading…</div>';
+  box.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { affPF = b.dataset.pf; affPay(); });
+  const r = await call('bx_admin_aff_payouts', { u: cred.u, p: cred.p, filt: affPF }), L = document.getElementById('apL'); if (!L) return; if (!r.ok) return L.textContent = r.error;
+  L.innerHTML = r.list.length ? r.list.map(o => '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>$' + Number(o.amount).toFixed(2) + ' · ' + (o.net === 'usdt_trc20' ? 'USDT TRC-20' : 'USDT BEP-20') + '</b> <small style="color:var(--muted)">#' + o.aff_id + ' ' + esc(o.email) + ' · ' + new Date(o.created_at).toLocaleString() + '</small><div style="font-family:monospace;font-size:13px;word-break:break-all;user-select:all">' + esc(o.address) + '</div>' + (o.txid ? '<div style="font-size:12px;color:var(--muted)">txid ' + esc(o.txid) + '</div>' : '') + (o.reason ? '<div style="font-size:12px;color:#FF8A80">' + esc(o.reason) + '</div>' : '') + '</div><div style="font-size:13px">' + o.status + (o.decided_by ? ' · ' + esc(o.decided_by) : '') + '</div></div>' +
+    (o.status === 'pending' ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input placeholder="Transaction ID after you send" data-tx style="' + pIn + ';flex:2;min-width:200px"><button class="btn sm" data-pd="' + o.id + '">Mark paid</button><input placeholder="Reason if rejecting" data-wy style="' + pIn + ';flex:1;min-width:160px"><button class="btn r sm" data-rj="' + o.id + '">Reject</button><span class="msg" data-m></span></div>' : '') + '</div>').join('') : '<div class="card" style="color:var(--muted)">Nothing here.</div>';
+  const dec = async (b, paid) => { const c = b.closest('.card'), x = await call('bx_admin_aff_payout_decide', { u: cred.u, p: cred.p, pid: +(b.dataset.pd || b.dataset.rj), paid, txid: c.querySelector('[data-tx]').value, why: c.querySelector('[data-wy]').value }); if (!x.ok) return c.querySelector('[data-m]').textContent = x.error; affPay(); affBadge(); };
+  L.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => dec(b, true)); L.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => dec(b, false));
+}
+async function affTk() {
+  const r = await call('bx_admin_aff_tickets', { u: cred.u, p: cred.p }), L = document.getElementById('affB'); if (!L) return; if (!r.ok) return L.textContent = r.error;
+  L.innerHTML = r.list.length ? r.list.map(t => '<div class="card" style="margin-bottom:10px"><b>' + esc(t.subject) + '</b> <small style="color:var(--muted)">#' + t.aff_id + ' ' + esc(t.email) + ' · ' + new Date(t.created_at).toLocaleString() + ' · ' + t.status + '</small><p style="white-space:pre-wrap;margin:6px 0">' + esc(t.msg) + '</p>' + (t.reply ? '<div style="border-left:3px solid var(--blue);padding-left:10px;color:var(--muted);white-space:pre-wrap">' + esc(t.reply) + '</div>' : '') +
+    '<div style="display:flex;gap:8px;margin-top:8px"><textarea data-rp placeholder="' + (t.reply ? 'Replace answer' : 'Answer') + '" style="' + pIn + ';min-height:60px"></textarea><button class="btn sm" data-t="' + t.id + '">Send</button></div><span class="msg" data-m></span></div>').join('') : '<div class="card" style="color:var(--muted)">No tickets.</div>';
+  L.querySelectorAll('[data-t]').forEach(b => b.onclick = async () => { const c = b.closest('.card'), x = await call('bx_admin_aff_ticket_reply', { u: cred.u, p: cred.p, tid: +b.dataset.t, reply: c.querySelector('[data-rp]').value }); if (!x.ok) return c.querySelector('[data-m]').textContent = x.error; affTk(); });
+}
+
 // ---------- KYC (identity checks) ----------
 const DOCN = { passport: 'Passport', national_id: 'National ID card', driving_licence: 'Driving licence' };
 let kf = 'pending';

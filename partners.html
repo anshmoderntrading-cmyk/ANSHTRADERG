@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bintex Partners — affiliate programme</title>
+<meta name="description" content="Bintex Partners: earn RevShare up to 80% or a fixed CPA for traders you bring to Bintex. Links, statistics, promo codes and USDT payouts.">
+<meta name="theme-color" content="#070B1A">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/aff.css?v=202612181924">
+<script>try{var t=localStorage.getItem('bxp_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+
+<!-- ============ PUBLIC LANDING ============ -->
+<div id="land">
+  <header class="lh">
+    <a class="brand" href="partners.html"><img src="assets/bx-mark.png" alt="" width="30" height="30"><b>Bintex</b><span>Partners</span></a>
+    <nav class="lnav"><a href="#how">How it works</a><a href="#prog">Programmes</a><a href="#levels">Levels</a><a href="#faq">FAQ</a></nav>
+    <div class="lh-r"><button class="ic themebtn" type="button" aria-label="Switch theme"></button><button class="btn ghost" type="button" data-open="login">Log in</button><button class="btn" type="button" data-open="signup">Join</button></div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-t">
+      <span class="pill">Affiliate programme</span>
+      <h1>Earn up to <em>80%</em> of revenue from every trader you bring</h1>
+      <p>Share your Bintex link, follow every click, sign-up and deposit in your own dashboard, and get paid in USDT.</p>
+      <div class="hero-b"><button class="btn lg" type="button" data-open="signup">Become a partner</button><a class="btn lg ghost" href="#prog">See the programmes</a></div>
+      <ul class="hero-f"><li>RevShare 50–80%</li><li>CPA from $25</li><li>Sub-affiliate 5%</li><li>Payouts in USDT</li></ul>
+    </div>
+    <div class="card auth" id="authCard">
+      <div class="tabs2"><button type="button" data-tab="signup" class="on">Sign up</button><button type="button" data-tab="login">Log in</button></div>
+      <form id="fSign" novalidate>
+        <div class="prog2">
+          <label><input type="radio" name="program" value="rev" checked><span><b>RevShare</b><small>50–80% of revenue</small></span></label>
+          <label><input type="radio" name="program" value="cpa"><span><b>CPA</b><small>$25 per first deposit</small></span></label>
+        </div>
+        <label class="fl"><span>Name</span><input name="name" autocomplete="name" maxlength="60" required></label>
+        <label class="fl"><span>Email</span><input name="email" type="email" autocomplete="email" maxlength="120" required></label>
+        <label class="fl"><span>Telegram <i>(optional)</i></span><input name="telegram" maxlength="40" placeholder="@username"></label>
+        <label class="fl"><span>Password</span><input name="pass" type="password" autocomplete="new-password" minlength="8" required></label>
+        <label class="ck"><input type="checkbox" name="agree" required><span>I agree to the <a href="#terms">partner terms</a> and confirm I am 18 or older.</span></label>
+        <p class="err" hidden></p>
+        <button class="btn wide" type="submit">Create partner account</button>
+        <p class="refnote" hidden></p>
+      </form>
+      <form id="fLogin" novalidate hidden>
+        <label class="fl"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+        <label class="fl"><span>Password</span><input name="pass" type="password" autocomplete="current-password" required></label>
+        <p class="err" hidden></p>
+        <button class="btn wide" type="submit">Log in</button>
+        <p class="tiny">Forgot your password? Ask the Bintex partner team to reset it — they will send you a temporary one.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="sec" id="how">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><i>1</i><h3>Sign up</h3><p>Create a partner account in a minute and choose RevShare or CPA.</p></div>
+      <div class="step"><i>2</i><h3>Share your link</h3><p>Make as many links as you need, add a comment to each, and put them on your site, channel or videos.</p></div>
+      <div class="step"><i>3</i><h3>Track everything</h3><p>See clicks, sign-ups, first deposits and your earnings by day, link, trader and country.</p></div>
+      <div class="step"><i>4</i><h3>Get paid</h3><p>Request a payout in USDT (TRC-20 or BEP-20) once your balance reaches $50.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="prog">
+    <h2>Two programmes</h2>
+    <div class="two">
+      <div class="card pc"><h3>RevShare</h3><p class="big">50% → 80%</p><p>You get a share of Bintex's net result from the live trades of every trader you bring, for as long as they trade. Your share grows with the number of deposits your traders make each month.</p><ul><li>Lifetime earnings from each trader</li><li>Level re-counted every calendar month</li><li>Practice (demo) trades never count</li></ul></div>
+      <div class="card pc"><h3>CPA</h3><p class="big">$25</p><p>A fixed amount for every new trader whose first live deposit is $20 or more. Paid once per trader, as soon as the deposit is confirmed.</p><ul><li>Simple and predictable</li><li>No dependence on trading results</li><li>Higher amounts possible by agreement</li></ul></div>
+    </div>
+  </section>
+
+  <section class="sec" id="levels">
+    <h2>RevShare levels</h2>
+    <p class="lead">Count = live deposits made by your traders in the current calendar month (UTC).</p>
+    <div class="lvl-row" id="lvlLand"></div>
+  </section>
+
+  <section class="sec">
+    <h2>Your partner tools</h2>
+    <div class="tools">
+      <div><b>Links</b><span>Unlimited tracked links to the home page or straight to sign-up.</span></div>
+      <div><b>Statistics</b><span>By dates, traders, links and countries, for any date range.</span></div>
+      <div><b>Promo codes</b><span>Personal bonus codes your audience can enter at sign-up.</span></div>
+      <div><b>Promo materials</b><span>Ready banners with your link built in — copy the code and paste.</span></div>
+      <div><b>Sub-affiliates</b><span>Invite other partners and get 5% of what they earn.</span></div>
+      <div><b>Support</b><span>Tickets answered by the Bintex partner team.</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <h2>Questions</h2>
+    <div class="faq">
+      <details><summary>Who can become a partner?</summary><p>Anyone aged 18+ who lives in a country where Bintex is available. Sign-ups from countries where Bintex is not available are refused.</p></details>
+      <details><summary>How is RevShare calculated?</summary><p>For every settled live trade of your trader, Bintex's result (the trader's loss, or minus the trader's profit) is multiplied by your rate. Earnings can be negative on a day when your traders win more than they lose; they are summed in your balance.</p></details>
+      <details><summary>When does a trader count as mine?</summary><p>When they open a Bintex account within 30 days of clicking your link on the same device, or enter your personal promo code at sign-up.</p></details>
+      <details><summary>How do payouts work?</summary><p>Request a payout from Withdrawals. Minimum $50, one request at a time. The partner team checks it and sends USDT to your address; the transaction ID appears in your history.</p></details>
+      <details><summary>What traffic is not allowed?</summary><p>Spam, misleading promises of profit, fake reviews, bidding on the Bintex brand name, self-referral, and any traffic from countries where Bintex is not available. Earnings from such traffic are cancelled and the account can be suspended.</p></details>
+      <details><summary>Can I change programme later?</summary><p>Yes — open a support ticket and the partner team will switch it from the next calendar month.</p></details>
+    </div>
+  </section>
+
+  <section class="sec terms" id="terms">
+    <h2>Partner terms (short)</h2>
+    <ol>
+      <li>You must promote Bintex honestly: trading carries a high risk of losing money and must be described that way.</li>
+      <li>No promotion in countries where Bintex is not available, and no promotion to anyone under 18.</li>
+      <li>Self-referral, fake accounts and incentivised sign-ups are not allowed; related earnings are cancelled.</li>
+      <li>Bintex may change rates with notice in your dashboard. Earned and confirmed amounts are not reduced retroactively.</li>
+      <li>Payouts are made in USDT to the address you give. Check it carefully — crypto transfers cannot be reversed.</li>
+    </ol>
+  </section>
+
+  <footer class="lf"><span>© Bintex Partners</span><a href="index.html">Bintex</a><a href="terms.html">Terms</a><a href="aml.html">AML policy</a><p>Trading binary options carries a high risk of losing all invested money.</p></footer>
+</div>
+
+<!-- ============ PARTNER PANEL ============ -->
+<div id="panel" hidden>
+  <aside class="side" id="side">
+    <a class="brand" href="#dash"><img src="assets/bx-mark.png" alt="" width="28" height="28"><b>Bintex</b><span>Partners</span></a>
+    <nav id="snav"></nav>
+    <button class="out" type="button" id="logout">Log out</button>
+  </aside>
+  <div class="mainw">
+    <header class="ph">
+      <button class="ic menubtn" type="button" aria-label="Menu" id="menuBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <h1 id="pTitle">Dashboard</h1>
+      <div class="ph-r"><span class="chip" id="pRate"></span><span class="chip bal" id="pBal"></span><button class="ic themebtn" type="button" aria-label="Switch theme"></button></div>
+    </header>
+    <main id="view"></main>
+  </div>
+  <nav class="bnav" id="bnav"></nav>
+  <div class="scrim" id="scrim"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="assets/sb.js?v=202612181924"></script>
+<script src="assets/ccpick.js?v=202612181924"></script>
+<script src="assets/aff.js?v=202612181924"></script>
+</body>
+</html>
