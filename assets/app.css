@@ -1714,3 +1714,19 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 }
 .dx-demo{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1E88F5,#5AB4FF);color:#fff;font-weight:800;font-size:15px;flex:0 0 auto}
 .dx-grid.dx-two{grid-template-columns:1fr 1fr!important;gap:8px}.dx-grid.dx-two button{flex-direction:row;justify-content:center;gap:8px;padding:11px 0;font-size:13px}
+/* More: wallet & account list */
+.mxg{margin-top:16px;border-radius:14px;border:1px solid var(--line);background:color-mix(in srgb,var(--blue) 4%,var(--surf));overflow:hidden}
+.mxg>small{display:block;padding:12px 16px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.mxr{display:flex;align-items:center;gap:12px;width:100%;padding:11px 16px;background:transparent;border:0;color:var(--text);text-align:left;cursor:pointer;position:relative}
+.mxr+.mxr::before{content:"";position:absolute;left:60px;right:16px;top:0;height:1px;background:var(--line)}
+.mxr b{flex:1;font-size:15px;font-weight:600}
+.mxr:active{background:color-mix(in srgb,var(--blue) 10%,transparent)}
+.mxri{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:0 0 auto}
+.mxri svg{width:17px;height:17px}
+.mxri.g{background:rgba(25,179,90,.15);color:#19B35A}.mxri.o{background:rgba(242,154,18,.15);color:#F29A12}
+.mxri.b{background:rgba(30,136,245,.15);color:#1E88F5}.mxri.v{background:rgba(139,92,246,.16);color:#8B5CF6}.mxri.c{background:rgba(14,165,164,.15);color:#0EA5A4}
+.mxr .mxc{color:var(--muted)}
+.mxf2{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:4px 4px}
+.mxf2 button{display:flex;align-items:center;gap:8px;background:transparent;border:0;font-size:15px;font-weight:600;cursor:pointer;padding:8px 10px;border-radius:10px}
+.mxf2 #mSet{color:#1E88F5}.mxf2 #mOut{color:var(--red)}
+.mxf2 button:active{background:rgba(127,127,127,.12)}
