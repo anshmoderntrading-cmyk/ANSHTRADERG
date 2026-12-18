@@ -1820,8 +1820,8 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 @media (max-width:899px){.dx-who b{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:13.5px}}
 /* desktop: every side panel opened from the rail has the same slim width */
 @media (min-width:900px){
-  .sheet:not(.wide){width:330px!important}
-  .sheet:not(.wide) .sheet-b{zoom:.84;padding:4px 14px 16px}
+  .sheet:not(.wide){width:300px!important}
+  .sheet:not(.wide) .sheet-b{zoom:.8;padding:4px 12px 16px}
   .sheet:not(.wide).tools .sheet-b{zoom:.9}
   .sheet:not(.wide) .sheet-h{padding:12px 14px 6px}
   .sheet:not(.wide) .sheet-h h2{font-size:17px}
@@ -1840,3 +1840,35 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .dx-who small{grid-area:id;margin-top:0}
   .dx-top>#eyeBtn{grid-area:eye}.dx-top>#ddOut{grid-area:out}
 }
+/* pair information */
+.modal-box.piwide{width:min(720px,100%);padding:18px 20px 20px}
+.pinfo{display:flex;flex-direction:column;gap:12px}
+.pinfo .up{color:var(--green)}.pinfo .dn{color:var(--red)}.pi-na{color:var(--muted);font-weight:600}
+.pi-h{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.pi-t{display:flex;flex-direction:column;gap:3px;min-width:0}.pi-t b{font-size:18px}
+.pi-t small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
+.pi-dot{width:8px;height:8px;border-radius:50%;background:var(--red)}.pi-dot.on{background:var(--green);box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 22%,transparent)}
+.pi-pay{font-style:normal;font-weight:800;color:var(--orange);background:color-mix(in srgb,var(--orange) 14%,transparent);padding:4px 9px;border-radius:8px;font-size:14px}
+.pi-h .x{margin-left:auto}
+.pi-top{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.pi-top>div{display:flex;flex-direction:column;gap:3px}.pi-top small,.pi-stats small,.pi-chg small,.pi-ml small,.pi-sh small,.pi-cap{color:var(--muted);font-size:12px}
+.pi-price{font-size:22px;font-variant-numeric:tabular-nums}.pi-top>div:nth-child(2) b{font-size:16px}
+.pi-go{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--blue);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-weight:700;font-size:14px;cursor:pointer}
+.pi-go:hover{background:var(--blue2)}
+.pi-mood{display:flex;align-items:center;gap:16px;background:var(--surf2);border-radius:12px;padding:12px 14px;flex-wrap:wrap}
+.pi-ml{display:flex;flex-direction:column;gap:2px;min-width:150px}
+.pi-bar{flex:1;display:flex;align-items:center;gap:10px;min-width:200px;font-weight:700;font-size:14px}
+.pi-bar>div{flex:1;display:flex;gap:3px;height:8px}.pi-bar i{display:block;height:100%;border-radius:6px;background:var(--red)}.pi-bar i+i{background:var(--green)}
+.pi-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pi-stats>div{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}.pi-stats b{font-size:15px}
+.pi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pi-card{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pi-chg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pi-chg>div{display:flex;flex-direction:column;gap:2px}.pi-chg b{font-size:15px}
+.pi-spark{flex:1;min-height:110px;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(135deg,transparent 0 7px,color-mix(in srgb,var(--line) 35%,transparent) 7px 8px);border-radius:8px;overflow:hidden}
+.pi-spark svg{width:100%;height:100%;display:block}
+.pi-sh{display:flex;justify-content:space-between;align-items:baseline}
+.pi-row{display:grid;grid-template-columns:1.1fr .8fr 1.3fr;gap:6px;padding:7px 8px;font-size:13px;border-radius:7px}
+.pi-row b{text-align:right;font-variant-numeric:tabular-nums}.pi-row+.pi-row{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.pi-row.on{background:color-mix(in srgb,var(--blue) 14%,transparent);border-top-color:transparent}.pi-row.on+.pi-row{border-top-color:transparent}
+.pi-hd{color:var(--muted);font-size:11.5px;padding-top:0}.pi-hd b{font-weight:600}
+@media (max-width:640px){.pi-stats{grid-template-columns:1fr 1fr}.pi-grid{grid-template-columns:1fr}.pi-go{margin-left:0;width:100%;justify-content:center}.modal-box.piwide{padding:16px 14px}}

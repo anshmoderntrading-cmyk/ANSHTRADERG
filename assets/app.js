@@ -479,11 +479,16 @@ function makeSeries() {
   const p = P[st.pair];
   const pf = { type: 'price', precision: p.dp, minMove: Math.pow(10, -p.dp) };
   const up = st.upC || '#19B35A', dn = st.dnC || '#E5483B';
-  const common = { priceFormat: pf, priceLineColor: '#1E88F5', priceLineStyle: 2, lastValueVisible: !compact };
+  let hold = null;
+  const steady = orig => { const r = orig(); if (!r || !r.priceRange) { hold = null; return r; } const { minValue: lo, maxValue: hi } = r.priceRange; const sp = Math.max(hi - lo, Math.abs(hi) * 1e-6);
+    if (!hold || lo < hold.lo || hi > hold.hi || sp < (hold.hi - hold.lo) * .55) hold = { lo: lo - sp * .06, hi: hi + sp * .06 };
+    return Object.assign({}, r, { priceRange: { minValue: hold.lo, maxValue: hold.hi } }); };
+  const common = { priceFormat: pf, priceLineColor: '#1E88F5', priceLineStyle: 2, lastValueVisible: !compact, autoscaleInfoProvider: steady };
   if (st.type === 'area') series = chart.addSeries(LC.AreaSeries, Object.assign({ lineColor: '#1E88F5', topColor: 'rgba(30,136,245,.32)', bottomColor: 'rgba(30,136,245,0)', lineWidth: 2 }, common), 0);
   else if (st.type === 'bars') series = chart.addSeries(LC.BarSeries, Object.assign({ upColor: up, downColor: dn, thinBars: false }, common), 0);
   else series = chart.addSeries(LC.CandlestickSeries, Object.assign({ upColor: up, downColor: dn, borderVisible: false, wickUpColor: up, wickDownColor: dn }, common), 0);
   series.setData(seriesData());
+  try { chart.priceScale('right').setAutoScale(true); } catch (e) {}
   markers = LC.createSeriesMarkers ? LC.createSeriesMarkers(series, []) : null;
   refreshMarkers();
 }
@@ -714,9 +719,9 @@ function priceLabels(ctx, W, H0, fP, dark, skipY) {
 // "back to now" button when the chart has been scrolled into the past
 const liveBtn = document.createElement('button'); liveBtn.className = 'golive'; liveBtn.hidden = true; liveBtn.setAttribute('aria-label', 'Back to current price');
 liveBtn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-liveBtn.onclick = () => { fitRecent(); liveBtn.hidden = true; };
+liveBtn.onclick = () => { resetPrice(); fitRecent(); liveBtn.hidden = true; };
 chartEl.parentNode.appendChild(liveBtn);
-function goLive(W) { const xl = lx(base.length - 1); const off = xl == null || xl > W - 4 || xl < W * .35; if (liveBtn.hidden === off) liveBtn.hidden = !off; }
+function goLive(W) { const xl = lx(base.length - 1); const off = xl == null || xl > W - 4 || xl < W * .35 || !isAuto(); if (liveBtn.hidden === off) liveBtn.hidden = !off; }
 let tradeFx = null;
 function drawOv() {
   const dpr = sizeOv(); const ctx = octx;
@@ -798,7 +803,54 @@ function drawOv() {
   indObjs.filter(o => o.pane).forEach(o => { let h = 0; try { h = chart.paneSize(o.pane).height; } catch (e) {} const d = DEFS[o.inst.k]; ctx.fillStyle = muted; ctx.fillText(d.name + (d.params.length ? ' (' + d.params.filter(x => !x.opts).map(x => o.inst.p[x.k]).join(', ') + ')' : ''), 8, top + 14); top += h + 1; });
 }
 let rafT = 0;
-(function loop(ts) { if (ts - rafT > (st.perf ? 200 : 33)) { rafT = ts; try { drawOv(); } catch (e) {} } requestAnimationFrame(loop); })(0);
+let ovHot = 0; // while the chart is being moved, redraw labels every frame so they move with the candles
+chart.timeScale().subscribeVisibleLogicalRangeChange(() => { ovHot = performance.now() + 250; });
+(function loop(ts) { if (ts < ovHot || ts - rafT > (st.perf ? 200 : 33)) { rafT = ts; try { drawOv(); } catch (e) {} } requestAnimationFrame(loop); })(0);
+
+// vertical drag of the price axis (phones have no price column to grab) + double-tap to reset
+const pScale = () => chart.priceScale('right');
+const isAuto = () => { try { return pScale().options().autoScale !== false; } catch (e) { return true; } };
+function resetPrice() { try { pScale().setAutoScale(true); } catch (e) { chart.applyOptions({ rightPriceScale: { autoScale: true } }); } }
+{
+  const pts = new Map(); let vg = null, lastTap = 0, tapXY = null;
+  const busy = () => drag || placing || ov.classList.contains('placing');
+  chartEl.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); vg = null;
+    if (pts.size === 1 && !busy()) vg = { id: e.pointerId, x: e.clientX, y: e.clientY, auto: isAuto(), on: false };
+  }, true);
+  chartEl.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!vg || vg.id !== e.pointerId || pts.size > 1 || busy() || !series) { if (pts.size > 1) vg = null; return; }
+    if (e.pointerType === 'mouse' && !(e.buttons & 1)) return;
+    const dx = e.clientX - vg.x, dy = e.clientY - vg.y;
+    if (!vg.on) {
+      if (!vg.auto || Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(dx) * .7) return; // LWC moves price itself once auto-scale is off
+      let r = null; try { r = pScale().getVisibleRange(); } catch (er) {}
+      if (!r) return;
+      const y1 = series.priceToCoordinate(r.from), y2 = series.priceToCoordinate(r.to);
+      if (y1 == null || y2 == null || y1 === y2) return;
+      vg.on = true; vg.r = r; vg.pp = (r.to - r.from) / (y1 - y2); vg.y = e.clientY;
+      try { pScale().setAutoScale(false); } catch (er) { chart.applyOptions({ rightPriceScale: { autoScale: false } }); }
+      liveBtn.hidden = false;
+    }
+    const sh = (e.clientY - vg.y) * vg.pp;
+    try { pScale().setVisibleRange({ from: vg.r.from + sh, to: vg.r.to + sh }); } catch (er) {}
+    ovHot = performance.now() + 250;
+  }, true);
+  const up = e => {
+    const p0 = pts.get(e.pointerId); pts.delete(e.pointerId);
+    if (vg && vg.id === e.pointerId) {
+      const moved = p0 && vg && (Math.abs(p0.x - vg.x) > 8 || Math.abs(p0.y - vg.y) > 8);
+      if (!moved && !vg.on && !busy()) { // double tap -> auto price scale again
+        const now = performance.now();
+        if (now - lastTap < 320 && tapXY && Math.abs(tapXY.x - vg.x) < 30 && Math.abs(tapXY.y - vg.y) < 30) { resetPrice(); lastTap = 0; }
+        else { lastTap = now; tapXY = { x: vg.x, y: vg.y }; }
+      }
+    }
+    vg = null;
+  };
+  chartEl.addEventListener('pointerup', up, true); chartEl.addEventListener('pointercancel', up, true);
+}
 
 // drawing interaction
 function startPlace(k) {
@@ -1172,7 +1224,7 @@ function sheetFoot(html) { $('#sheetFoot').innerHTML = html; $('#sheetFoot').hid
 function closeSheet() { $('#sheet').hidden = true; setNav('trade'); }
 $('#sheetX').onclick = closeSheet;
 function setNav(v) { curView = v; document.querySelectorAll('.nav button[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === v)); }
-function openModal(html) { $('#modalBox').classList.remove('xfm'); $('#modalBox').innerHTML = html; $('#modal').hidden = false; }
+function openModal(html) { $('#modalBox').classList.remove('xfm', 'piwide'); $('#modalBox').innerHTML = html; $('#modal').hidden = false; }
 function closeModal() { $('#modal').hidden = true; }
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.closest('[data-mclose]')) closeModal(); });
 function closeAll(except) {
@@ -2591,8 +2643,37 @@ document.querySelectorAll('.nav button[data-view]').forEach(b => b.onclick = () 
 
 // pair info
 $('#infoBtn').onclick = () => {
-  const p = P[st.pair], m = M[p.id];
-  openModal('<div class="mh"><b>' + esc(p.name) + '</b><button class="x" data-mclose aria-label="Close">✕</button></div><div class="kv"><span>Data source</span><b>' + (isOtc(p) ? 'OTC — simulated by Bintex' : p.src === 'binance' ? 'Binance (live)' : 'Kraken (live)') + '</b><span>Status</span><b>' + (isOtc(p) ? (otcOpen(p) ? 'Open' : 'Closed') : m.dead ? 'Not available' : feed[p.src] === 'ok' ? 'Live' : feed[p.src] === 'down' ? 'Reconnecting' : 'Connecting') + '</b>' + (isOtc(p) ? '<span>Hours</span><b>' + esc(otcHours(p).replace(/^Open /, '')) + '</b>' : '') + '<span>Price</span><b>' + fmtP(m.price, p.dp) + '</b><span>Profit, under 5 min</span><b>' + p.pay + '%</b><span>Profit, 5 min and more</span><b>' + p.pay5 + '%</b><span>Investment</span><b>' + money0(C().min) + ' – ' + money0(C().max) + '</b><span>Trade time</span><b>5 sec – 4 hours</b></div>' + (isOtc(p) ? '<p class="mnote">OTC markets are not traded on an exchange. Bintex generates this price with a fixed formula, so every trader sees the same chart.</p>' : ''));
+  const p = P[st.pair], m = M[p.id], otc = isOtc(p), now = Date.now() / 1000;
+  const open = otc ? otcOpen(p) : !m.dead;
+  const last = m.price != null ? m.price : base.length ? base[base.length - 1].close : null;
+  const at = sec => { if (!base.length || base[0].time > now - sec) return null; let lo = 0, hi = base.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (base[md].time <= now - sec) lo = md; else hi = md - 1; } return base[lo].close; };
+  const chg = sec => { const o = at(sec); return o && last != null ? (last - o) / o * 100 : null; };
+  const pc = v => v == null ? '<b class="pi-na">—</b>' : '<b class="' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '+' : '') + v.toFixed(2) + '%</b>';
+  // market mood from the last 30 candles: share of upward movement
+  const c30 = base.slice(-30); let up = 0, dn = 0; c30.forEach(k => { const d = k.close - k.open; if (d > 0) up += d; else dn -= d; });
+  const pu = up + dn ? Math.round(up / (up + dn) * 100) : 50;
+  // sparkline of the last 60 candles
+  const sp = base.slice(-60).map(k => k.close); let svg = '';
+  if (sp.length > 2) { const mn = Math.min(...sp), mx = Math.max(...sp) || 1, W = 300, H = 92, r = mx - mn || 1;
+    const pts = sp.map((v, i) => [i / (sp.length - 1) * W, 6 + (1 - (v - mn) / r) * (H - 12)]);
+    const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    const upc = sp[sp.length - 1] >= sp[0], col = upc ? 'var(--green)' : 'var(--red)';
+    svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><linearGradient id="piG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (upc ? '#19B35A' : '#E5483B') + '" stop-opacity=".28"/><stop offset="1" stop-color="' + (upc ? '#19B35A' : '#E5483B') + '" stop-opacity="0"/></linearGradient></defs><path d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + 'Z" fill="url(#piG)"/><path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>'; }
+  // schedule for the next 7 days, in the chart time zone
+  const D = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const shift = Math.round((TZ - 19800) / 60), hm = t => { const [h, mi] = (t || '00:00').split(':').map(Number); const x = ((h * 60 + mi + shift) % 1440 + 1440) % 1440; return String(x / 60 | 0).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+  const o = otc ? p.otc : null, days = o ? (o.days || [0, 1, 2, 3, 4, 5, 6]) : [0, 1, 2, 3, 4, 5, 6];
+  const rows = Array.from({ length: 7 }, (_, i) => { const d = new Date((now + TZ) * 1000 + i * 864e5); const wd = d.getUTCDay();
+    const on = otc ? o.enabled && days.includes(wd) : true;
+    return '<div class="pi-row' + (i ? '' : ' on') + '"><span>' + (i ? d.getUTCDate() + ' ' + MO[d.getUTCMonth()] : 'Today') + '</span><span>' + D[wd] + '</span><b>' + (on ? (otc ? hm(o.t_from) + ' – ' + hm(o.t_to) : '24 hours') : 'Closed') + '</b></div>'; }).join('');
+  const minA = money0(C().min);
+  openModal('<div class="pinfo"><div class="pi-h">' + ico(p, 34) + '<div class="pi-t"><b>' + esc(p.name) + '</b><small><i class="pi-dot' + (open ? ' on' : '') + '"></i>' + (open ? 'Open now' : 'Closed now') + '</small></div><em class="pi-pay">' + p.pay + '%</em><button class="x" data-mclose aria-label="Close">✕</button></div>' +
+    '<div class="pi-top"><div><small>Price now</small><b class="pi-price">' + fmtP(last, p.dp) + '</b></div><div><small>24h change</small>' + pc(chg(86400)) + '</div><button class="pi-go" data-mclose>Trade now<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>' +
+    '<div class="pi-mood"><div class="pi-ml"><b>' + (pu >= 50 ? 'Buyers lead' : 'Sellers lead') + '</b><small>Market mood · last 30 candles</small></div><div class="pi-bar"><span class="dn">' + (100 - pu) + '%</span><div><i style="width:' + (100 - pu) + '%"></i><i style="width:' + pu + '%"></i></div><span class="up">' + pu + '%</span></div></div>' +
+    '<div class="pi-stats"><div><small>Min. investment</small><b>' + minA + '</b></div><div><small>Profit · under 5 min</small><b class="up">' + p.pay + '%</b></div><div><small>Profit · 5 min +</small><b class="up">' + p.pay5 + '%</b></div><div><small>Trade time</small><b>5 sec – 4 h</b></div></div>' +
+    '<div class="pi-grid"><div class="pi-card"><div class="pi-chg"><div><small>5 min</small>' + pc(chg(300)) + '</div><div><small>1 hour</small>' + pc(chg(3600)) + '</div><div><small>1 day</small>' + pc(chg(86400)) + '</div></div><div class="pi-spark">' + (svg || '<p class="pi-na">Not enough data yet</p>') + '</div><small class="pi-cap">Last ' + sp.length + ' candles on your chart</small></div>' +
+    '<div class="pi-card"><div class="pi-sh"><b>Trading schedule</b><small>Your chart time</small></div><div class="pi-row pi-hd"><span>Date</span><span>Day</span><b>Hours</b></div>' + rows + '</div></div></div>');
+  $('#modalBox').classList.add('piwide');
 };
 
 // ---------- tutorial ----------
