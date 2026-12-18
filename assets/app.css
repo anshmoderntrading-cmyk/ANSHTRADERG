@@ -1982,3 +1982,11 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 .panel .buy{background:var(--green);box-shadow:0 6px 14px -9px var(--green)}
 .panel .sell{background:var(--red);box-shadow:0 6px 14px -9px var(--red)}
 .panel .buy i,.panel .sell i{background:rgba(255,255,255,.25)}
+
+/* desktop: hide / show the trade list */
+.dtg{display:none}
+@media (min-width:900px) and (min-height:541px){
+  .dtg{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:100%;height:20px;color:var(--muted);border-radius:6px;margin:2px 0}
+  .dtg:hover{color:var(--text);background:var(--surf2)}
+  .desk-trades.dthide .dtl{display:none}
+}

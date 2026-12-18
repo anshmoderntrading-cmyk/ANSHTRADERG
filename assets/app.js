@@ -1632,8 +1632,11 @@ function renderTrades() {
   if (isDesk()) {
     const box = $('#deskTrades'); let lst = box.querySelector('.dtl');
     if (!lst) { box.innerHTML = '<div class="dtt"><button data-dt2="trades">Trades <i id="dtN1">0</i></button><button data-dt2="pending" title="Pending orders"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> <i id="dtN2">0</i></button></div><div class="dtl"></div>'; lst = box.querySelector('.dtl');
+      const tg = document.createElement('button'); tg.className = 'dtg'; tg.type = 'button'; box.querySelector('.dtt').after(tg);
+      tg.onclick = () => { st.dtHide = !st.dtHide; save(); renderTrades(); };
       box.querySelector('.dtt').onclick = e => { const b = e.target.closest('[data-dt2]'); if (b) { deskTab = b.dataset.dt2; lst.scrollTop = 0; renderTrades(); } }; }
     box.querySelectorAll('[data-dt2]').forEach(b => b.classList.toggle('on', b.dataset.dt2 === deskTab));
+    box.classList.toggle('dthide', !!st.dtHide); const tgb = box.querySelector('.dtg'); if (tgb) { tgb.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="' + (st.dtHide ? 'M6 9h12l-6 7z' : 'M6 15h12l-6-7z') + '"/></svg>'; tgb.title = st.dtHide ? 'Show trades' : 'Hide trades'; tgb.setAttribute('aria-label', tgb.title); }
     $('#dtN1').textContent = n; $('#dtN2').textContent = st.pending.length;
     const y = lst.scrollTop; lst.innerHTML = tradesHtml(deskTab); lst.scrollTop = y;
   }
