@@ -101,8 +101,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--blue)}
 </head>
 <body>
 <div id="app"></div>
-<script src="assets/otc.js?v=202612180903"></script>
-<script src="assets/vendor/qrcode.js?v=202612180903"></script>
+<script src="assets/otc.js?v=202612180955"></script>
+<script src="assets/vendor/qrcode.js?v=202612180955"></script>
 <script>
 (function () {
 'use strict';
@@ -632,7 +632,7 @@ function payEdit(g) {
   const ta = (id, l, v) => '<label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">' + l + '<textarea id="' + id + '" rows="5" style="' + pIn + ';font-family:monospace;font-size:12.5px">' + esc(JSON.stringify(v || {}, null, 2)) + '</textarea></label>';
   const sel = (id, l, opts, v) => '<label style="display:grid;gap:4px;font-size:12px;color:var(--muted)">' + l + '<select id="' + id + '" style="' + pIn + '">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>';
   const g2 = x => '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' + x + '</div>';
-  const hook = 'https://zwnqdyvwyqixmyhejxdo.supabase.co/functions/v1/bx-pay?a=hook&p=' + (g.code || 'CODE');
+  const hook = 'https://iaphzjaanxfyydnbgcll.supabase.co/functions/v1/bx-pay?a=hook&p=' + (g.code || 'CODE');
   document.getElementById('pyEd').innerHTML = '<div style="' + secCard + ';border:1px solid var(--blue)"><b>' + (isNew ? 'New gateway' : 'Edit ' + esc(g.name)) + '</b>' +
     g2(f('pyName', 'Name members see', g.name, 'e.g. Card / bank') + f('pyCode', 'Code (small letters, fixed)', g.code, 'mypay') + sel('pyLogo', 'Icon', Object.entries(PAYLOGO), g.logo) + sel('pyOn', 'Status', [['0', 'Off'], ['1', 'On']], g.enabled ? '1' : '0')) +
     g2(f('pyCur', 'Currency', g.cur, 'USD') + f('pyMin', 'Minimum', g.min_amt) + f('pyMax', 'Maximum', g.max_amt) + f('pySort', 'Order in list', g.sort)) +

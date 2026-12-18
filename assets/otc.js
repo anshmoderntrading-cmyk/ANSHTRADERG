@@ -5,8 +5,8 @@
    Settings live in Supabase (tables bx_otc_pairs, bx_otc_segs; written only through password-checked functions). */
 (function () {
 'use strict';
-const SB_URL = 'https://zwnqdyvwyqixmyhejxdo.supabase.co';
-const SB_KEY = 'sb_publishable_kf_JPta6uNR_UGg-5CkGAA_v2Sq-Yjn';
+const SB_URL = 'https://iaphzjaanxfyydnbgcll.supabase.co';
+const SB_KEY = 'sb_publishable_FX4qJOJyrgcOtTyoeNdEPg_Fop_UtDn';
 const TZN = 'Asia/Kolkata';
 
 function seedOf(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h | 0; }
