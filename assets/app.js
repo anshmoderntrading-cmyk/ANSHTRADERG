@@ -127,8 +127,9 @@ const st = Object.assign({
 }, LS.get(KEY, {}));
 if (!st.ui4) { st.theme = 'light'; st.ui4 = 1; }
 if (!st.ui5) { st.theme = window.innerWidth >= 900 ? 'dark' : 'light'; st.ui5 = 1; }
-Object.entries({ tone: st.theme === 'dark' ? 'twilight' : 'light', gridOp: 4, autoScroll: true, oneClick: true, perf: false, shortLbl: false, hideRes: false, sigSkip: false, upC: '#19B35A', dnC: '#E5483B', lang: 'en', tz: null }).forEach(([k, v]) => { if (st[k] === undefined) st[k] = v; });
+Object.entries({ tone: st.theme === 'dark' ? 'twilight' : 'light', gridOp: 0, autoScroll: true, oneClick: true, perf: false, shortLbl: false, hideRes: false, sigSkip: false, upC: '#19B35A', dnC: '#E5483B', lang: 'en', tz: null }).forEach(([k, v]) => { if (st[k] === undefined) st[k] = v; });
 if (!st.ui6) { if (window.innerWidth < 900) st.tone = 'twilight'; st.ui6 = 1; }
+if (!st.ui8) { if (st.gridOp === 4) st.gridOp = 0; st.ui8 = 1; }
 st.theme = st.tone === 'light' ? 'light' : 'dark';
 if (st.tz != null) TZ = st.tz * 60;
 if (!Array.isArray(st.tabs) || !st.tabs.length) st.tabs = ['EURUSD', 'GBPUSD', 'USDJPY', 'EURUSD_OTC', 'USDINR_OTC', 'BTCUSDT', 'ETHUSDT', 'PAXGUSDT'];
