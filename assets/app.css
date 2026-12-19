@@ -2736,3 +2736,9 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .toast.opened span{color:var(--muted)}
 }
 @media (max-width:899px){.nav button:not(.on){color:var(--muted)}}
+@media (max-width:899px){
+  .bar .acct .acc-ico,.bar .acct .acc-ico.lv,.bar .acct .cv{display:none!important}
+  .bar .acct{min-width:0;flex:0 1 auto;overflow:hidden}
+  .bar .acct b{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+  .bar .acct .acc-k{line-height:1.1}
+}
