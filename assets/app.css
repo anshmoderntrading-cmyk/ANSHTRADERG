@@ -2770,3 +2770,4 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .bar #acctBtn .acc-k{grid-column:2;grid-row:1}
   .bar #acctBtn b{grid-column:2;grid-row:2}
 }
+@media (max-width:899px){.bar .dplus.mo{width:30px;height:28px;margin-left:-41px;border-radius:8px}.bar .dplus svg{width:17px;height:17px}.bar #acctBtn{padding-right:42px}}
