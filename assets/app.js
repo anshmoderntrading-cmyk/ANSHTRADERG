@@ -1005,12 +1005,9 @@ function popRes(profit) {
   const el = $('#resPop'); if (!el) return;
   const k = profit > 0 ? 'up' : profit < 0 ? 'dn' : 'eq';
   el.className = 'respop rp-' + k; rpAt = null;
-  el.innerHTML = '<span class="rp-lb">Result (P/L)</span><b class="rp-am">' + money(0) + '</b><span class="rp-x" aria-label="Close">✕</span>';
+  const sg = profit > 0 ? '+' : profit < 0 ? '−' : '';
+  el.innerHTML = '<span class="rp-lb">Result (P/L)</span><b class="rp-am">' + sg + money(Math.abs(profit)) + '</b>';
   el.style.left = '64px'; el.style.top = '64px'; el.hidden = false;
-  const am = el.querySelector('.rp-am'), t0 = performance.now(), sg = profit > 0 ? '+' : profit < 0 ? '−' : '';
-  cancelAnimationFrame(rpRaf);
-  const step = now => { const f = Math.min(1, (now - t0) / 500), e = 1 - Math.pow(1 - f, 3); am.textContent = sg + money(Math.abs(profit) * e); if (f < 1) rpRaf = requestAnimationFrame(step); };
-  rpRaf = requestAnimationFrame(step);
   const close = () => { clearTimeout(rpT); el.classList.add('out'); rpT = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 200); };
   el.onclick = close; clearTimeout(rpT); rpT = setTimeout(close, 4000);
 }
