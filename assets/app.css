@@ -2823,3 +2823,13 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .pend{grid-column:1;grid-row:4;justify-self:stretch;justify-content:space-between;margin-top:8px}
   .bs{grid-row:5}
 }
+/* landscape phone: pages use the full height (nav is on the left, not at the bottom) */
+@media (orientation:landscape) and (max-height:540px){
+  .sheet{top:48px!important;bottom:0!important;width:min(520px,calc(100vw - 60px))}
+  .sheet .sheet-b{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+}
+@media (orientation:landscape) and (max-height:540px){
+  .sheet .sheet-h{padding:8px 16px 4px}
+  .sheet .sheet-h h2{font-size:21px}
+  .lb-hero{padding-top:10px;padding-bottom:10px}
+}
