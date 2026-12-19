@@ -2800,3 +2800,14 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
 @media (max-width:899px){.nav button[data-view=trades]{display:none!important}.nav{grid-template-columns:repeat(4,1fr)}}
 /* phone header: no divider line under the pair / balance row */
 @media (max-width:899px){.bar{border-bottom:0!important;box-shadow:none!important}}
+/* phone header uses exactly the chart background so header and chart look like one surface */
+@media (max-width:899px){
+  [data-tone=twilight] .bar{background:#060B22!important}
+  [data-tone=night] .bar{background:#05070D!important}
+  [data-tone=light] .bar{background:#F8F9FB!important}
+}
+@media (max-width:899px){
+  [data-tone=twilight] .panel,[data-tone=twilight] .nav{background:#060B22!important}
+  [data-tone=night] .panel,[data-tone=night] .nav{background:#05070D!important}
+  [data-tone=light] .panel,[data-tone=light] .nav{background:#F8F9FB!important}
+}
