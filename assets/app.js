@@ -128,6 +128,7 @@ const st = Object.assign({
 if (!st.ui4) { st.theme = 'light'; st.ui4 = 1; }
 if (!st.ui5) { st.theme = window.innerWidth >= 900 ? 'dark' : 'light'; st.ui5 = 1; }
 Object.entries({ tone: st.theme === 'dark' ? 'twilight' : 'light', gridOp: 4, autoScroll: true, oneClick: true, perf: false, shortLbl: false, hideRes: false, sigSkip: false, upC: '#19B35A', dnC: '#E5483B', lang: 'en', tz: null }).forEach(([k, v]) => { if (st[k] === undefined) st[k] = v; });
+if (!st.ui6) { if (window.innerWidth < 900) st.tone = 'twilight'; st.ui6 = 1; }
 st.theme = st.tone === 'light' ? 'light' : 'dark';
 if (st.tz != null) TZ = st.tz * 60;
 if (!Array.isArray(st.tabs) || !st.tabs.length) st.tabs = ['EURUSD', 'GBPUSD', 'USDJPY', 'EURUSD_OTC', 'USDINR_OTC', 'BTCUSDT', 'ETHUSDT', 'PAXGUSDT'];
@@ -593,8 +594,8 @@ setTimeout(bootDone, 8000);
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
   const ld = $('#cLoad'), ld0 = Date.now(); if (ld && !$('#boot')) ld.hidden = false;
-  { const otc = / \(OTC\)$/.test(p.name); $('#pName').innerHTML = esc(p.name.replace(/ \(OTC\)$/, '')) + (otc ? '<i class="potc">OTC</i>' : ''); } $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); updPayout();
-  $('#tpTf').textContent = tfLabel(st.tf); $('#dtTf').textContent = tfLabel(st.tf); renderTabs();
+  { const otc = / \(OTC\)$/.test(p.name); $('#pName').innerHTML = esc(p.name.replace(/ \(OTC\)$/, '')) + (otc ? '<i class="potc">OTC</i>' : ''); } $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); $('#ptName').innerHTML = $('#pName').innerHTML; $('#ptIco').innerHTML = ico(p, 26); updPayout();
+  $('#tpTf').textContent = tfLabel(st.tf); $('#tfChip').textContent = tfLabel(st.tf); $('#dtTf').textContent = tfLabel(st.tf); renderTabs();
   chart.applyOptions({ timeScale: { secondsVisible: st.tf < 3600 } });
   base = []; smooth.k = null; smooth.shown = null; smooth.pair = p.id;
   makeSeries(); buildInd();
@@ -1190,7 +1191,7 @@ const ntT = n => new Date(n.created_at).getTime();
 function updBell() {
   const n = notices.filter(x => ntT(x) > st.readAt).length, c = $('#bellCnt'), b = $('#bellBtn');
   $('#bellDot').hidden = true; if (!c) return;
-  c.hidden = !n; c.textContent = n > 9 ? '9+' : n; c.classList.toggle('big', n > 9); b.classList.toggle('bhas', n > 0); b.setAttribute('aria-label', n ? 'Notifications, ' + n + ' new' : 'Notifications');
+  $('#avtDot').hidden = !n; c.hidden = !n; c.textContent = n > 9 ? '9+' : n; c.classList.toggle('big', n > 9); b.classList.toggle('bhas', n > 0); b.setAttribute('aria-label', n ? 'Notifications, ' + n + ' new' : 'Notifications');
 }
 async function loadNotices() {
   const r = await BXS.rpc('bx_notices_list', { since: 0 }); if (!Array.isArray(r)) return;
@@ -1216,13 +1217,13 @@ function beep(kind) {
 function updBal() { $('#balance').textContent = st.hideBal ? '••••••' : money(st.balance); updLvIco(); updPayout(); if (!$('#acctDrop').hidden) renderDrop(); }
 function updPayout() {
   const p = P[st.pair], a = curAmt(), dur = (expiryTs() - Date.now()) / 1000, pay = payFor(p, dur);
-  $('#pPay').textContent = pay + '%';
-  $('#payout').textContent = money(a + a * pay / 100);
+  $('#pPay').textContent = pay + '%'; $('#ptPay').textContent = pay + '%'; $('#payPct').textContent = '+' + pay + '%';
+  $('#payout').textContent = '+' + money(a * pay / 100);
   $('#payInv').hidden = !st.amtPct; $('#invAbs').textContent = money(a);
   $('#amtUnit').textContent = st.amtPct ? '%' : C().sym;
   if (document.activeElement !== $('#amt')) $('#amt').value = st.amtPct ? st.amt : st.amt.toLocaleString(C().loc);
   $('#timeLbl').textContent = tr(st.timerMode === 'timer' ? 'Timer' : 'Time');
-  $('#timeBtn').textContent = st.timerMode === 'timer' ? hms(st.timer) : hm(new Date(expiryTs()));
+  $('#timeBtn').textContent = st.timerMode === 'timer' ? (st.timer < 3600 ? hms(st.timer).slice(3) : hms(st.timer)) : hm(new Date(expiryTs()));
 }
 function toast(title, body, kind, quick) {
   const d = document.createElement('div'); d.className = 'toast ' + (kind || '') + (quick ? ' mini' : '');
@@ -1507,7 +1508,7 @@ const parseAmt = s => parseFloat(String(s).replace(/[^\d.]/g, ''));
 amtIn.addEventListener('change', () => setAmt(parseAmt(amtIn.value) || C().min));
 amtIn.addEventListener('focus', () => { amtIn.value = st.amt; amtIn.select(); });
 amtIn.addEventListener('blur', updPayout);
-amtIn.addEventListener('input', () => { const v = parseAmt(amtIn.value); if (v > 0) { st.amt = v; const a = curAmt(), pay = payFor(P[st.pair], (expiryTs() - Date.now()) / 1000); $('#payout').textContent = money(a + a * pay / 100); } });
+amtIn.addEventListener('input', () => { const v = parseAmt(amtIn.value); if (v > 0) { st.amt = v; const a = curAmt(), pay = payFor(P[st.pair], (expiryTs() - Date.now()) / 1000); $('#payout').textContent = '+' + money(a * pay / 100); } });
 $('#switchBtn').onclick = () => { st.amtPct = !st.amtPct; st.amt = st.amtPct ? 1 : C().def; save(); updPayout(); };
 $('#buyBtn').onclick = () => place('up');
 $('#sellBtn').onclick = () => place('down');
@@ -1647,7 +1648,7 @@ const isDesk = () => window.matchMedia('(min-width:900px)').matches;
 let deskTab = 'trades';
 function renderTrades() {
   const n = st.trades.filter(t => t.status === 'open').length;
-  $('#fabBadge').textContent = n; $('#fabBadge').classList.toggle('z', !n);
+  $('#fabBadge').textContent = n; $('#fabBadge').classList.toggle('z', !n); $('#navTrN').textContent = n; $('#navTrN').hidden = !n;
   if (!$('#tradesPanel').hidden) { $('#tpN1').textContent = n; $('#tpN2').textContent = st.pending.length; $('#tpTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tt === tpTab)); $('#tpList').innerHTML = tradesHtml(); }
   if (isDesk()) {
     const box = $('#deskTrades'); let lst = box.querySelector('.dtl');
@@ -1661,6 +1662,12 @@ function renderTrades() {
     const y = lst.scrollTop; lst.innerHTML = tradesHtml(deskTab); lst.scrollTop = y;
   }
 }
+$('#pairTop').onclick = e => { e.stopPropagation(); $('#pairBtn').click(); };
+$('#depPlus').onclick = () => $('#depBtn').click();
+$('#avtBtn').onclick = () => { closeAll(); closeModal(); openProfile(); setNav('profile'); };
+$('#tfChip').onclick = e => { e.stopPropagation(); const tp = $('#toolPanel'); if (!tp.hidden) return closeTool(); closeAll('tool'); tp.hidden = false; $('#toolBtn').classList.add('on'); showTool('tf'); };
+function updAvt() { const pr = st.profile || {}, nm = (pr.first || (session && session.email) || 'B').trim(); $('#avtIn').innerHTML = pr.avatar ? '<img src="' + pr.avatar + '" alt="">' : esc(nm[0].toUpperCase()); }
+updAvt();
 $('#tradesFab').onclick = e => { e.stopPropagation(); const tp = $('#tradesPanel'); if (!tp.hidden) { tp.hidden = true; $('#tradesFab').classList.remove('on'); return; } closeAll('tpanel'); tp.hidden = false; $('#tradesFab').classList.add('on'); renderTrades(); };
 $('#tpTabs').onclick = e => { const b = e.target.closest('[data-tt]'); if (b) { tpTab = b.dataset.tt; renderTrades(); } };
 document.addEventListener('click', e => { const r = e.target.closest('[data-tx]'); if (!r || e.target.closest('button')) return; const id = r.dataset.tx; if (openT.has(id)) openT.delete(id); else openT.add(id); renderTrades(); if (curView === 'more-trades') openTradesPage(); });
@@ -2719,7 +2726,7 @@ function openSettings() {
   if ($('#sBgDel')) $('#sBgDel').onclick = () => { try { localStorage.removeItem('bintex_bg_' + session.email); } catch (e) {} bgImg = ''; applyTheme(); openSettings(); };
 }
 // ---------- language (basic) ----------
-var HI = { 'Buy': 'खरीदें', 'Sell': 'बेचें', 'Timer': 'टाइमर', 'Time': 'समय', 'Investment': 'निवेश', 'Payout': 'भुगतान', 'Deposit': 'जमा करें', 'Withdrawal': 'निकासी', 'SWITCH': 'बदलें', 'PENDING TRADE': 'पेंडिंग ट्रेड', 'Trades': 'ट्रेड्स',
+var HI = { 'Buy': 'खरीदें', 'Sell': 'बेचें', 'Timer': 'टाइमर', 'Time': 'समय', 'Investment': 'निवेश', 'Payout': 'भुगतान', 'Profit': 'लाभ', 'Deposit': 'जमा करें', 'Withdrawal': 'निकासी', 'SWITCH': 'बदलें', 'PENDING TRADE': 'पेंडिंग ट्रेड', 'Trades': 'ट्रेड्स',
   'Settings': 'सेटिंग्स', 'Help': 'सहायता', 'More': 'और', 'Profile': 'प्रोफ़ाइल', 'Market': 'मार्केट', 'Analytics': 'एनालिटिक्स', 'Signals': 'सिग्नल', 'Payments': 'भुगतान', 'Notifications': 'सूचनाएँ', 'Tournaments': 'टूर्नामेंट', 'Logout': 'लॉग आउट', 'Join Us': 'हमसे जुड़ें',
   'FAQ': 'सवाल-जवाब', 'Tutorials': 'ट्यूटोरियल', 'Support': 'सपोर्ट', 'Contact support': 'सपोर्ट से संपर्क करें', 'Account levels': 'अकाउंट लेवल' };
 function tr(w) { return w; }
@@ -2728,7 +2735,7 @@ function applyLang() {
   [['#buyBtn span', 'Buy'], ['#sellBtn span', 'Sell'], ['#depBtn', 'Deposit', 1], ['#wdrBtn', 'Withdrawal'], ['#switchBtn', 'SWITCH']].forEach(([q, w, keepB]) => { const el = document.querySelector(q); if (!el) return; if (keepB) { const b = el.querySelector('b'); el.textContent = ' ' + tr(w); if (b) el.prepend(b); } else el.textContent = tr(w); });
   const pt = $('#pendTgl'); if (pt && pt.firstChild && pt.firstChild.nodeType === 3) pt.firstChild.textContent = tr('PENDING TRADE') + ' ';
   const il = document.querySelector('.fld .amt') && document.querySelector('.fld .amt').parentElement.querySelector('label'); if (il) il.textContent = tr('Investment');
-  const py = document.querySelector('.pay span'); if (py) py.textContent = tr('Payout');
+  const py = document.querySelector('.pay span'); if (py && py.firstChild) py.firstChild.nodeValue = tr('Profit') + ' ';
   const tl = $('#timeLbl'); if (tl) tl.textContent = tr(st.timerMode === 'timer' ? 'Timer' : 'Time');
 }
 async function logout() { await syncUp(); BXS.rpc('bx_logout', { tok: session.token }, { keepalive: true }); try { localStorage.removeItem('bintex_session'); } catch (e) {} location.href = 'login.html'; }
@@ -2736,6 +2743,7 @@ document.querySelectorAll('.nav button[data-view]').forEach(b => b.onclick = () 
   const v = b.dataset.view; closeAll(); closeModal();
   if (acOpen()) closeAccount();
   if (v === 'trade') { closeSheet(); setNav('trade'); return; }
+  if (v === 'trades' || v === 'top') { (v === 'top' ? openTop : openTradesPage)(); document.querySelectorAll('.nav button[data-view]').forEach(x => x.classList.toggle('on', x === b)); return; }
   ({ help: openHelp, profile: () => isDesk() ? openAccount('account') : openProfile(), tourn: openTourn, more: openMore, market: () => { openMarket(); setNav('market'); } })[v]();
 });
 
