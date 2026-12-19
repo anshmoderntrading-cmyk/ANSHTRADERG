@@ -45,13 +45,15 @@ function priceAt(m, t) {
   return Math.exp(s.L0 + s.drift * (t - s.t0) + s.vol * (noise(m.seed, t) - s.N0));
 }
 // OHLC candles of tf seconds covering [from, to] (unix seconds)
+// Each candle closes at exactly the price the next one opens with (no gaps), and is sampled as finely
+// as the live chart ticks (4 times a second for short candles) so old candles look like the live ones did.
 function candles(m, tf, from, to) {
-  const out = [], step = tf <= 60 ? 1 : tf / 60;
+  const out = [], step = tf <= 60 ? 0.25 : tf / 240;
   for (let t = Math.floor(from / tf) * tf; t <= to; t += tf) {
-    const end = Math.min(t + tf, to + 1);
+    const end = Math.min(t + tf, to);
     let o = priceAt(m, t), h = o, l = o, c = o;
-    for (let x = t + step; x < end; x += step) { c = priceAt(m, x); if (c > h) h = c; if (c < l) l = c; }
-    if (end < t + tf) { c = priceAt(m, to); h = Math.max(h, c); l = Math.min(l, c); }
+    for (let x = t + step; x < end - 1e-9; x += step) { c = priceAt(m, x); if (c > h) h = c; if (c < l) l = c; }
+    c = priceAt(m, end); h = Math.max(h, c); l = Math.min(l, c);
     out.push({ time: t, open: o, high: h, low: l, close: c });
   }
   return out;
