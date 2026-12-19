@@ -759,8 +759,8 @@ function paintOv(ctx, W, H0) {
   // beginning / end of trade
   const xNow = xOf(now / 1000), xEnd = xOf(expiryTs() / 1000);
   const nar = W < 520, ly = nar ? 62 : 34; ctx.font = (nar || innerWidth >= 900 ? '11px' : '13px') + ' Inter, sans-serif';
-  if (xNow != null && innerWidth >= 900) { ctx.save(); ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xNow, 0); ctx.lineTo(xNow, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText(nar ? 'Start' : 'Beginning of trade', xNow - 6, ly); ctx.textAlign = 'left'; }
-  if (xEnd != null && innerWidth >= 900) { ctx.save(); ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.fillText(nar ? 'End' : 'End of trade', xEnd + 6, ly); ctx.fillText(ms_((expiryTs() - now) / 1000), xEnd + 6, ly + (nar ? 15 : 18)); }
+  if (xNow != null) { ctx.save(); ctx.strokeStyle = muted; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(xNow, 0); ctx.lineTo(xNow, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.textAlign = 'right'; ctx.fillText(nar ? 'Start' : 'Beginning of trade', xNow - 6, ly); ctx.textAlign = 'left'; }
+  if (xEnd != null) { ctx.save(); ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(xEnd, 0); ctx.lineTo(xEnd, H0); ctx.stroke(); ctx.restore(); ctx.fillStyle = muted; ctx.fillText(nar ? 'End' : 'End of trade', xEnd + 6, ly); ctx.fillText(ms_((expiryTs() - now) / 1000), xEnd + 6, ly + (nar ? 15 : 18)); }
   // drawings
   const env = { W, H: H0, tf: st.tf, fmtP: fP, fmtT: t => new Date(t * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), placing: false };
   const toPx = pt => ({ x: xOf(pt.t), y: yOf(pt.p), t: pt.t, p: pt.p });
