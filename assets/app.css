@@ -2795,3 +2795,4 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .nav .nl{font-size:10px}
   .sheet{bottom:calc(50px + var(--safe))}
 }
+@media (max-width:899px){.tfchip.mo{display:none!important}}
