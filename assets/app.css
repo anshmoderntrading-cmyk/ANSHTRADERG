@@ -2760,3 +2760,13 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .drop{top:52px}
   .toasts{top:54px}
 }
+/* phone header: level icon inside the balance chip, no avatar */
+@media (max-width:899px){
+  .bar .avt.mo{display:none!important}
+  .bar #acctBtn{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:7px;align-content:center;justify-items:end;padding-left:7px}
+  .bar #acctBtn .acc-ico{display:grid!important;grid-row:1/3;grid-column:1;align-self:center;justify-self:start;width:20px;height:20px;border-radius:6px;font-size:10px}
+  .bar #acctBtn .acc-ico.lv{width:auto;height:auto;border-radius:50%}
+  .bar #acctBtn .acc-ico.lv .lvi{--s:22px!important}
+  .bar #acctBtn .acc-k{grid-column:2;grid-row:1}
+  .bar #acctBtn b{grid-column:2;grid-row:2}
+}
