@@ -151,7 +151,7 @@ function switchAcct(to) {
   save(); closeAll(); updAcct(); updBal(); renderTrades(); updPendingUi(); try { refreshMarkers(); } catch (e) {}
   srvSync();
 }
-function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-k').textContent = l ? 'LIVE ACCOUNT' : 'DEMO ACCOUNT'; updLvIco(); }
+function updAcct() { const l = isLive(); $('#acctBtn').classList.toggle('live', l); $('#acctBtn .acc-k').innerHTML = (l ? 'LIVE' : 'DEMO') + '<i class="acw"> ACCOUNT</i>'; updLvIco(); }
 function updLvIco() { try { const el = $('#acctBtn .acc-ico'); if (!isLive()) { if (el.dataset.k === 'd') return; el.dataset.k = 'd'; el.classList.remove('lv'); el.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5 1.5 8.6 12 13.7l8.2-4v5.8h1.8V8.6z"/><path d="M5.5 12.6v3.6c0 1.8 3 3.3 6.5 3.3s6.5-1.5 6.5-3.3v-3.6L12 15.8z"/></svg>'; el.removeAttribute('title'); return; } const k = lvOf(); if (el.dataset.k == k) return; el.dataset.k = k; el.classList.add('lv'); el.innerHTML = lvIco(k, 24); el.title = 'Level ' + (k + 1) + ' · ' + LV[k].n; } catch (e) {} }
 if (!TFS.find(t => t[0] === st.tf)) st.tf = 60;
 if (!st.notes.length) st.notes.push({ t: Date.now(), title: 'Welcome to Bintex', body: 'Your practice account is ready with ' + CUR[st.cur].sym + CUR[st.cur].start.toLocaleString(CUR[st.cur].loc) + '. Switch to Live and make a deposit when you are ready to trade.' });

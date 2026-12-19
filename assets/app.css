@@ -2811,3 +2811,15 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   [data-tone=night] .panel,[data-tone=night] .nav{background:#05070D!important}
   [data-tone=light] .panel,[data-tone=light] .nav{background:#F8F9FB!important}
 }
+/* "ACCOUNT" word only on wide screens / landscape; upright phone shows just LIVE or DEMO */
+.acc-k .acw{font-style:normal}
+@media (max-width:899px) and (orientation:portrait){.acc-k .acw{display:none}}
+/* landscape phone: narrow side panel, so Profit and Pending get their own rows */
+@media (orientation:landscape) and (max-height:540px){
+  .panel{grid-template-columns:minmax(0,1fr)}
+  .pay{grid-column:1;grid-row:2;flex-wrap:nowrap}
+  .pay span{white-space:nowrap}
+  #payInv{grid-row:3}
+  .pend{grid-column:1;grid-row:4;justify-self:stretch;justify-content:space-between;margin-top:8px}
+  .bs{grid-row:5}
+}
