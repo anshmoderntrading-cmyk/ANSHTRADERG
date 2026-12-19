@@ -2771,3 +2771,27 @@ button.st-sel .st-t{flex:1}.st-lv{font:600 14px Inter,sans-serif;color:var(--tex
   .bar #acctBtn b{grid-column:2;grid-row:2}
 }
 @media (max-width:899px){.bar .dplus.mo{width:30px;height:28px;margin-left:-41px;border-radius:8px}.bar .dplus svg{width:17px;height:17px}.bar #acctBtn{padding-right:42px}}
+/* phone: compact trade panel and nav so the chart gets more room */
+@media (max-width:899px){
+  .panel{padding:7px 10px 7px}
+  .fields{gap:8px}
+  .fld{height:46px;border-radius:12px;padding:0 6px 0 10px}
+  .fld>label{top:5px;left:10px;font-size:10px;line-height:12px}
+  #timeBtn{padding:12px 0 0;font-size:15.5px}
+  .amt #amtUnit{margin-top:12px;font-size:15.5px}
+  .amt input{padding:12px 0 0;font-size:15.5px}
+  .pm{flex:0 0 26px;height:26px;margin-top:10px;border-radius:8px;font-size:16px}
+  .switch{top:5px;left:74px;font-size:8.5px;line-height:12px}
+  .pay{margin-top:6px;font-size:12px}
+  .pay b{font-size:13px}
+  .pend{margin-top:6px}
+  .bs{gap:8px;margin-top:7px}
+  .panel .buy,.panel .sell{height:42px;border-radius:12px;padding:0 14px 0 16px}
+  .panel .buy span,.panel .sell span{font-size:16px}
+  .panel .buy i svg,.panel .sell i svg{width:15px;height:15px}
+  .nav{height:calc(50px + var(--safe))}
+  .nav button{gap:2px}
+  .nav svg{width:20px;height:20px}
+  .nav .nl{font-size:10px}
+  .sheet{bottom:calc(50px + var(--safe))}
+}
