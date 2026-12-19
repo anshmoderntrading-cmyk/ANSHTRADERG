@@ -128,7 +128,7 @@ const st = Object.assign({
 if (!st.ui4) { st.theme = 'light'; st.ui4 = 1; }
 if (!st.ui5) { st.theme = window.innerWidth >= 900 ? 'dark' : 'light'; st.ui5 = 1; }
 Object.entries({ tone: st.theme === 'dark' ? 'twilight' : 'light', gridOp: 4, autoScroll: true, oneClick: true, perf: false, shortLbl: false, hideRes: false, sigSkip: false, upC: '#19B35A', dnC: '#E5483B', lang: 'en', tz: null }).forEach(([k, v]) => { if (st[k] === undefined) st[k] = v; });
-if (st.ui6 && !st.ui7 && window.innerWidth < 900 && st.tone === 'twilight') st.tone = 'light'; st.ui6 = st.ui7 = 1;
+if (!st.ui6) { if (window.innerWidth < 900) st.tone = 'twilight'; st.ui6 = 1; }
 st.theme = st.tone === 'light' ? 'light' : 'dark';
 if (st.tz != null) TZ = st.tz * 60;
 if (!Array.isArray(st.tabs) || !st.tabs.length) st.tabs = ['EURUSD', 'GBPUSD', 'USDJPY', 'EURUSD_OTC', 'USDINR_OTC', 'BTCUSDT', 'ETHUSDT', 'PAXGUSDT'];
@@ -594,7 +594,7 @@ setTimeout(bootDone, 8000);
 async function loadPair() {
   const p = P[st.pair], seq = ++loadSeq;
   const ld = $('#cLoad'), ld0 = Date.now(); if (ld && !$('#boot')) ld.hidden = false;
-  { const otc = / \(OTC\)$/.test(p.name); $('#pName').innerHTML = esc(p.name.replace(/ \(OTC\)$/, '')) + (otc ? '<i class="potc">OTC</i>' : ''); } $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); $('#ptName').innerHTML = $('#pName').innerHTML; $('#ptIco').innerHTML = ico(p, 26); updPayout();
+  { const otc = / \(OTC\)$/.test(p.name); $('#pName').innerHTML = esc(p.name.replace(/ \(OTC\)$/, '')) + (otc ? '<i class="potc">OTC</i>' : ''); } $('#pIco').innerHTML = ico(p, innerWidth < 900 ? 18 : 22); $('#ptName').innerHTML = $('#pName').innerHTML; $('#ptIco').innerHTML = ico(p, 20); updPayout();
   $('#tpTf').textContent = tfLabel(st.tf); $('#tfChip').textContent = tfLabel(st.tf); $('#dtTf').textContent = tfLabel(st.tf); renderTabs();
   chart.applyOptions({ timeScale: { secondsVisible: st.tf < 3600 } });
   base = []; smooth.k = null; smooth.shown = null; smooth.pair = p.id;
